@@ -27,9 +27,9 @@ export async function createTicket(
     patient_name: formData.get("patient_name"),
     service_id: formData.get("service_id") ?? "",
     other_label: formData.get("other_label") ?? "",
-    other_price: formData.get("other_price") ?? undefined,
+    // Prix et total ne sont jamais acceptés du navigateur :
+    // le prix vient de la base, le total est calculé par la RPC.
     advance: formData.get("advance") ?? 0,
-    total_override: formData.get("total_override") ?? undefined,
     quantity: formData.get("quantity") ?? 1,
   });
   if (!parsed.success) {
@@ -43,11 +43,13 @@ export async function createTicket(
     return { message: e instanceof Error ? e.message : "Quota atteint." };
   }
 
-  // Resolve service_id (create an ad-hoc service for "Autre service").
+  // Les services ad hoc ("Autre service") doivent exister en base : leur prix
+  // ne peut pas être fixé par le navigateur. Seul un admin peut en créer un,
+  // à partir d'un tarif déjà enregistré pour sa structure.
   let serviceId = d.service_id && d.service_id !== "" ? d.service_id : null;
   if (!serviceId) {
-    if (!d.other_label || d.other_price === undefined) {
-      return { message: "Service requis." };
+    if (!d.other_label || user.role !== "structure_admin") {
+      return { message: "Sélectionnez un service existant." };
     }
     const admin = createServiceClient();
     const { data: svc, error: svcErr } = await admin
@@ -55,7 +57,7 @@ export async function createTicket(
       .insert({
         structure_id: user.structureId,
         name: d.other_label,
-        price: d.other_price,
+        price: 0,
         active: true,
       })
       .select("id")
@@ -77,16 +79,31 @@ export async function createTicket(
   }
 
   const ticketId = (ticket as { id: string }).id;
+  const calculatedTotal = (ticket as { total: number }).total;
 
-  // Admin may override the total after creation.
-  if (
-    user.role === "structure_admin" &&
-    d.total_override !== undefined &&
-    d.total_override !== (ticket as { total: number }).total
-  ) {
-    await supabase.rpc("set_ticket_total", {
+  // Ajustement administratif borné (+/- 20 % du total calculé), motivé et tracé.
+  const adjustmentRaw = formData.get("total_adjustment");
+  if (user.role === "structure_admin" && adjustmentRaw && String(adjustmentRaw).trim() !== "") {
+    const adjustment = Number(adjustmentRaw);
+    const reason = String(formData.get("adjustment_reason") ?? "").trim();
+    const maxDelta = Math.floor(calculatedTotal * 0.2);
+    if (!Number.isInteger(adjustment) || Math.abs(adjustment) > maxDelta || reason.length < 5) {
+      return { message: "Ajustement refusé : limite de 20 % et motif (5 caractères) requis." };
+    }
+    const { error: adjError } = await supabase.rpc("set_ticket_total", {
       p_ticket_id: ticketId,
-      p_total: d.total_override,
+      p_total: calculatedTotal + adjustment,
+    });
+    if (adjError) {
+      console.error("set_ticket_total", adjError.message);
+      return { message: "Ajustement du total impossible." };
+    }
+    await logAudit({
+      structureId: user.structureId,
+      userId: user.id,
+      action: "ticket_total_adjusted",
+      ticketId,
+      details: { previous_total: calculatedTotal, adjustment, reason },
     });
   }
 

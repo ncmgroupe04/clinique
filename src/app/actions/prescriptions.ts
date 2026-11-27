@@ -33,14 +33,20 @@ export async function createPrescriptionAction(
     .gte("created_at", startOfDay.toISOString());
   const reference = `${String((count ?? 0) + 1).padStart(3, "0")}/${new Date().getFullYear()}`;
 
+  const parsePositive = (value: string, max: number) => {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n <= 0 || n > max) return null;
+    return n;
+  };
+
   const { error } = await supabase.rpc("create_prescription", {
     p_patient_name: patientName.slice(0, 200) || "Patient",
     p_patient_age: patientAge.slice(0, 20) || null,
-    p_items: lines.map((l, i) => ({
+    p_items: lines.slice(0, 100).map((l, i) => ({
       label: l.label.slice(0, 300),
       posology: l.dose.slice(0, 200),
-      duration_days: parseInt(l.duration, 10) || null,
-      quantity: parseInt(l.quantity, 10) || null,
+      duration_days: parsePositive(l.duration, 365),
+      quantity: parsePositive(l.quantity, 100),
       medication_id: l.medicationId ?? null,
       sort_order: i + 1,
     })),

@@ -40,10 +40,12 @@ export default function TicketStep({
   const [patientName, setPatientName] = useState("");
   const [advance, setAdvance] = useState("");
   const [payFull, setPayFull] = useState(false);
-  const [totalOverride, setTotalOverride] = useState<number | null>(null);
+  const [adjustment, setAdjustment] = useState("");
+  const [adjustmentReason, setAdjustmentReason] = useState("");
 
   const unitPrice = service.price;
-  const total = isAdmin && totalOverride !== null ? totalOverride : unitPrice;
+  const adjustmentValue = Number(adjustment) || 0;
+  const total = unitPrice + (isAdmin ? adjustmentValue : 0);
   const advanceValue = Math.max(0, Number(advance) || 0);
   const reste = Math.max(0, total - advanceValue);
 
@@ -113,14 +115,34 @@ export default function TicketStep({
               type="number"
               min={0}
               step={1}
-              readOnly={!isAdmin}
-              value={isAdmin ? totalOverride ?? unitPrice : unitPrice}
-              onChange={
-                isAdmin ? (e) => setTotalOverride(Number(e.target.value) || 0) : undefined
-              }
               className="in in-xl"
             />
           </div>
+          {isAdmin && (
+            <div className="flex-1">
+              <label className="lbl" htmlFor="adjustment">Ajustement (± 20 %)</label>
+              <input
+                id="adjustment"
+                name="total_adjustment"
+                type="number"
+                step={1}
+                value={adjustment}
+                onChange={(e) => setAdjustment(e.target.value)}
+                className="in in-xl"
+              />
+              <label className="lbl mt-2" htmlFor="adjustment_reason">Motif</label>
+              <input
+                id="adjustment_reason"
+                name="adjustment_reason"
+                type="text"
+                minLength={5}
+                value={adjustmentReason}
+                onChange={(e) => setAdjustmentReason(e.target.value)}
+                className="in"
+                placeholder="Motif de l'ajustement"
+              />
+            </div>
+          )}
           <div className="flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="lbl" htmlFor="advance">
@@ -189,7 +211,6 @@ export default function TicketStep({
           <>
             <input type="hidden" name="service_id" value="" />
             <input type="hidden" name="other_label" value={service.label} />
-            <input type="hidden" name="other_price" value={service.price} />
           </>
         ) : (
           <input type="hidden" name="service_id" value={service.id ?? ""} />
