@@ -265,6 +265,14 @@ export default function SidebarNav({ role }: { role: Role }) {
 
   const openGroupData = groups.find((g) => g.key === openGroup && g.items.length > 1) ?? null;
 
+  // Le code du tiroir est conservé mais désactivé pour ces rôles : ils ont
+  // peu de modules et tout tient dans la barre latérale. Si leurs modules
+  // se multiplient, il suffit de retirer un rôle de cet ensemble pour
+  // réactiver le tiroir, sans réécrire le code.
+  const DRAWER_ROLES = new Set<Role>(["structure_admin"]);
+  const flatMode = !DRAWER_ROLES.has(role);
+  const flatItems = flatMode ? groups.flatMap((g) => g.items) : [];
+
   return (
     <aside
       ref={containerRef}
@@ -304,7 +312,22 @@ export default function SidebarNav({ role }: { role: Role }) {
         )}
 
         <nav className="flex flex-col items-center gap-1">
-          {groups.map((g) => {
+          {flatMode ? (
+            flatItems.map((it) => {
+              const active = isItemActive(it.href);
+              return (
+                <Link
+                  key={it.href}
+                  href={it.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`nv ${active ? "on" : ""}`}
+                >
+                  <Icon name={it.icon} />
+                  {it.label}
+                </Link>
+              );
+            })
+          ) : groups.map((g) => {
             const active = isGroupActive(g);
             const isOpen = openGroup === g.key;
             if (g.items.length === 1) {
@@ -337,7 +360,7 @@ export default function SidebarNav({ role }: { role: Role }) {
         </nav>
       </div>
 
-      {openGroupData && (
+      {!flatMode && openGroupData && (
         <div role="menu" className="flex max-h-screen w-[196px] shrink-0 flex-col gap-1 overflow-y-auto border-l border-white/10 px-3 pb-4 pt-4">
           <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wide text-nav">
             {openGroupData.label}

@@ -10,6 +10,7 @@ const SETTINGS = [
   { key: "vat_rate", label: "Taux de TVA (%)", placeholder: "0" },
   { key: "support_email", label: "E-mail du support", placeholder: "support@exemple.sn" },
   { key: "default_plan", label: "Formule par défaut (id)", placeholder: "—" },
+  { key: "lock_timeout_minutes", label: "Verrouillage auto (minutes)", placeholder: "10" },
 ];
 
 export default async function ParametresPage({
@@ -28,11 +29,15 @@ export default async function ParametresPage({
     <div className="flex flex-1 flex-col gap-[26px]">
       <ScreenHeader title="Paramètres globaux" subtitle="Valeurs appliquées à l'ensemble de la plateforme." />
 
-      {saved && (
+      {saved === "invalid_timeout" ? (
+        <p className="rounded-[12px] bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
+          Durée invalide : choisissez entre 1 et 60 minutes.
+        </p>
+      ) : saved ? (
         <p className="rounded-[12px] bg-accent/10 px-4 py-3 text-sm font-semibold text-accent">
           Paramètre « {SETTINGS.find((s) => s.key === saved)?.label ?? saved} » enregistré.
         </p>
-      )}
+      ) : null}
 
       <section className="card flex flex-col gap-4">
         {SETTINGS.map((s) => (

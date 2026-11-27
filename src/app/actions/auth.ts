@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
+import { getCurrentUser } from "@/lib/auth";
 import { STANDARD_INVOICE_SETTINGS } from "@/lib/invoice-defaults";
 import {
   signupSchema,
@@ -17,6 +18,8 @@ export type { SignupState, LoginState };
 export type ResetState =
   | { errors?: Record<string, string[]>; message?: string; success?: boolean }
   | undefined;
+
+export type UnlockState = { message?: string; success?: boolean } | undefined;
 
 export async function requestPasswordReset(
   _prev: ResetState,
@@ -237,6 +240,64 @@ export async function login(
     details: { email, role: profile?.role ?? null },
   });
   redirect("/tableau");
+}
+
+export async function unlockSession(
+  _prev: UnlockState,
+  formData: FormData,
+): Promise<UnlockState> {
+  const user = await getCurrentUser();
+  if (!user) return { message: "Session expirée. Reconnectez-vous." };
+
+  const mode = formData.get("mode") === "code" ? "code" : "password";
+  const password = String(formData.get("password") ?? "");
+  const code = String(formData.get("code") ?? "").trim();
+  if (mode === "password" && !password) return { message: "Mot de passe requis." };
+  if (mode === "code" && !/^\d{6}$/.test(code)) return { message: "Code à 6 chiffres requis." };
+
+  const admin = createServiceClient();
+  const email = user.email.toLowerCase();
+  const since = new Date(Date.now() - 60_000).toISOString();
+  const { data: recent } = await admin
+    .from("login_attempts")
+    .select("id")
+    .eq("email", email)
+    .gte("created_at", since);
+  if ((recent?.length ?? 0) >= 5) {
+    return { message: "Trop de tentatives. Réessayez dans une minute." };
+  }
+
+  const supabase = await createClient();
+  let ok = false;
+
+  if (mode === "password") {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    ok = !error && data.user?.id === user.id;
+    if (!ok) console.error("session_unlock_failed", error?.message ?? "identifiants incorrects");
+  } else {
+    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+    const factor = (factors?.totp ?? []).find((f) => f.status === "verified");
+    if (factor && !factorsError) {
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: factor.id });
+      if (!challengeError && challenge) {
+        const { error: verifyError } = await supabase.auth.mfa.verify({
+          factorId: factor.id,
+          challengeId: challenge.id,
+          code,
+        });
+        ok = !verifyError;
+        if (verifyError) console.error("session_unlock_code_failed", verifyError.message);
+      }
+    }
+  }
+
+  if (!ok) {
+    await admin.from("login_attempts").insert({ email, ip: null });
+    return { message: mode === "code" ? "Code incorrect ou expiré." : "Mot de passe incorrect." };
+  }
+  await admin.from("login_attempts").delete().eq("email", email);
+  await logAudit({ userId: user.id, action: "session_unlocked", details: { method: mode } });
+  return { success: true };
 }
 
 export async function logout() {

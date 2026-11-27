@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import LogoutButton from "./logout-button";
 import { ensurePlatformNotifications } from "@/app/actions/platform";
+import SessionLockProvider, { LockButton } from "@/components/session-lock";
 
 export default async function AppLayout({
   children,
@@ -14,6 +15,25 @@ export default async function AppLayout({
 }) {
   await connection();
   const user = await requireUser();
+
+  // Délai de verrouillage configurable par l'administrateur plateforme.
+  const settingsClient = createServiceClient();
+  const { data: lockSetting } = await settingsClient
+    .from("platform_settings")
+    .select("value")
+    .eq("key", "lock_timeout_minutes")
+    .maybeSingle();
+  const parsedTimeout = Number(lockSetting?.value);
+  const timeoutMinutes =
+    Number.isInteger(parsedTimeout) && parsedTimeout >= 1 && parsedTimeout <= 60
+      ? parsedTimeout
+      : 10;
+
+  // Les admins peuvent reprendre avec le code MFA ou le mot de passe.
+  // Les caissiers/docteurs n'ont pas de second facteur : mot de passe seulement.
+  const authClient = await createClient();
+  const { data: factors } = await authClient.auth.mfa.listFactors();
+  const hasMfa = (factors?.totp ?? []).some((f) => f.status === "verified");
 
   let renewalAlert: string | null = null;
   let unreadNotifications = 0;
@@ -50,6 +70,11 @@ export default async function AppLayout({
   }
 
   return (
+    <SessionLockProvider
+      timeoutMinutes={timeoutMinutes}
+      hasMfa={hasMfa}
+      enabled={user.role === "cashier"}
+    >
     <div className="flex min-h-screen bg-bg print:min-h-0 print:bg-white">
       <SidebarNav role={user.role} />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -79,6 +104,7 @@ export default async function AppLayout({
             </svg>
             <span className="max-w-[160px] truncate">{user.fullName || "Profil"}</span>
           </Link>
+          {user.role === "cashier" && <LockButton />}
           <LogoutButton />
         </header>
         <main className="flex min-w-0 flex-1 flex-col px-6 pb-6 lg:px-10 lg:pb-9 print:p-0">
@@ -96,5 +122,6 @@ export default async function AppLayout({
         </main>
       </div>
     </div>
+    </SessionLockProvider>
   );
 }

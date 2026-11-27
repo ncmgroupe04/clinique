@@ -16,7 +16,7 @@ export default function SupportStructureClient({ tickets, messages }: { tickets:
   const thread = messages.filter((m) => m.ticket_id === activeId);
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_1fr]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[480px_1fr]">
       <section className="card space-y-2">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Mes demandes</h2>

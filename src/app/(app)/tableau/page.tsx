@@ -64,10 +64,9 @@ export default async function TableauPage() {
         subtitle={`Connecté en tant que ${user.role}.`}
       />
 
-      {/* Accès rapide */}
+      {(user.role === "structure_admin" || user.role === "cashier") && (
       <div className="card">
-        <p className="text-[13px] font-semibold text-muted">Accès rapide</p>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3 lg:grid-cols-5">
           {(user.role === "structure_admin" || user.role === "cashier") && (
             <>
               <Link href="/tickets/nouveau" className="go" style={{ height: 48, fontSize: 14, borderRadius: 14, background: "#0b7a6b", color: "#fff" }}>
@@ -78,7 +77,7 @@ export default async function TableauPage() {
               </Link>
             </>
           )}
-          {(user.role === "structure_admin" || user.role === "docteur") && (
+          {user.role === "structure_admin" && (
             <Link href="/ordonnances" className="go" style={{ height: 48, fontSize: 14, borderRadius: 14, background: "#0b7a6b", color: "#fff" }}>
               Nouvelle Ordonnance
             </Link>
@@ -95,6 +94,7 @@ export default async function TableauPage() {
           )}
         </div>
       </div>
+      )}
 
       {/* KPIs */}
       <div className="card grid grid-cols-2 gap-4 lg:grid-cols-4">

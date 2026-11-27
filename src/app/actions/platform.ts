@@ -175,8 +175,15 @@ export async function ensurePlatformNotifications(): Promise<void> {
 export async function updatePlatformSetting(formData: FormData): Promise<void> {
   const user = await requireRole("platform_admin");
   const key = String(formData.get("key") ?? "").trim();
-  const value = String(formData.get("value") ?? "").trim();
+  let value = String(formData.get("value") ?? "").trim();
   if (!key) return;
+  if (key === "lock_timeout_minutes") {
+    const minutes = Number(value);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
+      redirect("/admin/parametres?saved=invalid_timeout");
+    }
+    value = String(minutes);
+  }
   const admin = createServiceClient();
   await admin.from("platform_settings").upsert({ key, value, updated_at: new Date().toISOString() });
   await logAudit({ userId: user.id, action: "platform_setting_updated", details: { key } });

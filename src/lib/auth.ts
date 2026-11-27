@@ -54,7 +54,8 @@ export const getCurrentUser = async (
   // Le contrôle AAL est centralisé ici : les routes API appellent directement
   // getCurrentUser(), sans passer par requireRole().
   let needsMfa = false;
-  if (profile.role === "platform_admin" || profile.role === "structure_admin") {
+  // Le code MFA est réservé à l'administrateur de la structure.
+  if (profile.role === "structure_admin") {
     const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     needsMfa = assurance?.currentLevel !== "aal2";
     if (needsMfa && !options?.allowMfaPending) return null;
@@ -83,8 +84,8 @@ export async function requireRole(...roles: Role[]): Promise<CurrentUser> {
   const user = await requireUser();
   if (!roles.includes(user.role)) redirect("/tableau");
 
-  // Les comptes administrateurs doivent avoir validé un second facteur.
-  if (user.role === "platform_admin" || user.role === "structure_admin") {
+  // Seul l'administrateur de la structure doit avoir validé un second facteur.
+  if (user.role === "structure_admin") {
     const supabase = await createClient();
     const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (data?.currentLevel !== "aal2") redirect("/mfa-inscription");
