@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
+import { LOCK_CHOICES } from "@/lib/lock-options";
 
 type State = { message?: string; success?: boolean; errors?: Record<string, string[]> } | undefined;
 
@@ -170,6 +171,20 @@ export async function ensurePlatformNotifications(): Promise<void> {
   if (toInsert.length) {
     await admin.from("notifications").insert(toInsert);
   }
+}
+
+/** Délai de verrouillage choisi par le caissier pour son propre poste. */
+export async function setMyLockTimeout(minutes: number): Promise<void> {
+  const user = await requireRole("cashier");
+  if (!(LOCK_CHOICES as readonly number[]).includes(minutes)) return;
+  const admin = createServiceClient();
+  await admin.from("platform_settings").upsert({
+    key: `lock_timeout_${user.id}`,
+    value: String(minutes),
+    updated_at: new Date().toISOString(),
+  });
+  await logAudit({ userId: user.id, action: "lock_timeout_updated", details: { minutes } });
+  revalidatePath("/profil");
 }
 
 export async function updatePlatformSetting(formData: FormData): Promise<void> {

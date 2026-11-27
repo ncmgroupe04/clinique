@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useActionState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useActionState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { unlockSession, type UnlockState } from "@/app/actions/auth";
+import { setMyLockTimeout } from "@/app/actions/platform";
+import { LOCK_CHOICES } from "@/lib/lock-options";
 
 const LockContext = createContext<() => void>(() => {});
 
@@ -10,21 +12,51 @@ export function useSessionLock() {
   return useContext(LockContext);
 }
 
-export function LockButton() {
+export function LockControls({ initialMinutes }: { initialMinutes: number }) {
   const lock = useSessionLock();
+  const router = useRouter();
+  const [minutes, setMinutes] = useState(initialMinutes);
+  const [pending, startTransition] = useTransition();
+
+  function change(e: React.ChangeEvent<HTMLSelectElement>) {
+    const value = Number(e.target.value);
+    setMinutes(value);
+    startTransition(async () => {
+      await setMyLockTimeout(value);
+      router.refresh();
+    });
+  }
+
   return (
-    <button
-      type="button"
-      onClick={lock}
-      className="btn-secondary"
-      style={{ height: 48, padding: "0 16px", borderRadius: 14, fontSize: 13, width: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}
-      aria-label="Verrouiller la session"
-    >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
-      </svg>
-      Verrouiller
-    </button>
+    <div className="flex items-center gap-2">
+      <select
+        value={minutes}
+        onChange={change}
+        disabled={pending}
+        aria-label="Délai avant verrouillage automatique"
+        title="Délai avant verrouillage automatique"
+        className="btn-secondary"
+        style={{ height: 48, padding: "0 10px", borderRadius: 14, fontSize: 13, width: "auto" }}
+      >
+        {LOCK_CHOICES.map((m) => (
+          <option key={m} value={m}>
+            {m < 60 ? `${m} min` : `${m / 60} h`}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={lock}
+        className="btn-secondary"
+        style={{ height: 48, padding: "0 16px", borderRadius: 14, fontSize: 13, width: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}
+        aria-label="Verrouiller la session"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        </svg>
+        Verrouiller
+      </button>
+    </div>
   );
 }
 

@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import LogoutButton from "./logout-button";
 import { ensurePlatformNotifications } from "@/app/actions/platform";
-import SessionLockProvider, { LockButton } from "@/components/session-lock";
+import { LOCK_CHOICES } from "@/lib/lock-options";
+import SessionLockProvider, { LockControls } from "@/components/session-lock";
 
 export default async function AppLayout({
   children,
@@ -16,17 +17,26 @@ export default async function AppLayout({
   await connection();
   const user = await requireUser();
 
-  // Délai de verrouillage configurable par l'administrateur plateforme.
+  // Le caissier choisit son délai ; la valeur globale sert de repli.
   const settingsClient = createServiceClient();
-  const { data: lockSetting } = await settingsClient
-    .from("platform_settings")
-    .select("value")
-    .eq("key", "lock_timeout_minutes")
-    .maybeSingle();
-  const parsedTimeout = Number(lockSetting?.value);
-  const timeoutMinutes =
-    Number.isInteger(parsedTimeout) && parsedTimeout >= 1 && parsedTimeout <= 60
-      ? parsedTimeout
+  const [{ data: personalSetting }, { data: globalSetting }] = await Promise.all([
+    settingsClient
+      .from("platform_settings")
+      .select("value")
+      .eq("key", `lock_timeout_${user.id}`)
+      .maybeSingle(),
+    settingsClient
+      .from("platform_settings")
+      .select("value")
+      .eq("key", "lock_timeout_minutes")
+      .maybeSingle(),
+  ]);
+  const personal = Number(personalSetting?.value);
+  const global = Number(globalSetting?.value);
+  const timeoutMinutes = LOCK_CHOICES.includes(personal as (typeof LOCK_CHOICES)[number])
+    ? personal
+    : Number.isInteger(global) && global >= 1 && global <= 60
+      ? global
       : 10;
 
   // Les admins peuvent reprendre avec le code MFA ou le mot de passe.
@@ -104,7 +114,7 @@ export default async function AppLayout({
             </svg>
             <span className="max-w-[160px] truncate">{user.fullName || "Profil"}</span>
           </Link>
-          {user.role === "cashier" && <LockButton />}
+          {user.role === "cashier" && <LockControls initialMinutes={timeoutMinutes} />}
           <LogoutButton />
         </header>
         <main className="flex min-w-0 flex-1 flex-col px-6 pb-6 lg:px-10 lg:pb-9 print:p-0">
