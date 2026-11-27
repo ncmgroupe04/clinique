@@ -43,8 +43,10 @@ export default function MfaPage() {
             secret: enrolled.totp.secret,
           });
         }
-      } catch {
-        if (!cancelled) setState({ step: "error", message: "Impossible d’initialiser la double authentification." });
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        console.error("mfa_init", detail);
+        if (!cancelled) setState({ step: "error", message: `Impossible d’initialiser la double authentification. Détail : ${detail}` });
       }
     })();
     return () => { cancelled = true; };
