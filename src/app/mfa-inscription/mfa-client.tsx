@@ -47,6 +47,13 @@ export default function MfaClient({
           if (!cancelled) setState({ step: "verify", factorId: totp.id, enrolled: true });
           return;
         }
+        // Une tentative interrompue laisse un facteur "unverified" portant le
+        // même nom : Supabase refuse alors un nouvel enroll. On le retire.
+        for (const factor of data?.totp ?? []) {
+          if (factor.status !== "verified") {
+            await supabase.auth.mfa.unenroll({ factorId: factor.id });
+          }
+        }
         const { data: enrolled, error: enrollError } = await supabase.auth.mfa.enroll({
           factorType: "totp",
           issuer: "Ticket-Ordonnance",
