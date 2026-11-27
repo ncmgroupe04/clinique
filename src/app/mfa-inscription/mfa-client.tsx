@@ -73,7 +73,7 @@ export default function MfaClient({
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
         console.error("mfa_init", detail);
-        if (!cancelled) setState({ step: "error", message: `Impossible d’initialiser la double authentification. Détail : ${detail}` });
+        if (!cancelled) setState({ step: "error", message: "Impossible d’initialiser la double authentification." });
       }
     })();
     return () => { cancelled = true; };
@@ -99,7 +99,7 @@ export default function MfaClient({
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
       console.error("mfa_verify", detail);
-      setState({ step: "error", message: `Code incorrect ou expiré. Détail : ${detail}` });
+      setState({ step: "error", message: "Code incorrect ou expiré. Réessayez." });
       setBusy(false);
     }
   }
@@ -142,6 +142,9 @@ export default function MfaClient({
             <button className="btn-primary w-full" disabled={busy || code.length !== 6}>
               {busy ? "Vérification…" : "Valider"}
             </button>
+            <a className="btn-secondary block w-full text-center" href="/connexion">
+              Retour à la page de connexion
+            </a>
           </form>
         )}
       </div>
