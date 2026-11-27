@@ -94,8 +94,10 @@ export default function MfaClient({
       if (error) throw error;
       router.push("/tableau");
       router.refresh();
-    } catch {
-      setState({ step: "error", message: "Code incorrect ou expiré. Réessayez." });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      console.error("mfa_verify", detail);
+      setState({ step: "error", message: `Code incorrect ou expiré. Détail : ${detail}` });
       setBusy(false);
     }
   }
