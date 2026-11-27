@@ -249,13 +249,19 @@ export default function SidebarNav({ role }: { role: Role }) {
     }
   }
 
-  const isGroupActive = (g: Group) =>
-    g.items.some((it) => {
-      if (it.href === "/tickets") {
-        return pathname === "/tickets" || (pathname.startsWith("/tickets/") && pathname !== "/tickets/historique");
-      }
-      return pathname === it.href || pathname.startsWith(it.href + "/");
-    });
+  const isItemActive = (href: string) => {
+    if (href === "/tickets") {
+      return pathname === "/tickets" || (pathname.startsWith("/tickets/") && pathname !== "/tickets/historique");
+    }
+    // "/admin" est la racine de toutes les pages d'administration : une
+    // correspondance par préfixe le rendrait actif sur chaque sous-page.
+    if (href === "/admin") {
+      return pathname === "/admin";
+    }
+    return pathname === href || pathname.startsWith(href + "/");
+  };
+
+  const isGroupActive = (g: Group) => g.items.some((it) => isItemActive(it.href));
 
   const openGroupData = groups.find((g) => g.key === openGroup && g.items.length > 1) ?? null;
 
@@ -337,11 +343,7 @@ export default function SidebarNav({ role }: { role: Role }) {
             {openGroupData.label}
           </p>
           {openGroupData.items.map((it) => {
-            const itActive =
-              it.href === "/tickets"
-                ? pathname === "/tickets" ||
-                  (pathname.startsWith("/tickets/") && pathname !== "/tickets/historique")
-                : pathname === it.href || pathname.startsWith(it.href + "/");
+            const itActive = isItemActive(it.href);
             return (
               <Link
                 key={it.href}
