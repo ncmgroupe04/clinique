@@ -359,7 +359,7 @@ export default function SidebarNav({ role }: { role: Role }) {
                 onClick={() => setOpenGroup(isOpen ? null : g.key)}
                 aria-expanded={isOpen}
                 aria-haspopup="menu"
-                className={`nv ${active || isOpen ? "on" : ""}`}
+                className={`nv ${isOpen || (!openGroup && active) ? "on" : ""}`}
               >
                 <Icon name={g.icon} />
                 {g.label}
