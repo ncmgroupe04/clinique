@@ -7,6 +7,15 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // Durée alignée sur la session Supabase (24 h) au lieu des 400 jours par défaut.
+      // `httpOnly` reste à false : le client navigateur doit pouvoir gérer la session
+      // lors du changement de mot de passe (flux de réinitialisation).
+      cookieOptions: {
+        path: "/",
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 60 * 60 * 24,
+      },
       cookies: {
         getAll() {
           return cookieStore.getAll();

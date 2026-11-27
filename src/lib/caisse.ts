@@ -15,7 +15,8 @@ function ref(prefix: string, year: number, number: number): string {
 
 /**
  * Charge les données de la caisse pour une structure :
- * - encaissements (avances) des tickets et factures actifs sur la période ;
+ * - encaissements réels (payments.paid_at), avances initiales incluses,
+ *   avec soustraction des avoirs d'annulation ;
  * - dépenses actives sur la période (le total ignore le filtre catégorie) ;
  * - liste des dépenses filtrée par catégorie ;
  * - restes à recouvrer (documents actifs avec un reste > 0, toutes périodes).
@@ -31,22 +32,14 @@ export async function getCaisseData(
   const fromTs = `${from}T00:00:00`;
   const toTs = `${to}T23:59:59`;
 
-  const [ticketsRes, invoicesRes, depensesRes, outTicketsRes, outInvoicesRes] =
+  const [paymentsRes, depensesRes, outTicketsRes, outInvoicesRes] =
     await Promise.all([
       supabase
-        .from("tickets")
-        .select("advance")
+        .from("payments")
+        .select("amount, kind, ticket_id")
         .eq("structure_id", structureId)
-        .eq("status", "actif")
-        .gte("created_at", fromTs)
-        .lte("created_at", toTs),
-      supabase
-        .from("invoices")
-        .select("advance")
-        .eq("structure_id", structureId)
-        .eq("status", "actif")
-        .gte("created_at", fromTs)
-        .lte("created_at", toTs),
+        .gte("paid_at", fromTs)
+        .lte("paid_at", toTs),
       supabase
         .from("depenses")
         .select("*")
@@ -71,12 +64,20 @@ export async function getCaisseData(
         .order("created_at", { ascending: false }),
     ]);
 
-  const tickets = (ticketsRes.data ?? []) as { advance: number | null }[];
-  const invoices = (invoicesRes.data ?? []) as { advance: number | null }[];
+  const payments = (paymentsRes.data ?? []) as {
+    amount: number | null;
+    kind: string | null;
+    ticket_id: string | null;
+  }[];
   const allDepenses = (depensesRes.data ?? []) as DepenseRow[];
 
-  const encaisseTickets = tickets.reduce((s, x) => s + (x.advance ?? 0), 0);
-  const encaisseFactures = invoices.reduce((s, x) => s + (x.advance ?? 0), 0);
+  let encaisseTickets = 0;
+  let encaisseFactures = 0;
+  for (const p of payments) {
+    const signed = (p.kind === "avoir" ? -1 : 1) * (p.amount ?? 0);
+    if (p.ticket_id) encaisseTickets += signed;
+    else encaisseFactures += signed;
+  }
   const activeDepenses = allDepenses.filter((d) => d.status === "actif");
   const depensesTotal = activeDepenses.reduce((s, d) => s + (d.montant ?? 0), 0);
 

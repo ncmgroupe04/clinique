@@ -40,12 +40,12 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-!.env.example
-.vercel
-.env*
-
 # Local print agent runtime config
 public/agent/agent-config.json
 agent-out.log
 agent-err.log
 dev-server.log
+.dev*.log
+
+# Le modèle est le seul fichier d'environnement versionné (après tous les `.env*`).
+!.env.example

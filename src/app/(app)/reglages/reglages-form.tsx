@@ -80,7 +80,7 @@ export default function ReglagesForm({
           />
         </div>
 
-        <LogoUpload structureId={defaults.structureId} initialPath={defaults.logo_path} />
+        <LogoUpload initialPath={defaults.logo_path} />
 
         <div>
           <label className="lbl" htmlFor="header_text">

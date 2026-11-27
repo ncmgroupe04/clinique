@@ -6,9 +6,11 @@ export async function assertPlanFeature(structureId: string, feature: string): P
   const { data: structure } = await admin.from("structures").select("plan_id").eq("id", structureId).maybeSingle();
   if (!structure?.plan_id) return; // période d'essai / formule ami
   const { data: plan } = await admin.from("subscription_plans").select("features, is_unlimited").eq("id", structure.plan_id).maybeSingle();
-  if (!plan || plan.is_unlimited) return;
+  if (!plan) throw new Error("Formule introuvable."); // échec fermé
+  if (plan.is_unlimited) return;
   const features = Array.isArray(plan.features) ? (plan.features as string[]) : [];
-  if (features.length > 0 && !features.includes(feature)) {
+  // Une liste vide n'autorise plus tout : elle n'autorise rien.
+  if (!features.includes(feature)) {
     throw new Error(`La fonctionnalité « ${feature} » n'est pas incluse dans votre formule.`);
   }
 }

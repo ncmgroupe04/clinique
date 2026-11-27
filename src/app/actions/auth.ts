@@ -189,8 +189,10 @@ export async function login(
   if ((recent?.length ?? 0) >= 5) {
     return { message: "Trop de tentatives de connexion. Réessayez dans une minute." };
   }
+  // Vercel écrase `x-vercel-forwarded-for` ; `x-forwarded-for` peut être forgé
+  // par le client si un proxy intermédiaire ne le normalise pas.
   const ip =
-    (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    (await headers()).get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ??
     (await headers()).get("x-real-ip") ??
     null;
   if (ip) {

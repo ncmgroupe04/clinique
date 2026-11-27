@@ -122,7 +122,7 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
   };
 
   const logoUrl = structure?.logo_path
-    ? supabase.storage.from("structure-logos").getPublicUrl(structure.logo_path).data.publicUrl
+    ? `/api/logo?path=${encodeURIComponent(structure.logo_path)}`
     : null;
 
   return (

@@ -29,7 +29,10 @@ export async function POST(request: Request) {
     .select("*")
     .maybeSingle();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) {
+    console.error("restore_depense", error.message);
+    return NextResponse.json({ error: "Opération impossible." }, { status: 400 });
+  }
   if (!data) return NextResponse.json({ error: "Dépense introuvable ou déjà active." }, { status: 404 });
   return NextResponse.json({ depense: data });
 }

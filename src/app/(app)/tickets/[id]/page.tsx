@@ -77,7 +77,7 @@ export default async function TicketDetailPage({
             <div className="text-center">
               {structure?.logo_path && (
                 <img
-                  src={supabase.storage.from("structure-logos").getPublicUrl(structure.logo_path).data.publicUrl}
+                  src={`/api/logo?path=${encodeURIComponent(structure.logo_path)}`}
                   alt="Logo"
                   style={{ maxHeight: 70, maxWidth: 150, objectFit: "contain", margin: "0 auto 6px" }}
                 />
@@ -119,7 +119,7 @@ export default async function TicketDetailPage({
             <div className="text-center mb-2">
               {structure?.logo_path && (
                 <img
-                  src={supabase.storage.from("structure-logos").getPublicUrl(structure.logo_path).data.publicUrl}
+                  src={`/api/logo?path=${encodeURIComponent(structure.logo_path)}`}
                   alt="Logo"
                   style={{ maxHeight: 60, maxWidth: 120, objectFit: "contain", margin: "0 auto 6px" }}
                 />
@@ -187,7 +187,7 @@ export default async function TicketDetailPage({
 
         <div className="no-print space-y-2">
           <PrintButton
-            logoUrl={structure?.logo_path ? supabase.storage.from("structure-logos").getPublicUrl(structure.logo_path).data.publicUrl : null}
+            logoUrl={structure?.logo_path ? `/api/logo?path=${encodeURIComponent(structure.logo_path)}` : null}
             ticketId={ticket.id}
             thermal={!isA6}
             paperWidthMm={paperWidth}

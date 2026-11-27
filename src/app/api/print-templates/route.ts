@@ -20,13 +20,13 @@ const invoiceSettingsSchema = z.object({
   legal_footer: z.string().max(500).optional(),
   merge_rows: z.boolean().optional(),
   columns: z.array(z.object({
-    key: z.string(),
-    label: z.string(),
-    source: z.string(),
+    key: z.string().max(40),
+    label: z.string().max(60),
+    source: z.string().max(40),
     visible: z.boolean(),
-    span: z.number().int(),
-  })).optional(),
-  extra_rows: z.array(z.string()).optional(),
+    span: z.number().int().min(1).max(2),
+  })).max(30).optional(),
+  extra_rows: z.array(z.string().max(120)).max(20).optional(),
 });
 
 const printTemplateSchema = z.object({

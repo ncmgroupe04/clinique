@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { createTicketSchema, type CreateTicketState } from "@/lib/validations/tickets";
 import { assertDocumentQuota } from "@/lib/quotas";
+import { assertPlanFeature } from "@/lib/plans";
 import { logAudit } from "@/lib/audit";
 
 export type { CreateTicketState };
@@ -16,6 +17,11 @@ export async function createTicket(
 ): Promise<CreateTicketState> {
   const user = await requireRole("structure_admin", "cashier");
   if (!user.structureId) return { message: "Aucune structure associée." };
+  try {
+    await assertPlanFeature(user.structureId, "tickets");
+  } catch (e) {
+    return { message: e instanceof Error ? e.message : "Fonctionnalité non disponible." };
+  }
 
   const parsed = createTicketSchema.safeParse({
     patient_name: formData.get("patient_name"),
@@ -66,7 +72,8 @@ export async function createTicket(
     p_advance: d.advance,
   });
   if (error || !ticket) {
-    return { message: error?.message ?? "Création du ticket impossible." };
+    if (error) console.error("create_ticket", error.message);
+    return { message: "Création du ticket impossible." };
   }
 
   const ticketId = (ticket as { id: string }).id;
@@ -89,7 +96,14 @@ export async function createTicket(
 }
 
 export async function registerPrintAction(ticketId: string): Promise<void> {
-  await requireRole("structure_admin", "cashier");
+  const user = await requireRole("structure_admin", "cashier");
+  if (user.structureId) {
+    try {
+      await assertPlanFeature(user.structureId, "impression_thermique");
+    } catch {
+      return;
+    }
+  }
   const supabase = await createClient();
   await supabase.rpc("register_print", { p_ticket_id: ticketId });
   revalidatePath(`/tickets/${ticketId}`);
@@ -110,7 +124,10 @@ export async function cancelTicketAction(
     p_ticket_id: ticketId,
     p_reason: reason,
   });
-  if (error) return { message: error.message };
+  if (error) {
+    console.error("cancel_ticket", error.message);
+    return { message: "Annulation impossible." };
+  }
   revalidatePath("/tickets");
   revalidatePath("/tickets/historique");
   revalidatePath(`/tickets/${ticketId}`);

@@ -58,6 +58,13 @@ export async function updateService(
   formData: FormData,
 ): Promise<TarifState> {
   const user = await requireRole("structure_admin", "platform_admin");
+  if (user.structureId) {
+    try {
+      await assertPlanFeature(user.structureId, "tarifs");
+    } catch (e) {
+      return { message: e instanceof Error ? e.message : "Fonctionnalité non disponible." };
+    }
+  }
 
   const parsed = updateServiceSchema.safeParse({
     id: formData.get("id"),
@@ -88,6 +95,13 @@ export async function updateService(
 
 export async function toggleService(formData: FormData): Promise<void> {
   const user = await requireRole("structure_admin", "platform_admin");
+  if (user.structureId) {
+    try {
+      await assertPlanFeature(user.structureId, "tarifs");
+    } catch {
+      return;
+    }
+  }
 
   const id = formData.get("id");
   const active = formData.get("active") === "true";
@@ -116,6 +130,11 @@ export async function deleteService(
 ): Promise<TarifState> {
   const user = await requireRole("structure_admin", "platform_admin");
   if (!user.structureId) return { message: "Aucune structure associée." };
+  try {
+    await assertPlanFeature(user.structureId, "tarifs");
+  } catch (e) {
+    return { message: e instanceof Error ? e.message : "Fonctionnalité non disponible." };
+  }
 
   const id = String(formData.get("id") ?? "");
   if (!id) return { message: "Service introuvable." };

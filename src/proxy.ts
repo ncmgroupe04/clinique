@@ -2,14 +2,24 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-const publicPaths = ["/connexion", "/inscription", "/mot-de-passe-modifier", "/cgu", "/confidentialite", "/cookies", "/formules", "/agent"];
+const publicPaths = ["/connexion", "/inscription", "/mot-de-passe-modifier", "/mfa-inscription", "/cgu", "/confidentialite", "/cookies", "/formules", "/agent"];
 
 export async function proxy(request: NextRequest) {
+  // Protection CSRF : toute mutation d'API doit déclarer une origine locale.
+  const origin = request.headers.get("origin");
+  if (
+    request.method !== "GET" &&
+    request.nextUrl.pathname.startsWith("/api") &&
+    origin !== request.nextUrl.origin
+  ) {
+    return NextResponse.json({ error: "Origine refusée." }, { status: 403 });
+  }
+
   const response = NextResponse.next({ request });
   const { user } = await updateSession(request, response);
 
   const isPublic = publicPaths.some((p) =>
-    request.nextUrl.pathname.startsWith(p),
+    request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(`${p}/`),
   );
 
   if (!isPublic && !user) {
@@ -17,7 +27,10 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/connexion";
     return NextResponse.redirect(url);
   }
-  if (isPublic && user) {
+  // La page d'inscription MFA doit rester accessible à un utilisateur connecté
+  // mais pas encore au niveau AAL2 (sinon boucle de redirection).
+  const isMfaEnrollment = request.nextUrl.pathname === "/mfa-inscription";
+  if (isPublic && user && !isMfaEnrollment) {
     const url = request.nextUrl.clone();
     url.pathname = "/tableau";
     return NextResponse.redirect(url);

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { assertPlanFeature } from "@/lib/plans";
 
 export type InvoiceState =
   | { errors?: Record<string, string[]>; message?: string; success?: boolean; invoiceId?: string }
@@ -14,6 +15,11 @@ export async function createInvoice(
 ): Promise<InvoiceState> {
   const user = await requireRole("structure_admin", "cashier", "platform_admin");
   if (!user.structureId) return { message: "Aucune structure associée." };
+  try {
+    await assertPlanFeature(user.structureId, "factures");
+  } catch (e) {
+    return { message: e instanceof Error ? e.message : "Fonctionnalité non disponible." };
+  }
 
   const patientName = String(formData.get("patient_name") ?? "").trim();
   const itemsJson = String(formData.get("items") ?? "[]");
@@ -52,6 +58,7 @@ export async function createInvoice(
     p_items: items,
     p_discount: discount,
     p_advance: advance,
+    p_template_id: null, // le modèle par défaut est résolu par la base (0045)
   });
 
   // Tolérance si la migration 0037 (colonne cotation) n'est pas encore appliquée.
@@ -66,6 +73,7 @@ export async function createInvoice(
       p_items: fallbackItems,
       p_discount: discount,
       p_advance: advance,
+      p_template_id: null,
     });
     data = retry.data;
     error = retry.error;
@@ -93,7 +101,10 @@ export async function cancelInvoice(
     p_invoice_id: id,
     p_reason: reason,
   });
-  if (error) return { message: error.message ?? "Annulation impossible." };
+  if (error) {
+    console.error("cancel_invoice", error.message);
+    return { message: "Annulation impossible." };
+  }
 
   revalidatePath("/factures");
   revalidatePath(`/factures/${id}`);

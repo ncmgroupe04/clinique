@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 
-export default function LogoUpload({ structureId, initialPath }: { structureId: string; initialPath: string }) {
+export default function LogoUpload({ initialPath }: { initialPath: string }) {
   const [path, setPath] = useState(initialPath);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -12,9 +11,8 @@ export default function LogoUpload({ structureId, initialPath }: { structureId: 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!path) { setUrl(null); return; }
-    const supabase = createClient();
-    const { data } = supabase.storage.from("structure-logos").getPublicUrl(path);
-    setUrl(data.publicUrl);
+    // Le bucket est privé : /api/logo vérifie la session puis redirige vers une URL signée.
+    setUrl(`/api/logo?path=${encodeURIComponent(path)}`);
   }, [path]);
 
   async function upload(file: File) {

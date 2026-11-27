@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { createClient } from "@/lib/supabase/client";
+import { createPrescriptionAction } from "@/app/actions/prescriptions";
 
 type Med = { id: string; dci: string; brand: string | null; class: string; form: string; dosage: string | null };
 type Line = { key: string; label: string; dose: string; duration: string; quantity: string; medicationId: string | null };
@@ -132,30 +132,19 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
     if (lines.length === 0 || saving) return;
     setSaving(true);
     try {
-      const supabase = createClient();
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
-      const { count } = await supabase
-        .from("prescriptions")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", startOfDay.toISOString());
-      const seq = String((count ?? 0) + 1).padStart(3, "0");
-      const ref = `${seq}/${new Date().getFullYear()}`;
-
-      await supabase.rpc("create_prescription", {
-        p_patient_name: patient.trim() || "Patient",
-        p_patient_age: age.trim() || null,
-        p_items: lines.map((l, i) => ({
+      const { reference } = await createPrescriptionAction(
+        patient.trim(),
+        age.trim(),
+        lines.map((l) => ({
           label: l.label,
-          posology: l.dose,
-          duration_days: parseInt(l.duration) || null,
-          quantity: parseInt(l.quantity) || null,
-          medication_id: l.medicationId,
-          sort_order: i + 1,
+          dose: l.dose,
+          duration: l.duration,
+          quantity: l.quantity,
+          medicationId: l.medicationId,
         })),
-      });
+      );
 
-      flushSync(() => setNumber(ref));
+      flushSync(() => setNumber(reference));
       window.print();
     } finally {
       setSaving(false);

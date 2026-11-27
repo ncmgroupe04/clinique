@@ -1,9 +1,13 @@
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 
 export default async function SuspenduPage() {
   await connection();
-  await requireUser();
+  // Ne pas utiliser requireUser() : il redirigerait un compte suspendu vers
+  // cette même page, provoquant une boucle de redirection.
+  const user = await getCurrentUser({ allowMfaPending: true });
+  if (!user) redirect("/connexion");
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-6">
       <div className="card max-w-md text-center">

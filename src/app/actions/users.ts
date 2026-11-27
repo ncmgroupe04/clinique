@@ -31,6 +31,12 @@ export async function createUser(
   }
   const d = parsed.data;
 
+  // Un admin de structure ne peut pas créer d'autres admins de structure :
+  // cela contournerait les limites de formule et élèverait durablement ses droits.
+  if (d.role === "structure_admin" && user.role === "structure_admin") {
+    return { message: "La création d'administrateurs est réservée à la plateforme." };
+  }
+
   if ((d.role === "cashier" || d.role === "docteur") && user.role === "structure_admin") {
     try {
       await assertPlanLimit(structureId, d.role as "cashier" | "docteur");

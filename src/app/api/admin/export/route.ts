@@ -15,7 +15,7 @@ function csvResponse(csv: string, name: string) {
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "platform_admin") {
+  if (!user || user.suspended || user.role !== "platform_admin") {
     return NextResponse.json({ error: "Accès refusé." }, { status: 403 });
   }
   const type = new URL(request.url).searchParams.get("type") ?? "abonnements";

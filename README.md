@@ -127,10 +127,13 @@ dépôt distant existait déjà, il faudrait un `git push --force-with-lease`.
 ### 3. Vercel
 
 ```bash
-npx vercel login
-npx vercel link
-npx vercel --prod
+npx vercel@latest login
+npx vercel@latest link
+npx vercel@latest --prod
 ```
+
+Le CLI Vercel n'est plus une dépendance du projet : les versions publiées
+vulnérables sont nombreuses et `npx` récupère la version corrigée à la demande.
 
 Ou importer le dépôt sur https://vercel.com et renseigner les variables
 d'environnement :

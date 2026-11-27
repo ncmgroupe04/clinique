@@ -56,7 +56,11 @@ export default async function HistoriquePage({
     query = query.eq("service_id", sp.service);
   }
   if (sp.q) {
-    query = query.or(`patient_name.ilike.%${sp.q}%,number.eq.${Number(sp.q) || 0}`);
+    // Neutraliser les caractères spéciaux de la grammaire PostgREST `or=`.
+    const safe = sp.q.replace(/[%,()\\]/g, " ").trim().slice(0, 100);
+    if (safe) {
+      query = query.or(`patient_name.ilike.%${safe}%,number.eq.${Number(safe) || 0}`);
+    }
   }
 
   const { data: tickets } = await query.order("created_at", { ascending: false }).limit(200);

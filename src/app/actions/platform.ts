@@ -60,7 +60,10 @@ export async function createSupportTicket(_prev: State, formData: FormData): Pro
     message: message.slice(0, 5000),
     priority: ["faible", "normal", "urgent"].includes(priority) ? priority : "normal",
   });
-  if (error) return { message: error.message };
+  if (error) {
+    console.error("support_ticket", error.message);
+    return { message: "Envoi impossible." };
+  }
   revalidatePath("/admin/support");
   return { success: true, message: "Demande envoyée." };
 }
@@ -72,7 +75,10 @@ export async function replySupportTicket(_prev: State, formData: FormData): Prom
   if (!ticketId || body.length < 2) return { message: "Réponse trop courte." };
   const supabase = await createClient();
   const { error } = await supabase.from("support_messages").insert({ ticket_id: ticketId, body: body.slice(0, 5000) });
-  if (error) return { message: error.message };
+  if (error) {
+    console.error("support_reply", error.message);
+    return { message: "Réponse impossible." };
+  }
   await supabase
     .from("support_tickets")
     .update({ status: "en_cours", updated_at: new Date().toISOString() })
@@ -112,6 +118,7 @@ export async function markAllNotificationsRead(): Promise<void> {
 }
 
 export async function ensurePlatformNotifications(): Promise<void> {
+  await requireRole("platform_admin");
   const admin = createServiceClient();
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: admins }, { data: structures }, { data: existing }] = await Promise.all([
