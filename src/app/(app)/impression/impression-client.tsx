@@ -590,7 +590,7 @@ export default function ImpressionClient({
                     maxLength={120}
                     value={invoiceSettings.doctor_name}
                     onChange={(e) => setInvoiceSettings((s) => ({ ...s, doctor_name: e.target.value }))}
-                    placeholder="Dr Babacar FAYE - Chirurgien-Dentiste"
+                    placeholder="Dr Exemple Test - Chirurgien-Dentiste"
                   />
                 </div>
                 <div>
@@ -601,7 +601,7 @@ export default function ImpressionClient({
                     maxLength={120}
                     value={invoiceSettings.practice_line}
                     onChange={(e) => setInvoiceSettings((s) => ({ ...s, practice_line: e.target.value }))}
-                    placeholder="Darou Mignane, Niary Baye Fall"
+                    placeholder="Quartier Fictif, Ville Exemple"
                   />
                 </div>
               </div>
@@ -613,7 +613,7 @@ export default function ImpressionClient({
                   maxLength={500}
                   value={invoiceSettings.intro_text}
                   onChange={(e) => setInvoiceSettings((s) => ({ ...s, intro_text: e.target.value }))}
-                  placeholder="Le Cabinet Dentaire Akram vous présente ses compliments…"
+                  placeholder="Le Cabinet Exemple vous présente ses compliments…"
                   style={{ height: 78, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
                 />
               </div>
@@ -625,7 +625,7 @@ export default function ImpressionClient({
                   maxLength={500}
                   value={invoiceSettings.legal_footer}
                   onChange={(e) => setInvoiceSettings((s) => ({ ...s, legal_footer: e.target.value }))}
-                  placeholder="CABINET DENTAIRE AKRAM, RC : SN DBL 2019…"
+                  placeholder="CABINET EXEMPLE, RC : SN TEST 0000…"
                   style={{ height: 90, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
                 />
               </div>
