@@ -25,7 +25,7 @@ export async function createCareCategory(
   _prev: CategoryState,
   formData: FormData,
 ): Promise<CategoryState> {
-  const user = await requireRole("structure_admin", "platform_admin");
+  const user = await requireRole("structure_admin", "platform_admin", "cashier");
   if (!user.structureId) return { message: "Aucune structure associée." };
 
   const parsed = nameSchema.safeParse(formData.get("name"));
@@ -33,7 +33,9 @@ export async function createCareCategory(
   const slug = slugify(parsed.data);
   if (!slug) return { errors: { name: ["Nom invalide."] } };
 
-  const supabase = await createClient();
+  // La RLS réserve l'écriture à l'admin ; le caissier crée la catégorie
+  // pour sa structure, vérifiée ci-dessus.
+  const supabase = createServiceClient();
   const { error } = await supabase.from("care_categories").insert({
     structure_id: user.structureId,
     name: parsed.data,

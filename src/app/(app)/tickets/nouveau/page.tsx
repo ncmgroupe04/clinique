@@ -30,7 +30,7 @@ export default async function NouveauTicketPage({
 
   const sp = await searchParams;
   const newTarifButton =
-    user.role === "structure_admin" ? (
+    user.role === "structure_admin" || user.role === "cashier" ? (
       <Link
         href="/tarifs?ajouter=1"
         className="go"

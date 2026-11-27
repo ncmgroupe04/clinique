@@ -23,7 +23,7 @@ export async function createCare(
   _prev: CareState,
   formData: FormData,
 ): Promise<CareState> {
-  const user = await requireRole("structure_admin", "platform_admin");
+  const user = await requireRole("structure_admin", "platform_admin", "cashier");
   if (!user.structureId) return { message: "Aucune structure associée." };
   try {
     await assertPlanFeature(user.structureId, "soins");
@@ -42,7 +42,10 @@ export async function createCare(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
-  const supabase = await createClient();
+  // Insertion via service_role : la RLS réserve normalement l'écriture à
+  // l'admin de structure, mais le caissier agit ici pour le compte de sa
+  // structure, vérifiée ci-dessus.
+  const supabase = createServiceClient();
   let { error } = await supabase.from("cares").insert({
     structure_id: user.structureId,
     name: parsed.data.name,

@@ -48,11 +48,13 @@ export default function TarifsClient({
   printFormat,
   nextReceipt,
   autoFocus,
+  canManage = true,
 }: {
   services: Service[];
   printFormat: string;
   nextReceipt: { year: number; number: number };
   autoFocus?: boolean;
+  canManage?: boolean;
 }) {
   const router = useRouter();
   const nameRef = useRef<HTMLInputElement>(null);
@@ -330,6 +332,8 @@ export default function TarifsClient({
                     <span className={`cd ${s.active ? "" : "off"}`} style={{ width: 70 }}>
                       {s.active ? "Actif" : "Inactif"}
                     </span>
+                    {canManage && (
+                    <>
                     <button
                       type="button"
                       onClick={() => {
@@ -360,6 +364,8 @@ export default function TarifsClient({
                     >
                       Supprimer
                     </button>
+                    </>
+                    )}
                   </>
                 )}
               </div>

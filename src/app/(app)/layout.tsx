@@ -49,6 +49,8 @@ export default async function AppLayout({
   let unreadNotifications = 0;
   if (user.role === "platform_admin") {
     await ensurePlatformNotifications();
+  }
+  if (user.role === "platform_admin" || user.role === "cashier") {
     const notifClient = await createClient();
     const { count } = await notifClient
       .from("notifications")
@@ -89,9 +91,9 @@ export default async function AppLayout({
       <SidebarNav role={user.role} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="print:hidden flex items-center justify-end gap-3 px-6 py-3 lg:px-10 lg:py-4">
-          {user.role === "platform_admin" && (
+          {(user.role === "platform_admin" || user.role === "cashier") && (
             <Link
-              href="/admin/notifications"
+              href={user.role === "cashier" ? "/notifications" : "/admin/notifications"}
               aria-label="Notifications"
               className="btn-secondary"
               style={{ height: 48, padding: "0 14px", borderRadius: 14, fontSize: 13, width: "auto" }}
@@ -123,9 +125,16 @@ export default async function AppLayout({
               <span className="text-lg">⚠</span>
               <span>
                 {renewalAlert === "expired"
-                  ? "L'abonnement de la structure est expiré. Prévenez l'administrateur pour le renouveler."
-                  : `L'abonnement expire dans ${renewalAlert} jour(s). Prévenez l'administrateur pour le renouveler.`}
+                  ? "L'abonnement de la structure est expiré."
+                  : `L'abonnement expire dans ${renewalAlert} jour(s).`}
               </span>
+              {user.role === "cashier" ? (
+                <Link href="/abonnement" className="font-bold underline underline-offset-2">
+                  Renouveler
+                </Link>
+              ) : (
+                <span>Prévenez l'administrateur pour le renouveler.</span>
+              )}
             </div>
           )}
           {children}

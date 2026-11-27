@@ -13,7 +13,11 @@ export default async function TarifsPage({
 }) {
   await connection();
   const user = await requireUser();
-  if (user.role !== "structure_admin" && user.role !== "platform_admin") {
+  if (
+    user.role !== "structure_admin" &&
+    user.role !== "platform_admin" &&
+    user.role !== "cashier"
+  ) {
     redirect("/tableau");
   }
   if (!user.structureId) redirect("/tableau");
@@ -45,6 +49,7 @@ export default async function TarifsPage({
         printFormat={structure?.print_format ?? "80"}
         nextReceipt={nextReceipt}
         autoFocus={params.ajouter === "1"}
+        canManage={user.role !== "cashier"}
       />
     </div>
   );

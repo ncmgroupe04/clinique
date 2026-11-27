@@ -87,8 +87,8 @@ export default async function TableauPage() {
               Tarifs tickets
             </Link>
           )}
-          {user.role === "structure_admin" && (
-            <Link href="/soins" className="go" style={{ height: 48, fontSize: 14, borderRadius: 14, background: "#0e7490", color: "#fff" }}>
+          {(user.role === "structure_admin" || user.role === "cashier") && (
+            <Link href="/soins?ajouter=1" className="go" style={{ height: 48, fontSize: 14, borderRadius: 14, background: "#0e7490", color: "#fff" }}>
               Tarifs soins
             </Link>
           )}

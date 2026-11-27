@@ -222,8 +222,17 @@ export default function SidebarNav({ role }: { role: Role }) {
     }
     cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users" });
     cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar" });
-    cliniqueItems.push({ href: "/notifications", label: "Notifications", icon: "bell" });
+    // Chez le caissier, les notifications passent dans l'en-tête.
+    if (role !== "cashier") {
+      cliniqueItems.push({ href: "/notifications", label: "Notifications", icon: "bell" });
+    }
     cliniqueItems.push({ href: "/support", label: "Assistance", icon: "users" });
+    // Le caissier assiste le docteur : il peut ajouter un tarif de soin pour
+    // préparer une facture, mais il ne gère pas les tarifs existants.
+    if (role === "cashier") {
+      cliniqueItems.push({ href: "/soins", label: "Tarifs soins", icon: "care" });
+      cliniqueItems.push({ href: "/abonnement", label: "Abonnement", icon: "subscription" });
+    }
     if (adminAccess) {
       cliniqueItems.push({ href: "/soins", label: "Tarifs soins", icon: "care" });
       cliniqueItems.push({ href: "/tarifs", label: "Tarifs tickets", icon: "tag" });

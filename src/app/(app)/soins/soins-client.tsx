@@ -42,10 +42,12 @@ export default function SoinsClient({
   cares,
   categories,
   autoFocus,
+  canManage = true,
 }: {
   cares: Care[];
   categories: Category[];
   autoFocus?: boolean;
+  canManage?: boolean;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -317,7 +319,7 @@ export default function SoinsClient({
                     <span className={`cd ${c.active ? "" : "off"}`} style={{ width: 70 }}>
                       {c.active ? "Actif" : "Inactif"}
                     </span>
-                    {categories.length === 0 ? (
+                    {canManage && (categories.length === 0 ? (
                       <>
                         <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#475569", color: "#fff" }}>
                           Modifier
@@ -359,7 +361,7 @@ export default function SoinsClient({
                         />
                         <DeleteCareButton id={c.id} />
                       </>
-                    )}
+                    ))}
                   </>
                 )}
               </div>
@@ -369,6 +371,7 @@ export default function SoinsClient({
 
       </section>
 
+      {canManage && (
       <section className="card flex min-w-0 flex-col">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -455,6 +458,7 @@ export default function SoinsClient({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

@@ -11,7 +11,7 @@ export async function declareRenewalPayment(
   _prev: RenewalState,
   formData: FormData,
 ): Promise<RenewalState> {
-  const user = await requireRole("structure_admin", "platform_admin");
+  const user = await requireRole("structure_admin", "platform_admin", "cashier");
   if (!user.structureId) return { message: "Aucune structure associée." };
 
   const reference = String(formData.get("reference") ?? "").trim();

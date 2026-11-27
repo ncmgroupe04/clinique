@@ -18,7 +18,7 @@ export async function createService(
   _prev: TarifState,
   formData: FormData,
 ): Promise<TarifState> {
-  const user = await requireRole("structure_admin", "platform_admin");
+  const user = await requireRole("structure_admin", "platform_admin", "cashier");
   if (!user.structureId) return { message: "Aucune structure associée." };
   try {
     await assertPlanFeature(user.structureId, "tarifs");
@@ -34,7 +34,9 @@ export async function createService(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
-  const supabase = await createClient();
+  // Insertion via service_role : la RLS réserve l'écriture à l'admin de
+  // structure, mais le caissier agit pour le compte de sa structure vérifiée.
+  const supabase = createServiceClient();
   const { error } = await supabase.from("services").insert({
     structure_id: user.structureId,
     name: parsed.data.name,

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
 import SoinsClient from "./soins-client";
 
@@ -13,12 +13,19 @@ export default async function SoinsPage({
 }) {
   await connection();
   const user = await requireUser();
-  if (user.role !== "structure_admin" && user.role !== "platform_admin") {
+  if (
+    user.role !== "structure_admin" &&
+    user.role !== "platform_admin" &&
+    user.role !== "cashier"
+  ) {
     redirect("/tableau");
   }
   if (!user.structureId) redirect("/tableau");
 
-  const supabase = await createClient();
+  // Lecture via service_role avec filtre explicite sur la structure : le
+  // caissier peut ainsi voir les soins et leurs catégories pour préparer une
+  // facture, sans modifier les policies RLS.
+  const supabase = createServiceClient();
   const { data: cares } = await supabase
     .from("cares")
     .select("id, name, price, active, unit, category")
@@ -80,6 +87,7 @@ export default async function SoinsPage({
         cares={cares ?? []}
         categories={categoryRows}
         autoFocus={params.ajouter === "1"}
+        canManage={user.role !== "cashier"}
       />
     </div>
   );

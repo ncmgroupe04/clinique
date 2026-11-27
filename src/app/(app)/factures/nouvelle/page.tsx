@@ -63,7 +63,7 @@ export default async function NouvelleFacturePage() {
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
       <ScreenHeader title="Nouvelle facture" subtitle="Étape unique · Patient et soins">
-        {user.role === "structure_admin" && (
+        {(user.role === "structure_admin" || user.role === "cashier") && (
           <Link
             href="/soins?ajouter=1"
             className="go"
