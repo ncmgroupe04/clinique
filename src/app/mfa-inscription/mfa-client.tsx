@@ -57,7 +57,9 @@ export default function MfaClient({
         const { data: enrolled, error: enrollError } = await supabase.auth.mfa.enroll({
           factorType: "totp",
           issuer: "Ticket-Ordonnance",
-          friendlyName: "Authentification",
+          // Nom unique : Supabase refuse deux facteurs non vérifiés portant
+          // le même nom, même après une tentative interrompue.
+          friendlyName: `Ticket-Ordonnance ${crypto.randomUUID().slice(0, 8)}`,
         });
         if (enrollError || !enrolled) throw enrollError ?? new Error("Inscription impossible.");
         if (!cancelled) {
