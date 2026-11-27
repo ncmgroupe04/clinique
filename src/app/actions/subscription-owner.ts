@@ -18,11 +18,18 @@ export async function declareRenewalPayment(
   if (reference.length < 3) return { message: "Référence de paiement requise (3 caractères minimum)." };
 
   const supabase = createServiceClient();
-  const { error } = await supabase
+  // Pas d'écrasement : une demande déjà en attente ou déjà validée reste
+  // immuable jusqu'à ce que l'administrateur la traite.
+  const { data: updated } = await supabase
     .from("structures")
     .update({ renewal_requested: true, renewal_reference: reference })
-    .eq("id", user.structureId);
-  if (error) return { message: "Enregistrement impossible." };
+    .eq("id", user.structureId)
+    .eq("renewal_requested", false)
+    .select("id")
+    .maybeSingle();
+  if (!updated) {
+    return { message: "Une demande est déjà en attente de validation." };
+  }
   await logAudit({
     structureId: user.structureId,
     userId: user.id,

@@ -54,7 +54,8 @@ export async function createUser(
     email_confirm: true,
   });
   if (authError || !authData.user) {
-    return { message: authError?.message ?? "Création du compte impossible." };
+    if (authError) console.error("create_user", authError.message);
+    return { message: "Création du compte impossible." };
   }
 
   const newUserId = authData.user.id;
@@ -123,7 +124,8 @@ export async function updateUser(
     email: d.email,
   });
   if (authError) {
-    return { message: authError.message ?? "Mise à jour de l'e-mail impossible." };
+    console.error("update_user_email", authError.message);
+    return { message: "Mise à jour de l'e-mail impossible." };
   }
 
   // Update profile name.
@@ -174,7 +176,8 @@ export async function resetUserPassword(
     password: d.password,
   });
   if (error) {
-    return { message: error.message ?? "Réinitialisation impossible." };
+    console.error("reset_user_password", error.message);
+    return { message: "Réinitialisation impossible." };
   }
 
   await logAudit({

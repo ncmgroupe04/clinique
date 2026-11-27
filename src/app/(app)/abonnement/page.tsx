@@ -17,11 +17,17 @@ export default async function AbonnementPage() {
   const supabase = createServiceClient();
   const { data: structure } = await supabase
     .from("structures")
-    .select("name, plan, subscription_ends_at, renewal_requested, renewal_reference, registration_fee_paid")
+    .select("name, plan_id, subscription_ends_at, renewal_requested, renewal_reference, registration_fee_paid")
     .eq("id", user.structureId)
     .maybeSingle();
-  const { data: plans } = await supabase.from("subscription_plans").select("name, monthly_price, registration_fee").eq("active", true);
-  const plan = plans?.[0];
+  // Afficher la formule réellement appliquée (plan_id), pas la première formule active.
+  const { data: plan } = structure?.plan_id
+    ? await supabase
+        .from("subscription_plans")
+        .select("name, monthly_price, registration_fee")
+        .eq("id", structure.plan_id)
+        .maybeSingle()
+    : { data: null };
 
   return (
     <div className="flex flex-1 flex-col gap-[26px]">

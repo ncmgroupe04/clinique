@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { assertPlanFeature } from "@/lib/plans";
 import * as z from "zod";
@@ -92,7 +92,27 @@ export async function updateCare(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
+  // Un soin déjà facturé ne peut pas être renommé : les lignes de facture
+  // conservent son ancien nom et la protection anti-suppression serait contournée.
   const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("cares")
+    .select("name")
+    .eq("id", id)
+    .eq("structure_id", user.structureId)
+    .maybeSingle();
+  if (!existing) return { message: "Soin introuvable." };
+  if (existing.name !== parsed.data.name) {
+    const { data: used } = await supabase
+      .from("invoice_items")
+      .select("id")
+      .eq("care_name", existing.name)
+      .limit(1);
+    if (used && used.length > 0) {
+      return { message: "Ce soin a déjà été facturé : son nom ne peut plus être modifié." };
+    }
+  }
+
   let { error } = await supabase
     .from("cares")
     .update({ name: parsed.data.name, price: parsed.data.price, unit: parsed.data.unit, category: parsed.data.category, cotation: parsed.data.cotation || null })
@@ -152,7 +172,8 @@ export async function deleteCare(
   if (!id) return { message: "Soin introuvable." };
 
   const supabase = await createClient();
-  const { data: care } = await supabase
+  const admin = createServiceClient();
+  const { data: care } = await admin
     .from("cares")
     .select("name, structure_id")
     .eq("id", id)
@@ -162,13 +183,23 @@ export async function deleteCare(
   }
 
   // Ne pas supprimer un soin déjà utilisé dans une facture.
-  const { data: used } = await supabase
+  // Le client de service contourne la RLS : le filtre sur la structure est
+  // appliqué explicitement ci-dessous.
+  const { data: used } = await admin
     .from("invoice_items")
-    .select("id")
+    .select("id, invoice_id")
     .eq("care_name", care.name)
     .limit(1);
   if (used && used.length > 0) {
-    return { message: "Ce soin a déjà été facturé : désactivez-le plutôt." };
+    const { data: invoice } = await admin
+      .from("invoices")
+      .select("id")
+      .eq("id", used[0].invoice_id)
+      .eq("structure_id", user.structureId)
+      .maybeSingle();
+    if (invoice) {
+      return { message: "Ce soin a déjà été facturé : désactivez-le plutôt." };
+    }
   }
 
   const { error } = await supabase.from("cares").delete().eq("id", id);

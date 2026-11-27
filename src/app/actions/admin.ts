@@ -37,13 +37,34 @@ export async function updateSubscription(formData: FormData): Promise<void> {
   endsAt.setDate(endsAt.getDate() + 30);
 
   const supabase = createServiceClient();
-  await supabase
+
+  // Appliquer la formule réellement utilisée par les quotas (plan_id), et non
+  // la colonne texte « plan » qui n'est plus la source de vérité.
+  const { data: standardPlan } = await supabase
+    .from("subscription_plans")
+    .select("id")
+    .eq("name", "standard")
+    .eq("active", true)
+    .maybeSingle();
+
+  // Une demande de renouvellement doit être en attente et n'être validée
+  // qu'une seule fois : la mise à jour est conditionnée à cet état (anti-rejeu).
+  const { data: renewed, error } = await supabase
     .from("structures")
     .update({
       plan: "standard",
+      ...(standardPlan ? { plan_id: standardPlan.id } : {}),
       subscription_ends_at: endsAt.toISOString(),
+      renewal_requested: false,
+      renewal_reference: null,
     })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("renewal_requested", true)
+    .select("id")
+    .maybeSingle();
+  if (error) console.error("update_subscription", error.message);
+  if (!renewed) return; // déjà validée, ou aucune demande en attente
+
   await logAudit({
     structureId: id,
     userId: user.id,

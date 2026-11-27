@@ -22,14 +22,16 @@ export async function assertPlanLimit(structureId: string, kind: "cashier" | "do
   if (!structure?.plan_id) return;
   const col = kind === "cashier" ? "max_cashiers" : "max_docteurs";
   const { data: plan } = await admin.from("subscription_plans").select(`${col}, is_unlimited`).eq("id", structure.plan_id).maybeSingle();
-  if (!plan || plan.is_unlimited) return;
+  if (!plan) throw new Error("Formule introuvable."); // échec fermé
+  if (plan.is_unlimited) return;
   const max = (plan as Record<string, number | null>)[col];
   if (max === null) return;
   const { count } = await admin
     .from("profiles")
     .select("id", { count: "exact", head: true })
     .eq("structure_id", structureId)
-    .eq("role", kind === "cashier" ? "cashier" : "docteur");
+    .eq("role", kind === "cashier" ? "cashier" : "docteur")
+    .eq("active", true);
   if ((count ?? 0) >= (max ?? 0)) {
     throw new Error(`Limite de ${kind}s atteinte pour votre formule.`);
   }
