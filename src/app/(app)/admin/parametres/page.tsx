@@ -12,8 +12,13 @@ const SETTINGS = [
   { key: "default_plan", label: "Formule par défaut (id)", placeholder: "—" },
 ];
 
-export default async function ParametresPage() {
+export default async function ParametresPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ saved?: string }>;
+}) {
   await connection();
+  const { saved } = await searchParams;
   await requireRole("platform_admin");
   const supabase = createServiceClient();
   const { data } = await supabase.from("platform_settings").select("key, value");
@@ -22,6 +27,12 @@ export default async function ParametresPage() {
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
       <ScreenHeader title="Paramètres globaux" subtitle="Valeurs appliquées à l'ensemble de la plateforme." />
+
+      {saved && (
+        <p className="rounded-[12px] bg-accent/10 px-4 py-3 text-sm font-semibold text-accent">
+          Paramètre « {SETTINGS.find((s) => s.key === saved)?.label ?? saved} » enregistré.
+        </p>
+      )}
 
       <section className="card flex flex-col gap-4">
         {SETTINGS.map((s) => (

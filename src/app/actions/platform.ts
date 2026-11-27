@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
@@ -180,4 +181,5 @@ export async function updatePlatformSetting(formData: FormData): Promise<void> {
   await admin.from("platform_settings").upsert({ key, value, updated_at: new Date().toISOString() });
   await logAudit({ userId: user.id, action: "platform_setting_updated", details: { key } });
   revalidatePath("/admin/parametres");
+  redirect(`/admin/parametres?saved=${encodeURIComponent(key)}`);
 }
