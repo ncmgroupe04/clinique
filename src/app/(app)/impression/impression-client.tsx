@@ -109,34 +109,18 @@ export default function ImpressionClient({
   }));
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
+  // La base est la seule source de vérité : les modèles chargés côté serveur
+  // ne doivent jamais être remplacés par une copie localStorage obsolète.
   const firstTemplate = invoiceTemplates.find((t) => t.is_default) ?? invoiceTemplates[0] ?? null;
-  const [invoiceTemplatesState, setInvoiceTemplatesState] = useState<InvoiceTemplateRow[]>(() => {
-    if (typeof window === "undefined") return invoiceTemplates;
-    try {
-      const stored = JSON.parse(localStorage.getItem("invoice_templates_local") ?? "null");
-      return Array.isArray(stored) && stored.length ? (stored as InvoiceTemplateRow[]) : invoiceTemplates;
-    } catch {
-      return invoiceTemplates;
-    }
-  });
+  const [invoiceTemplatesState, setInvoiceTemplatesState] = useState<InvoiceTemplateRow[]>(invoiceTemplates);
   const [activeTemplateId, setActiveTemplateId] = useState(firstTemplate?.id ?? "");
   const [newTemplateName, setNewTemplateName] = useState("");
   const [previewKind, setPreviewKind] = useState<Kind | null>(null);
-  const [invoiceSettings, setInvoiceSettings] = useState<InvoiceSettings>(() => {
-    let stored: Partial<InvoiceSettings> = {};
-    if (typeof window !== "undefined") {
-      try {
-        stored = JSON.parse(localStorage.getItem("invoice_template_local") ?? "{}") as Partial<InvoiceSettings>;
-      } catch {
-        stored = {};
-      }
-    }
-    return {
-      ...DEFAULT_INVOICE_SETTINGS,
-      ...stored,
-      ...((firstTemplate?.settings as Partial<InvoiceSettings>) ?? templates.find((t) => t.kind === "facture")?.settings ?? {}),
-    };
-  });
+  const [invoiceSettings, setInvoiceSettings] = useState<InvoiceSettings>(() => ({
+    ...DEFAULT_INVOICE_SETTINGS,
+    ...((firstTemplate?.settings as Partial<InvoiceSettings>) ??
+      templates.find((t) => t.kind === "facture")?.settings ?? {}),
+  }));
 
   const activeModel = KINDS.find((k) => k.kind === active)!;
   const current = values[active];
@@ -175,21 +159,14 @@ export default function ImpressionClient({
         setMessage({ ok: false, text: data.error ?? "Enregistrement impossible." });
         return;
       }
-      let localOnly = false;
       if (active === "facture") {
         try {
           await saveInvoiceTemplate();
         } catch {
-          localOnly = true;
-          if (typeof window !== "undefined") {
-            localStorage.setItem("invoice_template_local", JSON.stringify(invoiceSettings));
-          }
+          console.error("invoice_template_save_failed");
         }
       }
-      setMessage({
-        ok: true,
-        text: localOnly ? "Modèle enregistré localement (base non disponible)." : "Modèle enregistré.",
-      });
+      setMessage({ ok: true, text: "Modèle enregistré." });
     } catch {
       setMessage({ ok: false, text: "Enregistrement impossible." });
     } finally {
@@ -227,8 +204,6 @@ export default function ImpressionClient({
 
   const createTemplate = async () => {
     if (!newTemplateName.trim()) return;
-    let localOnly = false;
-    let id = crypto.randomUUID();
     try {
       const res = await fetch("/api/invoice-templates", {
         method: "POST",
@@ -237,24 +212,18 @@ export default function ImpressionClient({
       });
       if (!res.ok) throw new Error("api");
       const data = (await res.json().catch(() => ({}))) as { id?: string };
-      id = data.id ?? id;
+      const created = {
+        id: data.id ?? crypto.randomUUID(),
+        name: newTemplateName.trim(),
+        settings: invoiceSettings as unknown as Record<string, unknown>,
+        is_default: false,
+      };
+      setInvoiceTemplatesState((prev) => [...prev, created]);
+      setActiveTemplateId(created.id);
+      setNewTemplateName("");
+      setMessage({ ok: true, text: "Modèle créé." });
     } catch {
-      localOnly = true;
-    }
-    const created = { id, name: newTemplateName.trim(), settings: invoiceSettings as unknown as Record<string, unknown>, is_default: false };
-    setInvoiceTemplatesState((prev) => {
-      const next = [...prev, created];
-      persistLocalTemplates(next);
-      return next;
-    });
-    setActiveTemplateId(id);
-    setNewTemplateName("");
-    setMessage({ ok: true, text: localOnly ? "Modèle créé localement (base non disponible)." : "Modèle créé." });
-  };
-
-  const persistLocalTemplates = (list: InvoiceTemplateRow[]) => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("invoice_templates_local", JSON.stringify(list));
+      setMessage({ ok: false, text: "Création impossible." });
     }
   };
 
@@ -270,29 +239,25 @@ export default function ImpressionClient({
     } catch {
       localOnly = true;
     }
-    const next = invoiceTemplatesState.map((t) => ({ ...t, is_default: t.id === id }));
-    setInvoiceTemplatesState(next);
-    persistLocalTemplates(next);
-    setMessage({ ok: true, text: localOnly ? "Modèle défini par défaut localement (base non disponible)." : "Modèle défini par défaut." });
+    setInvoiceTemplatesState(invoiceTemplatesState.map((t) => ({ ...t, is_default: t.id === id })));
+    setMessage({ ok: !localOnly, text: localOnly ? "Mise à jour impossible." : "Modèle défini par défaut." });
   };
 
   const deleteTemplate = async (id: string) => {
-    let localOnly = false;
     try {
       const res = await fetch(`/api/invoice-templates?id=${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("api");
+      const next = invoiceTemplatesState.filter((t) => t.id !== id);
+      setInvoiceTemplatesState(next);
+      if (activeTemplateId === id) {
+        const first = next[0];
+        setActiveTemplateId(first?.id ?? "");
+        setInvoiceSettings({ ...DEFAULT_INVOICE_SETTINGS, ...((first?.settings as Partial<InvoiceSettings>) ?? {}) });
+      }
+      setMessage({ ok: true, text: "Modèle supprimé." });
     } catch {
-      localOnly = true;
+      setMessage({ ok: false, text: "Suppression impossible." });
     }
-    const next = invoiceTemplatesState.filter((t) => t.id !== id);
-    setInvoiceTemplatesState(next);
-    persistLocalTemplates(next);
-    if (activeTemplateId === id) {
-      const first = next[0];
-      setActiveTemplateId(first?.id ?? "");
-      setInvoiceSettings({ ...DEFAULT_INVOICE_SETTINGS, ...((first?.settings as Partial<InvoiceSettings>) ?? {}) });
-    }
-    setMessage({ ok: true, text: localOnly ? "Modèle supprimé localement (base non disponible)." : "Modèle supprimé." });
   };
 
   const updateColumn = (index: number, patch: Partial<InvoiceColumn>) => {
@@ -410,10 +375,7 @@ export default function ImpressionClient({
                   onClick={() => {
                     void saveInvoiceTemplate()
                       .then(() => setMessage({ ok: true, text: "Modèle enregistré." }))
-                      .catch(() => {
-                        if (typeof window !== "undefined") localStorage.setItem("invoice_template_local", JSON.stringify(invoiceSettings));
-                        setMessage({ ok: true, text: "Modèle enregistré localement (base non disponible)." });
-                      });
+                      .catch(() => setMessage({ ok: false, text: "Enregistrement impossible." }));
                   }}
                   className="btn-secondary"
                   style={{ height: 44, padding: "0 16px", borderRadius: 12, fontSize: 13 }}
