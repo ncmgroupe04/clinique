@@ -74,12 +74,12 @@ export default function FactureForm({
   const [showPreview, setShowPreview] = useState(false);
   const [showAllCares, setShowAllCares] = useState(false);
   const [careSearch, setCareSearch] = useState("");
-  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
 
+  // Une seule catégorie dépliée à la fois : ouvrir une autre carte replie
+  // automatiquement la précédente. Tout est replié au chargement/rafraîchissement.
   const toggleGroup = (slug: string) =>
-    setExpandedGroups((prev) =>
-      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
-    );
+    setExpandedGroup((prev) => (prev === slug ? null : slug));
 
   if (state?.success && state.invoiceId) {
     router.push(`/factures/${state.invoiceId}`);
@@ -231,7 +231,7 @@ export default function FactureForm({
               {effectiveCategories.filter((c) => c.active).map((group) => {
                 const items = visibleOthers.filter((c) => (c.category ?? "intervention") === group.slug);
                 if (items.length === 0) return null;
-                const expanded = expandedGroups.includes(group.slug);
+                const expanded = expandedGroup === group.slug;
                 const shown = expanded ? items : items.slice(0, 4);
                 return (
                   <div key={group.slug} className="rounded-[18px] border border-border bg-white p-4">
