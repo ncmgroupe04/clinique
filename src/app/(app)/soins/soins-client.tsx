@@ -466,6 +466,9 @@ export default function SoinsClient({
 function DeleteCareButton({ id }: { id: string }) {
   const [state, action, pending] = useActionState(deleteCare, {});
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (state?.success) setOpen(false);
+  }, [state]);
   return (
     <>
       <button
@@ -500,7 +503,6 @@ function DeleteCareButton({ id }: { id: string }) {
                   disabled={pending}
                   className="btn-danger-solid"
                   style={{ height: 40, padding: "0 18px", borderRadius: 12, fontSize: 13, width: "auto" }}
-                  onClick={() => setOpen(false)}
                 >
                   {pending ? "…" : "Supprimer"}
                 </button>
@@ -516,6 +518,9 @@ function DeleteCareButton({ id }: { id: string }) {
 function DeleteCategoryButton({ id }: { id: string }) {
   const [state, action, pending] = useActionState(deleteCareCategory, undefined);
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (state?.success) setOpen(false);
+  }, [state]);
   return (
     <>
       <button
@@ -550,7 +555,6 @@ function DeleteCategoryButton({ id }: { id: string }) {
                   disabled={pending}
                   className="btn-danger-solid"
                   style={{ height: 40, padding: "0 18px", borderRadius: 12, fontSize: 13, width: "auto" }}
-                  onClick={() => setOpen(false)}
                 >
                   {pending ? "…" : "Supprimer"}
                 </button>
