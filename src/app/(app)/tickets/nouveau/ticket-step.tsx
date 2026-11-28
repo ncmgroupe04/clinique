@@ -152,6 +152,24 @@ export default function TicketStep({
               className="in in-xl"
             />
           </div>
+          <div className="sm:w-[44px] sm:flex-none">
+            <div className="mb-1 h-[30px]" />
+            <div className="flex h-[52px] items-center justify-center rounded-[14px] border border-border bg-white">
+              <input
+                type="checkbox"
+                name="pay_full"
+                checked={payFull}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setPayFull(checked);
+                  setAdvance(checked ? String(total) : "");
+                }}
+                aria-label="Remplir l'encaissement avec le total"
+                title="Remplir l'encaissement avec le total"
+                className="h-5 w-5 accent-accent"
+              />
+            </div>
+          </div>
           <div className="sm:w-[200px] sm:flex-none">
             <div className="mb-1 flex h-[30px] items-center">
               <label className="lbl" htmlFor="reste">
