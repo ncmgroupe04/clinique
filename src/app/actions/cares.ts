@@ -64,7 +64,10 @@ export async function createCare(
     });
     error = retry.error;
   }
-  if (error) return { message: "Création impossible." };
+  if (error) {
+    console.error("create_care", error.message, error.code, error.details);
+    return { message: "Création impossible." };
+  }
   await logAudit({
     structureId: user.structureId,
     userId: user.id,

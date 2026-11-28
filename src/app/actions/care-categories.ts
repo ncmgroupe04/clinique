@@ -41,7 +41,10 @@ export async function createCareCategory(
     name: parsed.data,
     slug,
   });
-  if (error) return { message: "Cette catégorie existe déjà ou l'ajout est impossible." };
+  if (error) {
+    console.error("create_care_category", error.message, error.code, error.details);
+    return { message: "Cette catégorie existe déjà ou l'ajout est impossible." };
+  }
 
   await logAudit({
     structureId: user.structureId,
