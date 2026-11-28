@@ -154,7 +154,7 @@ export default function TicketStep({
           </div>
           <div className="sm:w-[44px] sm:flex-none">
             <div className="mb-1 h-[30px]" />
-            <div className="flex h-[52px] items-center justify-center rounded-[14px] border border-border bg-white">
+            <div className="flex h-[60px] items-center justify-center rounded-[14px] border border-border bg-white">
               <input
                 type="checkbox"
                 name="pay_full"
