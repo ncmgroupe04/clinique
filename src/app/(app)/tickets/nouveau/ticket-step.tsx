@@ -79,28 +79,23 @@ export default function TicketStep({
         <div>
           <span className="lbl">Service choisi</span>
           <div className="flex h-[60px] items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-accent bg-accent-light px-[18px]">
-            <div className="min-w-0 truncate">
+            <Link href="/tickets/nouveau" className="min-w-0 truncate">
               <b className="text-lg">{service.label}</b>{" "}
               <span className="text-[15px] font-semibold text-accent-text">
                 · {fcfa(service.price)}
               </span>
-            </div>
-            <Link
-              href="/tickets/nouveau"
-              className="x"
-              style={{
-                width: "auto",
-                height: 40,
-                padding: "0 16px",
-                background: "#fff",
-                color: "#0B5F54",
-                fontSize: 13,
-                fontWeight: 700,
-                flexShrink: 0,
-              }}
-            >
-              Changer
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !payFull;
+                setPayFull(next);
+                setAdvance(next ? String(total) : "");
+              }}
+              className="flex shrink-0 items-center gap-1 text-[14px] font-bold text-accent"
+            >
+              Tout encaisser {payFull ? "✓" : ""}
+            </button>
           </div>
         </div>
 
@@ -156,23 +151,6 @@ export default function TicketStep({
               placeholder="0"
               className="in in-xl"
             />
-          </div>
-          <div className="sm:w-[115px] sm:flex-none">
-            <div className="mb-1 h-[30px]" />
-            <label className="btn-secondary flex cursor-pointer items-center justify-center gap-1 text-[10px] font-bold" style={{ height: 52, borderRadius: 14, padding: "0 6px", width: "100%" }}>
-              <input
-                type="checkbox"
-                name="pay_full"
-                checked={payFull}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setPayFull(checked);
-                  setAdvance(checked ? String(total) : "");
-                }}
-                className="h-4 w-4 accent-accent"
-              />
-              Encaisser le total
-            </label>
           </div>
           <div className="sm:w-[200px] sm:flex-none">
             <div className="mb-1 flex h-[30px] items-center">
