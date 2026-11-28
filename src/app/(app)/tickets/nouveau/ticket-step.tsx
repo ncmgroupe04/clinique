@@ -157,9 +157,9 @@ export default function TicketStep({
               className="in in-xl"
             />
           </div>
-          <div className="sm:w-[140px] sm:flex-none">
+          <div className="sm:w-[115px] sm:flex-none">
             <div className="mb-1 h-[30px]" />
-            <label className="btn-secondary flex cursor-pointer items-center justify-center gap-2 text-[11px] font-bold" style={{ height: 52, borderRadius: 14, padding: "0 10px", width: "100%" }}>
+            <label className="btn-secondary flex cursor-pointer items-center justify-center gap-1 text-[10px] font-bold" style={{ height: 52, borderRadius: 14, padding: "0 6px", width: "100%" }}>
               <input
                 type="checkbox"
                 name="pay_full"
