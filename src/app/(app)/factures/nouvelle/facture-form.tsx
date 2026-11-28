@@ -383,7 +383,9 @@ export default function FactureForm({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="lbl" htmlFor="discount">Remise (F CFA)</label>
+            <div className="mb-1 flex h-[30px] items-center justify-between gap-2">
+              <label className="lbl" htmlFor="discount">Remise (F CFA)</label>
+            </div>
             <input
               id="discount"
               name="discount"
@@ -395,7 +397,7 @@ export default function FactureForm({
             />
           </div>
           <div>
-            <div className="mb-1 flex items-center justify-between gap-2">
+            <div className="mb-1 flex h-[30px] items-center justify-between gap-2">
               <label className="lbl" htmlFor="advance">Avance payée (F CFA)</label>
               <button
                 type="button"
