@@ -279,9 +279,9 @@ export default function ImpressionClient({
   };
 
   const sampleRows = [
-    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Consultation", texte: "Consultation", cotation: "D5", indice: "1", quantite: "1", prix_unitaire: "6 000 F", total: "6 000 F" },
-    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Radiographie", texte: "Radiographie", cotation: "D5", indice: "2", quantite: "1", prix_unitaire: "6 000 F", total: "6 000 F" },
-    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Couronne coulée", texte: "Couronne coulée", cotation: "D80", indice: "3", quantite: "1", prix_unitaire: "96 000 F", total: "96 000 F" },
+    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Consultation", texte: "Acte réalisé", cotation: "D5", indice: "1", quantite: "1", prix_unitaire: "6 000 F", total: "6 000 F" },
+    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Radiographie", texte: "Contrôle", cotation: "D5", indice: "2", quantite: "1", prix_unitaire: "6 000 F", total: "6 000 F" },
+    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Couronne coulée", texte: "Prothèse", cotation: "D80", indice: "3", quantite: "1", prix_unitaire: "96 000 F", total: "96 000 F" },
   ];
 
   const formatLabel =

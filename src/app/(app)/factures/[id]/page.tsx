@@ -105,14 +105,14 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
     { label: "Total", source: "total", visible: true, span: 1 },
   ]) as InvoiceColumn[]).filter((c) => c.visible);
 
-  const columnValue = (source: string, it: { care_name: string; quantity: number; unit_price: number; line_total: number; cotation: string | null; indice: string | null; dents: string | null }) => {
+  const columnValue = (source: string, it: { care_name: string; quantity: number; unit_price: number; line_total: number; cotation: string | null; indice: string | null; texte_libre: string | null; dents: string | null }) => {
     switch (source) {
       case "patient": return invoice.patient_name;
       case "date": return new Date(invoice.created_at).toLocaleDateString("fr-FR");
       case "dents": return it.dents || "—";
       case "label": return it.care_name;
-      // « Texte libre » dans une colonne = désignation libre de l'acte.
-      case "texte": return it.care_name;
+      // « Texte libre » = champ alphanumérique saisi sur la ligne de facture.
+      case "texte": return it.texte_libre || "—";
       case "cotation": return it.cotation || "—";
       case "indice": return it.indice || "—";
       case "quantite": return it.quantity;
