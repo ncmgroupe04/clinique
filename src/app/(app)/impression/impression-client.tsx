@@ -72,7 +72,8 @@ const DEFAULT_INVOICE_SETTINGS: InvoiceSettings = {
     { key: "date", label: "Date", source: "date", visible: true, span: 1 },
     { key: "dents", label: "Dents", source: "dents", visible: false, span: 1 },
     { key: "actes", label: "Actes", source: "label", visible: true, span: 1 },
-    { key: "indice", label: "Indice", source: "cotation", visible: true, span: 1 },
+    { key: "cotation", label: "Cotation", source: "cotation", visible: true, span: 1 },
+    { key: "indice", label: "Indice", source: "indice", visible: false, span: 1 },
     { key: "montant", label: "Montant", source: "total", visible: true, span: 1 },
   ],
   extra_rows: [],
@@ -278,9 +279,9 @@ export default function ImpressionClient({
   };
 
   const sampleRows = [
-    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Consultation", texte: "Consultation", cotation: "D5", quantite: "1", prix_unitaire: "6 000 F", total: "6 000 F" },
-    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Radiographie", texte: "Radiographie", cotation: "D5", quantite: "1", prix_unitaire: "6 000 F", total: "6 000 F" },
-    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Couronne coulée", texte: "Couronne coulée", cotation: "D80", quantite: "1", prix_unitaire: "96 000 F", total: "96 000 F" },
+    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Consultation", texte: "Consultation", cotation: "D5", indice: "1", quantite: "1", prix_unitaire: "6 000 F", total: "6 000 F" },
+    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Radiographie", texte: "Radiographie", cotation: "D5", indice: "2", quantite: "1", prix_unitaire: "6 000 F", total: "6 000 F" },
+    { patient: "Cheikh Bamba GUYE", date: "31/08/2026", dents: "14", label: "Couronne coulée", texte: "Couronne coulée", cotation: "D80", indice: "3", quantite: "1", prix_unitaire: "96 000 F", total: "96 000 F" },
   ];
 
   const formatLabel =
@@ -450,7 +451,8 @@ export default function ImpressionClient({
                       <option value="date">Date</option>
                       <option value="dents">Dents</option>
                       <option value="label">Acte / soin</option>
-                      <option value="cotation">Indice / Cotation</option>
+                      <option value="cotation">Cotation</option>
+                      <option value="indice">Indice</option>
                       <option value="quantite">Quantité</option>
                       <option value="prix_unitaire">Prix unitaire</option>
                       <option value="total">Montant</option>

@@ -28,7 +28,7 @@ export async function createInvoice(
 
   if (!patientName) return { message: "Nom du patient requis." };
 
-  let items: { care_id?: string | null; care_name: string; quantity: number; unit_price: number; cotation?: string; dents?: string }[];
+  let items: { care_id?: string | null; care_name: string; quantity: number; unit_price: number; cotation?: string; indice?: string; dents?: string }[];
   try {
     items = JSON.parse(itemsJson);
   } catch {
@@ -49,6 +49,9 @@ export async function createInvoice(
     }
     if (it.care_id && !/^[0-9a-f-]{36}$/i.test(it.care_id)) {
       return { message: "Soin invalide." };
+    }
+    if (it.indice !== undefined && (typeof it.indice !== "string" || it.indice.length > 50)) {
+      return { message: "Indice invalide." };
     }
   }
 

@@ -99,13 +99,13 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
   const columns = (((invoiceSettings.columns as InvoiceColumn[] | undefined) ?? [
     { label: "Soin", source: "label", visible: true, span: 1 },
     { label: "Date", source: "date", visible: true, span: 1 },
-    { label: "Indice", source: "cotation", visible: true, span: 1 },
+    { label: "Cotation", source: "cotation", visible: true, span: 1 },
     { label: "Qté", source: "quantite", visible: true, span: 1 },
     { label: "Prix unit.", source: "prix_unitaire", visible: true, span: 1 },
     { label: "Total", source: "total", visible: true, span: 1 },
   ]) as InvoiceColumn[]).filter((c) => c.visible);
 
-  const columnValue = (source: string, it: { care_name: string; quantity: number; unit_price: number; line_total: number; cotation: string | null; dents: string | null }) => {
+  const columnValue = (source: string, it: { care_name: string; quantity: number; unit_price: number; line_total: number; cotation: string | null; indice: string | null; dents: string | null }) => {
     switch (source) {
       case "patient": return invoice.patient_name;
       case "date": return new Date(invoice.created_at).toLocaleDateString("fr-FR");
@@ -114,6 +114,7 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
       // « Texte libre » dans une colonne = désignation libre de l'acte.
       case "texte": return it.care_name;
       case "cotation": return it.cotation || "—";
+      case "indice": return it.indice || "—";
       case "quantite": return it.quantity;
       case "prix_unitaire": return formatCfa(it.unit_price);
       case "total": return formatCfa(it.line_total);

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 type Care = { id: string; name: string; price: number; unit: string; category: string; cotation?: string | null };
 type Category = { name: string; slug: string; active: boolean };
-type Line = { careId: string; name: string; price: string; qty: number; unit: string; cotation: string; dents: string };
+type Line = { careId: string; name: string; price: string; qty: number; unit: string; cotation: string; indice: string; dents: string };
 type StructureInfo = { name: string | null; address: string | null; phone: string | null; header_text: string | null };
 type TemplateInfo = { header_text: string | null; footer_text: string | null; settings?: Record<string, unknown> | null };
 
@@ -96,7 +96,7 @@ export default function FactureForm({
         if (existing >= 0) {
           next[existing] = { ...next[existing], qty: next[existing].qty + qty, price };
         } else {
-          next.push({ careId: care.id, name: care.name, price, qty, unit: care.unit ?? "unité", cotation: care.cotation ?? "", dents: "" });
+          next.push({ careId: care.id, name: care.name, price, qty, unit: care.unit ?? "unité", cotation: care.cotation ?? "", indice: "", dents: "" });
         }
       }
       return next;
@@ -113,6 +113,8 @@ export default function FactureForm({
     setLines((prev) => prev.map((l) => (l.careId === careId ? { ...l, price: value.replace(/[^0-9]/g, "") } : l)));
   const setCotationLine = (careId: string, value: string) =>
     setLines((prev) => prev.map((l) => (l.careId === careId ? { ...l, cotation: value } : l)));
+  const setIndiceLine = (careId: string, value: string) =>
+    setLines((prev) => prev.map((l) => (l.careId === careId ? { ...l, indice: value.slice(0, 50) } : l)));
 
   const discountValue = Number(discount) || 0;
   const advanceValue = Number(advance) || 0;
@@ -121,7 +123,7 @@ export default function FactureForm({
   const reste = Math.max(0, total - advanceValue);
 
   const itemsJson = JSON.stringify(
-    lines.map((l) => ({ care_id: l.careId, care_name: l.name, quantity: l.qty, unit_price: Number(l.price) || 0, cotation: l.cotation, dents: l.dents })),
+    lines.map((l) => ({ care_id: l.careId, care_name: l.name, quantity: l.qty, unit_price: Number(l.price) || 0, cotation: l.cotation, indice: l.indice, dents: l.dents })),
   );
 
   const tpl = {
@@ -284,6 +286,7 @@ export default function FactureForm({
               <tr className="border-b border-border text-left text-xs font-bold uppercase tracking-wide text-muted">
                 <th className="py-2">Nom du soin</th>
                 <th className="py-2 text-center">Dents</th>
+                <th className="py-2 text-center">Cotation</th>
                 <th className="py-2 text-center">Indice</th>
                 <th className="py-2 text-center">Quantité</th>
                 <th className="py-2 text-right">Prix unitaire</th>
@@ -293,7 +296,7 @@ export default function FactureForm({
             </thead>
             <tbody>
               {lines.length === 0 ? (
-                <tr><td colSpan={7} className="py-3 text-sm text-muted">Aucun soin ajouté.</td></tr>
+                <tr><td colSpan={8} className="py-3 text-sm text-muted">Aucun soin ajouté.</td></tr>
               ) : (
                 lines.map((l) => (
                   <tr key={l.careId} className="border-b border-border">
@@ -313,9 +316,21 @@ export default function FactureForm({
                     <td className="py-2 text-center">
                       <input
                         type="text"
-                        aria-label={`Indice ${l.name}`}
+                        aria-label={`Cotation ${l.name}`}
                         value={l.cotation}
                         onChange={(e) => setCotationLine(l.careId, e.target.value)}
+                        maxLength={50}
+                        placeholder="—"
+                        className="input text-center"
+                        style={{ width: 84, height: 38, padding: "0 8px" }}
+                      />
+                    </td>
+                    <td className="py-2 text-center">
+                      <input
+                        type="text"
+                        aria-label={`Indice ${l.name}`}
+                        value={l.indice}
+                        onChange={(e) => setIndiceLine(l.careId, e.target.value)}
                         maxLength={50}
                         placeholder="—"
                         className="input text-center"
@@ -447,7 +462,7 @@ export default function FactureForm({
                 <tr className="border-b border-gray-400">
                   <th className="text-left py-1">Soin</th>
                   {tpl.show_date && <th className="text-center py-1">Date</th>}
-                  {tpl.show_indice && <th className="text-center py-1">Indice</th>}
+                  {tpl.show_indice && <th className="text-center py-1">Cotation</th>}
                   {tpl.show_quantity && <th className="text-right py-1">Qté</th>}
                   {tpl.show_unit_price && <th className="text-right py-1">Prix unit.</th>}
                   <th className="text-right py-1">Total</th>
