@@ -104,23 +104,27 @@ export default function TicketStep({
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 sm:flex-row">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <div className="flex-1">
-            <label className="lbl" htmlFor="total">
-              Montant total (selon le service)
-            </label>
+            <div className="mb-1 flex h-[30px] items-center">
+              <label className="lbl" htmlFor="total">
+                Montant total (selon le service)
+              </label>
+            </div>
             <input
               id="total"
-              name={isAdmin ? "total_override" : undefined}
               type="number"
-              min={0}
-              step={1}
+              value={total}
+              readOnly
               className="in in-xl"
+              style={{ background: "#EEF3F6", fontWeight: 800 }}
             />
           </div>
           {isAdmin && (
             <div className="flex-1">
-              <label className="lbl" htmlFor="adjustment">Ajustement (± 20 %)</label>
+              <div className="mb-1 flex h-[30px] items-center">
+                <label className="lbl" htmlFor="adjustment">Ajustement (± 20 %)</label>
+              </div>
               <input
                 id="adjustment"
                 name="total_adjustment"
@@ -144,7 +148,7 @@ export default function TicketStep({
             </div>
           )}
           <div className="flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-1 flex h-[30px] flex-wrap items-center justify-between gap-2">
               <label className="lbl" htmlFor="advance">
                 Encaissement (avance)
               </label>
@@ -179,9 +183,11 @@ export default function TicketStep({
             />
           </div>
           <div className="flex-1">
-            <label className="lbl" htmlFor="reste">
-              Reste (automatique)
-            </label>
+            <div className="mb-1 flex h-[30px] items-center">
+              <label className="lbl" htmlFor="reste">
+                Reste (automatique)
+              </label>
+            </div>
             <input
               id="reste"
               readOnly
