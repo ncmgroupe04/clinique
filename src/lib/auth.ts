@@ -12,13 +12,9 @@ export type CurrentUser = {
   fullName: string | null;
   /** Structure désactivée, suspendue ou abonnement expiré. */
   suspended: boolean;
-  /** Administrateur connecté sans second facteur validé. */
-  needsMfa: boolean;
 };
 
-export const getCurrentUser = async (
-  options?: { allowMfaPending?: boolean },
-): Promise<CurrentUser | null> => {
+export const getCurrentUser = async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -51,17 +47,6 @@ export const getCurrentUser = async (
     suspended = !structure || !structure.active || structure.suspended || expired;
   }
 
-  // Le contrôle AAL est centralisé ici : les routes API appellent directement
-  // getCurrentUser(), sans passer par requireRole().
-  let needsMfa = false;
-  // Le code MFA est exigé pour les comptes administrateurs (super admin et
-  // admin de structure). Les caissiers et docteurs n'en ont pas.
-  if (profile.role === "platform_admin" || profile.role === "structure_admin") {
-    const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    needsMfa = assurance?.currentLevel !== "aal2";
-    if (needsMfa && !options?.allowMfaPending) return null;
-  }
-
   return {
     id: user.id,
     email: user.email ?? "",
@@ -69,27 +54,18 @@ export const getCurrentUser = async (
     structureId: profile.structure_id,
     fullName: profile.full_name ?? null,
     suspended,
-    needsMfa,
   };
 };
 
 export async function requireUser(): Promise<CurrentUser> {
-  const user = await getCurrentUser({ allowMfaPending: true });
+  const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   if (user.suspended) redirect("/suspendu");
-  if (user.needsMfa) redirect("/mfa-inscription");
   return user;
 }
 
 export async function requireRole(...roles: Role[]): Promise<CurrentUser> {
   const user = await requireUser();
   if (!roles.includes(user.role)) redirect("/tableau");
-
-  // Les administrateurs doivent avoir validé un second facteur.
-  if (user.role === "platform_admin" || user.role === "structure_admin") {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (data?.currentLevel !== "aal2") redirect("/mfa-inscription");
-  }
   return user;
 }

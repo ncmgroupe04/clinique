@@ -6,7 +6,7 @@ export default async function SuspenduPage() {
   await connection();
   // Ne pas utiliser requireUser() : il redirigerait un compte suspendu vers
   // cette même page, provoquant une boucle de redirection.
-  const user = await getCurrentUser({ allowMfaPending: true });
+  const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-6">
