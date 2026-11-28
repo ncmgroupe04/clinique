@@ -35,33 +35,13 @@ export default function FactureForm({
   invoiceTemplate: { settings: Record<string, unknown> } | null;
   favorites: string[];
 }) {
-  const [localCares] = useState<Care[]>(() => {
-    const clean = (list: Care[]) => list.filter((c) => c.name.trim().toLowerCase() !== "extraction");
-    if (typeof window === "undefined") return clean(cares);
-    try {
-      const stored = JSON.parse(localStorage.getItem("cares_fallback") ?? "null");
-      if (!Array.isArray(stored)) return clean(cares);
-      const extra = (stored as Care[]).filter((c) => !cares.some((existing) => existing.id === c.id));
-      return clean([...cares, ...extra]);
-    } catch {
-      return clean(cares);
-    }
-  });
-  const [localCategories] = useState<Category[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const stored = JSON.parse(localStorage.getItem("care_categories_fallback") ?? "null");
-      return Array.isArray(stored) ? (stored as Category[]) : [];
-    } catch {
-      return [];
-    }
-  });
-  const effectiveCares = localCares;
-  const effectiveCategories = categories.length
-    ? categories
-    : localCategories.length
-      ? localCategories
-      : DEFAULT_CATEGORIES;
+  // La base est la seule source des soins et catégories : plus de copie
+  // localStorage, sinon des soins invisibles dans « Réglage tarifs soins »
+  // apparaissent ici sans pouvoir être modifiés.
+  const effectiveCares = cares.filter(
+    (c) => c.name.trim().toLowerCase() !== "extraction",
+  );
+  const effectiveCategories = categories.length ? categories : DEFAULT_CATEGORIES;
   // Les soins les plus fréquemment facturés passent devant ; le reste est
   // accessible via le bouton « Voir tous les soins ».
   const favoriteRank = (care: Care) => {
