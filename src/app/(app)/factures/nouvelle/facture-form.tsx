@@ -74,6 +74,12 @@ export default function FactureForm({
   const [showPreview, setShowPreview] = useState(false);
   const [showAllCares, setShowAllCares] = useState(false);
   const [careSearch, setCareSearch] = useState("");
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
+
+  const toggleGroup = (slug: string) =>
+    setExpandedGroups((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
+    );
 
   if (state?.success && state.invoiceId) {
     router.push(`/factures/${state.invoiceId}`);
@@ -225,11 +231,13 @@ export default function FactureForm({
               {effectiveCategories.filter((c) => c.active).map((group) => {
                 const items = visibleOthers.filter((c) => (c.category ?? "intervention") === group.slug);
                 if (items.length === 0) return null;
+                const expanded = expandedGroups.includes(group.slug);
+                const shown = expanded ? items : items.slice(0, 4);
                 return (
                   <div key={group.slug} className="rounded-[18px] border border-border bg-white p-4">
                     <h3 className="mb-2 text-sm font-extrabold text-ink">{group.name}</h3>
                     <div className="space-y-1.5">
-                      {items.map((care) => (
+                      {shown.map((care) => (
                         <label
                           key={care.id}
                           className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm text-ink hover:bg-bg"
@@ -244,6 +252,15 @@ export default function FactureForm({
                         </label>
                       ))}
                     </div>
+                    {items.length > 4 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(group.slug)}
+                        className="mt-2 text-xs font-bold text-accent"
+                      >
+                        {expanded ? "Réduire" : `Voir ${items.length - 4} de plus`}
+                      </button>
+                    )}
                   </div>
                 );
               })}
