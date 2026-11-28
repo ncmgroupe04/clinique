@@ -146,7 +146,7 @@ export default function SoinsClient({
   }, [catEditState]);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <section className="card flex min-w-0 flex-col gap-3">
         <h2 className="text-lg font-extrabold">Tarifs des soins</h2>
           <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
@@ -210,7 +210,7 @@ export default function SoinsClient({
         ) : (
           <div>
             {effectiveCares.map((c) => (
-              <div key={c.id} className="ln" style={{ paddingTop: 6, paddingBottom: 6 }}>
+              <div key={c.id} className="ln flex-nowrap gap-1" style={{ paddingTop: 6, paddingBottom: 6 }}>
                 {editingId === c.id ? (
                   <div className="flex w-full flex-col gap-3">
                     <form
@@ -268,30 +268,30 @@ export default function SoinsClient({
                   </div>
                 ) : (
                   <>
-                    <div className="flex-1 font-bold">
-                      {c.name}
+                    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-nowrap text-[12px] font-bold">
+                      <span className="truncate">{c.name}</span>
                       {c.category && (
-                        <span className="ml-2 rounded-md bg-accent-light px-1.5 py-0.5 text-[10px] font-bold text-accent-text">
+                        <span className="shrink-0 rounded-md bg-accent-light px-1 py-0.5 text-[9px] font-bold text-accent-text">
                           {categoryLabel(effectiveCategories, c.category)}
                         </span>
                       )}
-                      {c.cotation && <span className="ml-2 rounded-md bg-[#DFF3EF] px-1.5 py-0.5 text-[10px] font-bold text-[#0B5F54]">{c.cotation}</span>}
-                      {c.unit && c.unit !== "unité" && <span className="ml-2 text-xs font-medium text-muted">({c.unit})</span>}
+                      {c.cotation && <span className="shrink-0 rounded-md bg-[#DFF3EF] px-1 py-0.5 text-[9px] font-bold text-[#0B5F54]">{c.cotation}</span>}
+                      {c.unit && c.unit !== "unité" && <span className="shrink-0 text-[10px] font-medium text-muted">({c.unit})</span>}
                     </div>
-                    <b className="text-lg">{fcfa(c.price)}</b>
-                    <span className={`cd ${c.active ? "" : "off"}`} style={{ width: 70 }}>
+                    <b className="w-[68px] shrink-0 text-right text-[12px]">{fcfa(c.price)}</b>
+                    <span className={`cd ${c.active ? "" : "off"} shrink-0`} style={{ width: 52, height: 22, fontSize: 10 }}>
                       {c.active ? "Actif" : "Inactif"}
                     </span>
                     {canManage && (categories.length === 0 ? (
                       <>
-                        <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#475569", color: "#fff" }}>
+                        <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
                           Modifier
                         </button>
                         <button
                           type="button"
                           onClick={() => setLocalCares((prev) => prev.map((x) => (x.id === c.id ? { ...x, active: !x.active } : x)))}
                           className={c.active ? "btn-warning-solid" : "btn-secondary"}
-                          style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: c.active ? "#dbeafe" : undefined, color: c.active ? "#1e40af" : "#0B1F2A" }}
+                          style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: c.active ? "#dbeafe" : undefined, color: c.active ? "#1e40af" : "#0B1F2A" }}
                         >
                           {c.active ? "Désactiver" : "Réactiver"}
                         </button>
@@ -299,14 +299,14 @@ export default function SoinsClient({
                           type="button"
                           onClick={() => setLocalCares((prev) => prev.filter((x) => x.id !== c.id))}
                           className="btn-danger-solid"
-                          style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
+                          style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dc2626", color: "#fff" }}
                         >
                           Supprimer
                         </button>
                       </>
                     ) : (
                       <>
-                        <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#475569", color: "#fff" }}>
+                        <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
                           Modifier
                         </button>
                         <ConfirmActionButton
@@ -320,9 +320,9 @@ export default function SoinsClient({
                           ]}
                           confirmClassName={c.active ? "btn-warning-solid" : "btn-primary"}
                           buttonClassName={c.active ? "btn-warning-solid" : "btn-secondary"}
-                          buttonStyle={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dbeafe", color: "#1e40af" }}
+                          buttonStyle={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dbeafe", color: "#1e40af" }}
                         />
-                        <DeleteCareButton id={c.id} />
+                        <DeleteCareButton id={c.id} compact />
                       </>
                     ))}
                   </>
@@ -375,7 +375,7 @@ export default function SoinsClient({
         ) : (
           <div>
             {effectiveCategories.map((cat) => (
-              <div key={cat.id} className="ln flex-wrap gap-1.5" style={{ paddingTop: 6, paddingBottom: 6 }}>
+              <div key={cat.id} className="ln flex-nowrap gap-1" style={{ paddingTop: 6, paddingBottom: 6 }}>
                 {editingCategoryId === cat.id ? (
                   <div className="flex w-full flex-col gap-3">
                     <form action={catEditAction} className="flex flex-wrap items-end gap-3">
@@ -397,7 +397,7 @@ export default function SoinsClient({
                   </div>
                 ) : (
                   <>
-                    <div className="min-w-0 flex-1 truncate text-[13px] font-bold">{cat.name}</div>
+                    <div className="min-w-0 flex-1 truncate text-[12px] font-bold">{cat.name}</div>
                     <span className={`cd ${cat.active ? "" : "off"}`} style={{ width: 58, height: 22, fontSize: 10 }}>
                       {cat.active ? "Active" : "Inactive"}
                     </span>
@@ -452,7 +452,7 @@ export default function SoinsClient({
   );
 }
 
-function DeleteCareButton({ id }: { id: string }) {
+function DeleteCareButton({ id, compact = false }: { id: string; compact?: boolean }) {
   const [state, action, pending] = useActionState(deleteCare, {});
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -464,7 +464,9 @@ function DeleteCareButton({ id }: { id: string }) {
         type="button"
         onClick={() => setOpen(true)}
         className="btn-danger-solid"
-        style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
+        style={compact
+          ? { height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dc2626", color: "#fff" }
+          : { height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
         title={state?.message}
       >
         Supprimer
