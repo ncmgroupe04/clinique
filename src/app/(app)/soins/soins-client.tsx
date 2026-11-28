@@ -52,7 +52,6 @@ export default function SoinsClient({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
-  const categoryNameRef = useRef<HTMLInputElement>(null);
   const [createState, createAction, createPending] = useActionState<CareState, FormData>(createCare, undefined);
   const [editState, editAction, editPending] = useActionState<CareState, FormData>(updateCare, undefined);
   const [catCreateState, catCreateAction, catCreatePending] = useActionState<CategoryState, FormData>(createCareCategory, undefined);
@@ -150,12 +149,7 @@ export default function SoinsClient({
       <section className="card flex min-w-0 flex-col gap-3">
         <h2 className="text-lg font-extrabold">Tarifs des soins</h2>
           <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-ink">Ajouter un soin</h3>
-              <button type="button" onClick={() => nameRef.current?.focus()} className="go" style={{ height: 36, width: "auto", padding: "0 14px", borderRadius: 10, fontSize: 12 }}>
-                + Ajouter un soin
-              </button>
-            </div>
+            <h3 className="mb-2 text-sm font-extrabold text-ink">Ajouter un soin</h3>
             <form
               action={categories.length ? createAction : undefined}
               onSubmit={categories.length ? undefined : (e) => {
@@ -339,12 +333,7 @@ export default function SoinsClient({
         <p className="-mt-2 text-xs text-muted">Liste personnalisable de votre structure, utilisée pour classer les soins.</p>
 
         <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-ink">Ajouter une catégorie</h3>
-            <button type="button" onClick={() => categoryNameRef.current?.focus()} className="go" style={{ height: 36, width: "auto", padding: "0 14px", borderRadius: 10, fontSize: 12 }}>
-              + Ajouter une catégorie
-            </button>
-          </div>
+          <h3 className="mb-2 text-sm font-extrabold text-ink">Ajouter une catégorie</h3>
           <form
             action={categories.length ? catCreateAction : undefined}
             onSubmit={categories.length ? undefined : (e) => {
@@ -356,7 +345,7 @@ export default function SoinsClient({
           >
             <div className="flex-1">
               <label className="lbl" htmlFor="category-name">Nom de la catégorie</label>
-              <input ref={categoryNameRef} id="category-name" name="name" placeholder="Ex. Hospitalisation" required className="input" style={{ height: 44 }} />
+              <input id="category-name" name="name" placeholder="Ex. Hospitalisation" required className="input" style={{ height: 44 }} />
             </div>
             <button type="submit" disabled={catCreatePending} className="go" style={{ height: 44, width: "auto", padding: "0 20px", borderRadius: 12, fontSize: 14 }}>
               {catCreatePending ? "Ajout…" : "Enregistrer"}
