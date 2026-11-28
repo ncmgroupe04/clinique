@@ -147,24 +147,10 @@ export default function TicketStep({
               />
             </div>
           )}
-          <div className="flex-1">
-            <div className="mb-1 flex h-[30px] flex-wrap items-center justify-between gap-2">
+          <div className="sm:w-[200px] sm:flex-none">
+            <div className="mb-1 flex h-[30px] items-center">
               <label className="lbl" htmlFor="advance">
                 Encaissement (avance)
-              </label>
-              <label className="flex cursor-pointer items-center gap-1 text-[11px] font-bold text-accent">
-                <input
-                  type="checkbox"
-                  name="pay_full"
-                  checked={payFull}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setPayFull(checked);
-                    setAdvance(checked ? String(total) : "");
-                  }}
-                  className="h-4 w-4 accent-accent"
-                />
-                Encaisser le total
               </label>
             </div>
             <input
@@ -182,7 +168,24 @@ export default function TicketStep({
               className="in in-xl"
             />
           </div>
-          <div className="flex-1">
+          <div className="sm:w-[140px] sm:flex-none">
+            <div className="mb-1 h-[30px]" />
+            <label className="btn-secondary flex cursor-pointer items-center justify-center gap-2 text-[11px] font-bold" style={{ height: 52, borderRadius: 14, padding: "0 10px", width: "100%" }}>
+              <input
+                type="checkbox"
+                name="pay_full"
+                checked={payFull}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setPayFull(checked);
+                  setAdvance(checked ? String(total) : "");
+                }}
+                className="h-4 w-4 accent-accent"
+              />
+              Encaisser le total
+            </label>
+          </div>
+          <div className="sm:w-[200px] sm:flex-none">
             <div className="mb-1 flex h-[30px] items-center">
               <label className="lbl" htmlFor="reste">
                 Reste (automatique)
