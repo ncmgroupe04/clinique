@@ -134,17 +134,6 @@ export default function TicketStep({
                 onChange={(e) => setAdjustment(e.target.value)}
                 className="in in-xl"
               />
-              <label className="lbl mt-2" htmlFor="adjustment_reason">Motif</label>
-              <input
-                id="adjustment_reason"
-                name="adjustment_reason"
-                type="text"
-                minLength={5}
-                value={adjustmentReason}
-                onChange={(e) => setAdjustmentReason(e.target.value)}
-                className="in"
-                placeholder="Motif de l'ajustement"
-              />
             </div>
           )}
           <div className="sm:w-[200px] sm:flex-none">
@@ -205,6 +194,23 @@ export default function TicketStep({
             />
           </div>
         </div>
+
+        {isAdmin && (
+          <div className="w-full">
+            <label className="lbl" htmlFor="adjustment_reason">Motif</label>
+            <input
+              id="adjustment_reason"
+              name="adjustment_reason"
+              type="text"
+              minLength={5}
+              value={adjustmentReason}
+              onChange={(e) => setAdjustmentReason(e.target.value)}
+              className="in"
+              placeholder="Motif de l'ajustement"
+              style={{ maxWidth: "100%" }}
+            />
+          </div>
+        )}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-[18px]">
           <span className="text-[15px] font-semibold text-muted">
