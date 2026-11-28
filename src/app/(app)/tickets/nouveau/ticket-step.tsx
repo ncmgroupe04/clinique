@@ -79,23 +79,41 @@ export default function TicketStep({
         <div>
           <span className="lbl">Service choisi</span>
           <div className="flex h-[60px] items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-accent bg-accent-light px-[18px]">
-            <Link href="/tickets/nouveau" className="min-w-0 truncate">
+            <div className="min-w-0 truncate">
               <b className="text-lg">{service.label}</b>{" "}
               <span className="text-[15px] font-semibold text-accent-text">
                 · {fcfa(service.price)}
               </span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !payFull;
-                setPayFull(next);
-                setAdvance(next ? String(total) : "");
-              }}
-              className="flex shrink-0 items-center gap-1 text-[14px] font-bold text-accent"
-            >
-              Tout encaisser {payFull ? "✓" : ""}
-            </button>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !payFull;
+                  setPayFull(next);
+                  setAdvance(next ? String(total) : "");
+                }}
+                className="flex items-center gap-1 text-[14px] font-bold text-accent"
+              >
+                Tout encaisser {payFull ? "✓" : ""}
+              </button>
+              <Link
+                href="/tickets/nouveau"
+                className="x"
+                style={{
+                  width: "auto",
+                  height: 40,
+                  padding: "0 16px",
+                  background: "#fff",
+                  color: "#0B5F54",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  flexShrink: 0,
+                }}
+              >
+                Changer
+              </Link>
+            </div>
           </div>
         </div>
 
