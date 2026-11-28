@@ -146,13 +146,9 @@ export default function SoinsClient({
   }, [catEditState]);
 
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <section className="card flex min-w-0 flex-1 flex-col">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-extrabold">Tarifs des soins</h2>
-        </div>
-
-        <div className="mb-3 grid gap-3 lg:grid-cols-2">
+    <div className="grid gap-5 lg:grid-cols-2">
+      <section className="card flex min-w-0 flex-col gap-3">
+        <h2 className="text-lg font-extrabold">Tarifs des soins</h2>
           <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-ink">Ajouter un soin</h3>
@@ -208,39 +204,6 @@ export default function SoinsClient({
               <p className={createState.success ? "mt-2 text-sm text-accent" : "mt-2 text-sm text-danger"}>{createState.message}</p>
             )}
           </div>
-
-          <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-ink">Ajouter une catégorie</h3>
-              <button type="button" onClick={() => categoryNameRef.current?.focus()} className="go" style={{ height: 36, width: "auto", padding: "0 14px", borderRadius: 10, fontSize: 12 }}>
-                + Ajouter une catégorie
-              </button>
-            </div>
-            <form
-              action={categories.length ? catCreateAction : undefined}
-              onSubmit={categories.length ? undefined : (e) => {
-                e.preventDefault();
-                addLocalCategory(new FormData(e.currentTarget));
-                e.currentTarget.reset();
-              }}
-              className="flex items-end gap-2"
-            >
-              <div className="flex-1">
-                <label className="lbl" htmlFor="category-name">Nom de la catégorie</label>
-                <input ref={categoryNameRef} id="category-name" name="name" placeholder="Ex. Hospitalisation" required className="input" style={{ height: 44 }} />
-              </div>
-              <button type="submit" disabled={catCreatePending} className="go" style={{ height: 44, width: "auto", padding: "0 20px", borderRadius: 12, fontSize: 14 }}>
-                {catCreatePending ? "Ajout…" : "Enregistrer"}
-              </button>
-            </form>
-            {catCreateState?.message && (
-              <p className={catCreateState.success ? "mt-2 text-sm text-accent" : "mt-2 text-sm text-danger"}>{catCreateState.message}</p>
-            )}
-            {catCreateState?.errors?.name && (
-              <p className="mt-1 text-sm text-danger">{catCreateState.errors.name}</p>
-            )}
-          </div>
-        </div>
 
         {effectiveCares.length === 0 ? (
           <p className="py-3 text-sm text-muted">Aucun soin pour le moment.</p>
@@ -371,13 +334,40 @@ export default function SoinsClient({
 
       </section>
 
-      {canManage && (
-      <section className="card flex min-w-0 flex-col">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-extrabold">Catégories</h2>
-            <p className="mt-0.5 text-xs text-muted">Liste personnalisable de votre structure, utilisée pour classer les soins.</p>
+      <section className="card flex min-w-0 flex-col gap-3">
+        <h2 className="text-lg font-extrabold">Catégories</h2>
+        <p className="-mt-2 text-xs text-muted">Liste personnalisable de votre structure, utilisée pour classer les soins.</p>
+
+        <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-ink">Ajouter une catégorie</h3>
+            <button type="button" onClick={() => categoryNameRef.current?.focus()} className="go" style={{ height: 36, width: "auto", padding: "0 14px", borderRadius: 10, fontSize: 12 }}>
+              + Ajouter une catégorie
+            </button>
           </div>
+          <form
+            action={categories.length ? catCreateAction : undefined}
+            onSubmit={categories.length ? undefined : (e) => {
+              e.preventDefault();
+              addLocalCategory(new FormData(e.currentTarget));
+              e.currentTarget.reset();
+            }}
+            className="flex items-end gap-2"
+          >
+            <div className="flex-1">
+              <label className="lbl" htmlFor="category-name">Nom de la catégorie</label>
+              <input ref={categoryNameRef} id="category-name" name="name" placeholder="Ex. Hospitalisation" required className="input" style={{ height: 44 }} />
+            </div>
+            <button type="submit" disabled={catCreatePending} className="go" style={{ height: 44, width: "auto", padding: "0 20px", borderRadius: 12, fontSize: 14 }}>
+              {catCreatePending ? "Ajout…" : "Enregistrer"}
+            </button>
+          </form>
+          {catCreateState?.message && (
+            <p className={catCreateState.success ? "mt-2 text-sm text-accent" : "mt-2 text-sm text-danger"}>{catCreateState.message}</p>
+          )}
+          {catCreateState?.errors?.name && (
+            <p className="mt-1 text-sm text-danger">{catCreateState.errors.name}</p>
+          )}
         </div>
 
         {effectiveCategories.length === 0 ? (
@@ -385,7 +375,7 @@ export default function SoinsClient({
         ) : (
           <div>
             {effectiveCategories.map((cat) => (
-              <div key={cat.id} className="ln" style={{ paddingTop: 6, paddingBottom: 6 }}>
+              <div key={cat.id} className="ln flex-wrap gap-1.5" style={{ paddingTop: 6, paddingBottom: 6 }}>
                 {editingCategoryId === cat.id ? (
                   <div className="flex w-full flex-col gap-3">
                     <form action={catEditAction} className="flex flex-wrap items-end gap-3">
@@ -407,17 +397,17 @@ export default function SoinsClient({
                   </div>
                 ) : (
                   <>
-                    <div className="flex-1 font-bold">{cat.name}</div>
-                    <span className={`cd ${cat.active ? "" : "off"}`} style={{ width: 70 }}>
+                    <div className="min-w-0 flex-1 truncate text-[13px] font-bold">{cat.name}</div>
+                    <span className={`cd ${cat.active ? "" : "off"}`} style={{ width: 58, height: 22, fontSize: 10 }}>
                       {cat.active ? "Active" : "Inactive"}
                     </span>
-                    {categories.length === 0 ? (
+                    {canManage && (categories.length === 0 ? (
                       <>
                         <button
                           type="button"
                           onClick={() => setLocalCategories((prev) => prev.map((x) => (x.id === cat.id ? { ...x, active: !x.active } : x)))}
                           className={cat.active ? "btn-warning-solid" : "btn-secondary"}
-                          style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: cat.active ? "#dbeafe" : undefined, color: cat.active ? "#1e40af" : "#0B1F2A" }}
+                          style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: cat.active ? "#dbeafe" : undefined, color: cat.active ? "#1e40af" : "#0B1F2A" }}
                         >
                           {cat.active ? "Désactiver" : "Réactiver"}
                         </button>
@@ -425,14 +415,14 @@ export default function SoinsClient({
                           type="button"
                           onClick={() => setLocalCategories((prev) => prev.filter((x) => x.id !== cat.id))}
                           className="btn-danger-solid"
-                          style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
+                          style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dc2626", color: "#fff" }}
                         >
                           Supprimer
                         </button>
                       </>
                     ) : (
                       <>
-                        <button type="button" onClick={() => setEditingCategoryId(cat.id)} aria-label={`Modifier ${cat.name}`} className="btn-edit-solid" style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#475569", color: "#fff" }}>
+                        <button type="button" onClick={() => setEditingCategoryId(cat.id)} aria-label={`Modifier ${cat.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
                           Modifier
                         </button>
                         <ConfirmActionButton
@@ -446,11 +436,11 @@ export default function SoinsClient({
                           ]}
                           confirmClassName={cat.active ? "btn-warning-solid" : "btn-primary"}
                           buttonClassName={cat.active ? "btn-warning-solid" : "btn-secondary"}
-                          buttonStyle={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dbeafe", color: "#1e40af" }}
+                          buttonStyle={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dbeafe", color: "#1e40af" }}
                         />
-                        <DeleteCategoryButton id={cat.id} />
+                        <DeleteCategoryButton id={cat.id} compact />
                       </>
-                    )}
+                    ))}
                   </>
                 )}
               </div>
@@ -458,7 +448,6 @@ export default function SoinsClient({
           </div>
         )}
       </section>
-      )}
     </div>
   );
 }
@@ -515,7 +504,7 @@ function DeleteCareButton({ id }: { id: string }) {
   );
 }
 
-function DeleteCategoryButton({ id }: { id: string }) {
+function DeleteCategoryButton({ id, compact = false }: { id: string; compact?: boolean }) {
   const [state, action, pending] = useActionState(deleteCareCategory, undefined);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -527,7 +516,9 @@ function DeleteCategoryButton({ id }: { id: string }) {
         type="button"
         onClick={() => setOpen(true)}
         className="btn-danger-solid"
-        style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
+        style={compact
+          ? { height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dc2626", color: "#fff" }
+          : { height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
         title={state?.message}
       >
         Supprimer
