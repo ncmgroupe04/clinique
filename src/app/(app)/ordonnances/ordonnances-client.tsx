@@ -104,7 +104,9 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
 
   const clinicName = (structure?.name ?? "Clinique").replace(/\bGroupe\b/gi, "").replace(/\s+/g, " ").trim();
   const today = new Date().toLocaleDateString("fr-FR");
-  const ageLabel = age.trim() ? (/^\d+$/.test(age.trim()) ? `${age.trim()} ans` : age.trim()) : "";
+  const nameParts = patient.trim().split(/\s+/).filter(Boolean);
+  const patientNom = nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0] ?? "";
+  const patientPrenoms = nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : "";
   const visibleCategories = showMore ? [...CATEGORIES, ...MORE_CATEGORIES] : CATEGORIES;
   const canAdd = Boolean(query.trim() || suggestions[0]);
 
@@ -193,13 +195,13 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
             </div>
           </div>
 
-          <div className="w-[124px] shrink-0 text-right text-[10px] leading-[1.55] text-[#4B5F6B]">
+          <div className="w-[150px] shrink-0 text-right text-[10px] leading-[1.55] text-[#4B5F6B]">
             <div className="font-semibold">{today}</div>
             <div className="font-bold text-[#0B1F2A]">N° {number}</div>
-            <div className="mt-1.5 border-t border-[#E2EAEF] pt-1.5">
-              <div className="truncate text-[12px] font-extrabold text-[#0B1F2A]" title={[patient, ageLabel].filter(Boolean).join(", ")}>
-                {patient.trim() || "—"}{ageLabel ? `, ${ageLabel}` : ""}
-              </div>
+            <div className="mt-1.5 border-t border-[#E2EAEF] pt-1.5 text-left" style={{ overflowWrap: "anywhere" }}>
+              <div><span className="text-[#8CA1AC]">Prénoms : </span><span className="font-extrabold text-[#0B1F2A]">{patientPrenoms || "—"}</span></div>
+              <div><span className="text-[#8CA1AC]">Nom : </span><span className="font-extrabold text-[#0B1F2A]">{patientNom || "—"}</span></div>
+              <div><span className="text-[#8CA1AC]">Age : </span><span className="font-extrabold text-[#0B1F2A]">{age.trim() || "—"}</span></div>
             </div>
           </div>
         </div>
@@ -262,9 +264,9 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         {/* ---------------- Formulaire ---------------- */}
         <section className="card flex min-w-0 flex-1 flex-col gap-[18px]" style={{ padding: 22 }}>
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <div className="min-w-0 sm:flex-[3]">
-              <label className="lbl" htmlFor="ordo-patient">Nom et prénom</label>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="min-w-0 flex-1">
+              <label className="lbl" htmlFor="ordo-patient">Prénoms et Nom</label>
               <input id="ordo-patient" className="in" value={patient} onChange={(e) => setPatient(e.target.value)} placeholder="Patient" autoComplete="off" required />
             </div>
             <div className="w-full shrink-0 sm:w-[110px]">
