@@ -41,6 +41,24 @@ export default async function HistoriqueOrdonnancesPage({
 
   const { data } = await query.order("created_at", { ascending: false }).limit(200);
 
+  // Reproduit le numéro affiché à la création : rang dans la journée + année.
+  // Les ordonnances ne pouvant pas être supprimées, le rang reste stable.
+  const { data: allPrescriptions } = await supabase
+    .from("prescriptions")
+    .select("id, created_at")
+    .eq("structure_id", user.structureId)
+    .order("created_at", { ascending: true });
+
+  const counters = new Map<string, number>();
+  const references = new Map<string, string>();
+  for (const p of allPrescriptions ?? []) {
+    const day = String(p.created_at).slice(0, 10);
+    const n = (counters.get(day) ?? 0) + 1;
+    counters.set(day, n);
+    references.set(p.id, `${String(n).padStart(3, "0")}/${new Date(p.created_at).getFullYear()}`);
+  }
+  const rows = (data ?? []).map((r) => ({ ...r, number: references.get(r.id) ?? "—" })) as OrdonnanceRow[];
+
   const { data: structure } = await supabase
     .from("structures")
     .select("name, address, phone, header_text, logo_path")
@@ -84,7 +102,7 @@ export default async function HistoriqueOrdonnancesPage({
       </form>
 
       <HistoriqueOrdonnancesClient
-        rows={(data ?? []) as OrdonnanceRow[]}
+        rows={rows}
         structure={structure ?? null}
         logoUrl={logoUrl}
       />

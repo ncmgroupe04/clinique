@@ -11,6 +11,7 @@ export type OrdonnanceRow = {
   status: string;
   cancel_reason: string | null;
   print_count: number | null;
+  number: string;
   items: {
     label: string;
     posology: string;
@@ -53,7 +54,7 @@ export default function HistoriqueOrdonnancesClient({
       logoUrl,
       structure,
       today: new Date(row.created_at).toLocaleDateString("fr-FR"),
-      number: row.id.slice(0, 8).toUpperCase(),
+      number: row.number,
       patientPrenoms: prenoms,
       patientNom: nom,
       age: row.patient_age ?? "",
@@ -73,6 +74,7 @@ export default function HistoriqueOrdonnancesClient({
             <thead>
               <tr className="border-b border-border text-left text-[11px] font-bold uppercase tracking-[1px] text-muted">
                 <th className="px-3 py-3">Date</th>
+                <th className="px-3 py-3">N°</th>
                 <th className="px-3 py-3">Patient</th>
                 <th className="px-3 py-3">Âge</th>
                 <th className="px-3 py-3">Lignes</th>
@@ -89,6 +91,7 @@ export default function HistoriqueOrdonnancesClient({
                       {new Date(row.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </td>
+                  <td className="whitespace-nowrap px-3 py-3 font-bold text-ink">{row.number}</td>
                   <td className="px-3 py-3 font-semibold text-ink">{row.patient_name}</td>
                   <td className="px-3 py-3 text-muted">{row.patient_age || "—"}</td>
                   <td className="px-3 py-3 text-muted">{row.items?.length ?? 0}</td>
