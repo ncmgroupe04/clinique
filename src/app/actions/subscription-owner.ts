@@ -4,8 +4,19 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
+import {
+  createWaveCheckout,
+  newWaveClientReference,
+  siteUrl,
+  waveApiConfigured,
+} from "@/lib/wave";
 
 export type RenewalState = { message?: string; success?: boolean } | undefined;
+export type WavePaymentState = {
+  message?: string;
+  success?: boolean;
+  url?: string;
+} | undefined;
 
 export async function declareRenewalPayment(
   _prev: RenewalState,
@@ -15,7 +26,9 @@ export async function declareRenewalPayment(
   if (!user.structureId) return { message: "Aucune structure associée." };
 
   const reference = String(formData.get("reference") ?? "").trim();
-  if (reference.length < 3) return { message: "Référence de paiement requise (3 caractères minimum)." };
+  if (reference.length < 3 || reference.length > 64) {
+    return { message: "Référence de paiement requise (entre 3 et 64 caractères)." };
+  }
 
   const supabase = createServiceClient();
   // Pas d'écrasement : une demande déjà en attente ou déjà validée reste
@@ -39,4 +52,86 @@ export async function declareRenewalPayment(
 
   revalidatePath("/abonnement");
   return { success: true, message: "Paiement déclaré. Votre abonnement sera validé après vérification." };
+}
+
+/**
+ * Crée une session Checkout Wave pour la formule réellement appliquée à la structure.
+ * Le montant vient de la base : aucun montant n'est accepté côté navigateur.
+ */
+export async function startWavePayment(
+  _prev: WavePaymentState,
+  _formData: FormData,
+): Promise<WavePaymentState> {
+  void _prev;
+  void _formData;
+  const user = await requireRole("structure_admin", "platform_admin", "cashier");
+  if (!user.structureId) return { message: "Aucune structure associée." };
+  if (!waveApiConfigured()) {
+    return { message: "Paiement en ligne indisponible. Utilisez la déclaration manuelle." };
+  }
+
+  const supabase = createServiceClient();
+  const { data: structure } = await supabase
+    .from("structures")
+    .select("plan_id")
+    .eq("id", user.structureId)
+    .maybeSingle();
+  if (!structure) return { message: "Structure introuvable." };
+
+  let planId = structure.plan_id;
+  const fields = "id, name, monthly_price";
+  let { data: plan } = planId
+    ? await supabase.from("subscription_plans").select(fields).eq("id", planId).maybeSingle()
+    : { data: null };
+  if (!plan) {
+    const fallback = await supabase
+      .from("subscription_plans")
+      .select(fields)
+      .ilike("name", "standard")
+      .eq("active", true)
+      .maybeSingle();
+    plan = fallback.data;
+    planId = plan?.id ?? null;
+  }
+  if (!plan || !planId || plan.monthly_price <= 0) {
+    return { message: "Aucune formule avec un prix valide n'est disponible." };
+  }
+
+  const clientReference = newWaveClientReference(user.structureId);
+  const { error: insertError } = await supabase.from("wave_payments").insert({
+    structure_id: user.structureId,
+    client_reference: clientReference,
+    plan_id: planId,
+    amount: plan.monthly_price,
+  });
+  if (insertError) return { message: "Impossible de préparer le paiement. Réessayez." };
+
+  try {
+    const base = await siteUrl();
+    const checkout = await createWaveCheckout({
+      amount: plan.monthly_price,
+      clientReference,
+      successUrl: `${base}/abonnement?wave=success`,
+      errorUrl: `${base}/abonnement?wave=error`,
+    });
+    await supabase
+      .from("wave_payments")
+      .update({ session_id: checkout.id })
+      .eq("client_reference", clientReference);
+    await logAudit({
+      structureId: user.structureId,
+      userId: user.id,
+      action: "wave_checkout_created",
+      details: { client_reference: clientReference, amount: plan.monthly_price, plan: plan.name },
+    });
+    return { success: true, url: checkout.wave_launch_url };
+  } catch {
+    await supabase
+      .from("wave_payments")
+      .update({ status: "failed" })
+      .eq("client_reference", clientReference);
+    return {
+      message: "Wave est momentanément indisponible. Réessayez ou déclarez le paiement manuellement.",
+    };
+  }
 }

@@ -5,11 +5,14 @@ import { createServiceClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
 import RenewalForm from "./renewal-form";
 import WaveQr from "./wave-qr";
+import WavePaymentButton from "./wave-payment-button";
+import { waveApiConfigured } from "@/lib/wave";
 
 const WAVE_LINK = "https://pay.wave.com/m/M_RllSqNXcTsCF/c/sn/";
 
 export default async function AbonnementPage() {
   await connection();
+  const waveEnabled = waveApiConfigured();
   const user = await requireUser();
   if (
     user.role !== "structure_admin" &&
@@ -70,29 +73,41 @@ export default async function AbonnementPage() {
           <RenewalForm />
         </section>
 
-        <section className="card flex flex-col items-center gap-4">
-          <h2 className="text-lg font-extrabold text-ink">Payer avec Wave</h2>
-          <p className="text-center text-sm text-muted">
-            Scannez le code QR ou ouvrez le lien pour effectuer le paiement.
-          </p>
-          <div className="rounded-2xl bg-white p-4 shadow-sm">
-            {/* QR généré côté client à partir du lien Wave */}
-            <WaveQr url={WAVE_LINK} />
-          </div>
-          <a
-            href={WAVE_LINK}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-full items-center justify-center gap-2"
-            style={{ height: 48, borderRadius: 14, background: "#0aa5d8", color: "#fff", fontWeight: 700, fontSize: 14, padding: "0 16px" }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 3h6v6M10 14L21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
-            </svg>
-            Ouvrir Wave
-          </a>
-          <p className="break-all text-center text-xs text-muted">{WAVE_LINK}</p>
-        </section>
+        {waveEnabled ? (
+          <section className="card flex flex-col items-center gap-4">
+            <h2 className="text-lg font-extrabold text-ink">Payer avec Wave</h2>
+            <p className="text-center text-sm text-muted">
+              Le paiement sera vérifié automatiquement auprès de Wave. Votre abonnement sera
+              activé dès confirmation, sans attendre l&apos;administrateur.
+            </p>
+            <WavePaymentButton />
+          </section>
+        ) : (
+          <section className="card flex flex-col items-center gap-4">
+            <h2 className="text-lg font-extrabold text-ink">Payer avec Wave</h2>
+            <p className="text-center text-sm text-muted">
+              Scannez le code QR ou ouvrez le lien pour effectuer le paiement, puis déclarez-le
+              ci-contre pour vérification par l&apos;administrateur.
+            </p>
+            <div className="rounded-2xl bg-white p-4 shadow-sm">
+              {/* QR généré côté client à partir du lien Wave */}
+              <WaveQr url={WAVE_LINK} />
+            </div>
+            <a
+              href={WAVE_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2"
+              style={{ height: 48, borderRadius: 14, background: "#0aa5d8", color: "#fff", fontWeight: 700, fontSize: 14, padding: "0 16px" }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 3h6v6M10 14L21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
+              </svg>
+              Ouvrir Wave
+            </a>
+            <p className="break-all text-center text-xs text-muted">{WAVE_LINK}</p>
+          </section>
+        )}
       </div>
     </div>
   );

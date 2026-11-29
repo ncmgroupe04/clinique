@@ -33,28 +33,49 @@ export async function updateSubscription(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
-  const endsAt = new Date();
-  endsAt.setDate(endsAt.getDate() + 30);
+  // En mode manuel (sans API Wave), l'admin doit confirmer avoir vérifié le
+  // paiement dans le portail marchand. La case est obligatoire côté serveur.
+  if (formData.get("wave_verified") !== "true") return;
 
   const supabase = createServiceClient();
-
-  // Appliquer la formule réellement utilisée par les quotas (plan_id), et non
-  // la colonne texte « plan » qui n'est plus la source de vérité.
-  const { data: standardPlan } = await supabase
-    .from("subscription_plans")
-    .select("id")
-    .eq("name", "standard")
-    .eq("active", true)
+  const { data: structure } = await supabase
+    .from("structures")
+    .select("plan_id, subscription_ends_at")
+    .eq("id", id)
+    .eq("renewal_requested", true)
     .maybeSingle();
+  if (!structure) return;
 
-  // Une demande de renouvellement doit être en attente et n'être validée
-  // qu'une seule fois : la mise à jour est conditionnée à cet état (anti-rejeu).
+  const fields = "id, name, duration_days";
+  let { data: plan } = structure.plan_id
+    ? await supabase.from("subscription_plans").select(fields).eq("id", structure.plan_id).maybeSingle()
+    : { data: null };
+  if (!plan) {
+    const fallback = await supabase
+      .from("subscription_plans")
+      .select(fields)
+      .ilike("name", "standard")
+      .eq("active", true)
+      .maybeSingle();
+    plan = fallback.data;
+  }
+  if (!plan) return;
+
+  // La durée vient de la formule payée, jamais d'une valeur fixe de 30 jours.
+  const durationDays = Math.min(365, Math.max(1, plan.duration_days || 30));
+  const currentEnd = structure.subscription_ends_at
+    ? new Date(structure.subscription_ends_at).getTime()
+    : 0;
+  const base = Math.max(Date.now(), Number.isFinite(currentEnd) ? currentEnd : 0);
+  const endsAt = new Date(base + durationDays * 86_400_000).toISOString();
+
+  // Conditionné à renewal_requested : une demande ne peut être validée qu'une fois.
   const { data: renewed, error } = await supabase
     .from("structures")
     .update({
-      plan: "standard",
-      ...(standardPlan ? { plan_id: standardPlan.id } : {}),
-      subscription_ends_at: endsAt.toISOString(),
+      plan: plan.name,
+      plan_id: plan.id,
+      subscription_ends_at: endsAt,
       renewal_requested: false,
       renewal_reference: null,
     })
@@ -63,13 +84,13 @@ export async function updateSubscription(formData: FormData): Promise<void> {
     .select("id")
     .maybeSingle();
   if (error) console.error("update_subscription", error.message);
-  if (!renewed) return; // déjà validée, ou aucune demande en attente
+  if (!renewed) return; // déjà validée
 
   await logAudit({
     structureId: id,
     userId: user.id,
     action: "subscription_updated",
-    details: { structure_id: id, plan: "standard", duration_days: 30 },
+    details: { structure_id: id, plan: plan.name, duration_days: durationDays, verified_in_portal: true },
   });
 
   revalidatePath("/admin");

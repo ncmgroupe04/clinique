@@ -205,14 +205,18 @@ export default function AdminStructuresTable({
                     <td className="py-3 pr-3">{countMap[s.id] ?? 0}</td>
                     <td className="py-3 pr-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <form action={updateSubscription} className="inline">
+                        <form action={updateSubscription} className="inline-flex items-center gap-1">
                           <input type="hidden" name="id" value={s.id} />
+                          <label className="flex items-center gap-1 text-[11px] text-muted" title="Cochez après avoir vérifié le paiement dans le portail Wave">
+                            <input type="checkbox" name="wave_verified" value="true" required className="h-3.5 w-3.5 accent-accent" />
+                            Vérifié Wave
+                          </label>
                           <button
                             type="submit"
                             className="go"
                             style={{ height: 32, padding: "0 12px", borderRadius: 10, fontSize: 12, width: "auto" }}
                           >
-                            + 30 jours
+                            Valider
                           </button>
                         </form>
                         <form action={toggleSuspended} className="inline">

@@ -5,9 +5,12 @@ import { updateSession } from "@/lib/supabase/proxy";
 const publicPaths = ["/connexion", "/inscription", "/mot-de-passe-modifier", "/mfa-inscription", "/cgu", "/confidentialite", "/cookies", "/formules", "/agent"];
 
 export async function proxy(request: NextRequest) {
+  // Wave appelle son webhook sans en-tête Origin : il est authentifié par HMAC.
+  const isWaveWebhook = request.nextUrl.pathname === "/api/wave/webhook";
   // Protection CSRF : toute mutation d'API doit déclarer une origine locale.
   const origin = request.headers.get("origin");
   if (
+    !isWaveWebhook &&
     request.method !== "GET" &&
     request.nextUrl.pathname.startsWith("/api") &&
     origin !== request.nextUrl.origin
@@ -18,7 +21,7 @@ export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request });
   const { user } = await updateSession(request, response);
 
-  const isPublic = publicPaths.some((p) =>
+  const isPublic = isWaveWebhook || publicPaths.some((p) =>
     request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(`${p}/`),
   );
 
@@ -39,7 +42,7 @@ export async function proxy(request: NextRequest) {
   // La page d'inscription MFA doit rester accessible à un utilisateur connecté
   // mais pas encore au niveau AAL2 (sinon boucle de redirection).
   const isMfaEnrollment = request.nextUrl.pathname === "/mfa-inscription";
-  if (isPublic && user && !isMfaEnrollment) {
+  if (isPublic && !isWaveWebhook && user && !isMfaEnrollment) {
     const url = request.nextUrl.clone();
     url.pathname = "/tableau";
     return NextResponse.redirect(url);
