@@ -122,11 +122,12 @@ export async function markAllNotificationsRead(): Promise<void> {
 export async function ensurePlatformNotifications(): Promise<void> {
   await requireRole("platform_admin");
   const admin = createServiceClient();
-  const today = new Date().toISOString().slice(0, 10);
   const [{ data: admins }, { data: structures }, { data: existing }] = await Promise.all([
     admin.from("profiles").select("id").eq("role", "platform_admin").eq("active", true),
     admin.from("structures").select("id, name, subscription_ends_at, active, suspended, registration_fee_paid"),
-    admin.from("notifications").select("title, user_id").gte("created_at", `${today}T00:00:00`),
+    // Déduplication sur toute la durée de vie, pas seulement la journée :
+    // le layout peut s'afficher plusieurs fois et générer des doublons.
+    admin.from("notifications").select("user_id, title, body"),
   ]);
 
   const adminIds = (admins ?? []).map((a) => a.id as string);
@@ -149,7 +150,9 @@ export async function ensurePlatformNotifications(): Promise<void> {
     }
   }
 
-  const pending = (structures ?? []).filter((s) => !s.registration_fee_paid).length;
+  // Même règle que l'onglet « En attente » de la page Inscriptions : une
+  // structure suspendue n'est pas une inscription à valider.
+  const pending = (structures ?? []).filter((s) => !s.registration_fee_paid && !s.suspended).length;
   if (pending > 0) {
     alerts.push({
       title: `${pending} inscription(s) à valider`,
@@ -158,18 +161,24 @@ export async function ensurePlatformNotifications(): Promise<void> {
     });
   }
 
-  const seen = new Set((existing ?? []).map((n) => `${n.user_id}|${n.title}`));
+  const seen = new Set((existing ?? []).map((n) => `${n.user_id}|${n.title}|${n.body}`));
   const toInsert: { user_id: string; title: string; body: string; type: string }[] = [];
   for (const userId of adminIds) {
     for (const alert of alerts) {
-      const key = `${userId}|${alert.title}`;
+      const key = `${userId}|${alert.title}|${alert.body}`;
       if (seen.has(key)) continue;
       seen.add(key);
       toInsert.push({ user_id: userId, ...alert });
     }
   }
   if (toInsert.length) {
-    await admin.from("notifications").insert(toInsert);
+    // L'index unique garantit l'idempotence même si deux rendus du layout
+    // s'exécutent en parallèle.
+    const { error } = await admin.from("notifications").upsert(toInsert, {
+      onConflict: "user_id,title,body",
+      ignoreDuplicates: true,
+    });
+    if (error) console.error("ensure_platform_notifications", error.message);
   }
 }
 
