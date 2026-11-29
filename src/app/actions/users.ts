@@ -207,7 +207,17 @@ export async function toggleUserActive(formData: FormData): Promise<void> {
   // Isolation inter-structures : un admin ne touche qu'aux utilisateurs de sa structure.
   if (user.role !== "platform_admin" && target.structure_id !== user.structureId) return;
 
-  await admin.from("profiles").update({ active }).eq("id", userId).eq("structure_id", user.structureId);
+  // Un platform_admin n'a pas de structure : le filtre ne doit pas être appliqué
+  // dans ce cas, sinon la mise à jour ne touche aucune ligne.
+  let query = admin.from("profiles").update({ active }).eq("id", userId);
+  if (user.role !== "platform_admin") {
+    query = query.eq("structure_id", user.structureId);
+  }
+  const { error } = await query;
+  if (error) {
+    console.error("toggle_user_active", error.message, error.code);
+    return;
+  }
   await logAudit({
     structureId: user.structureId ?? target.structure_id,
     userId: user.id,

@@ -23,6 +23,15 @@ export async function proxy(request: NextRequest) {
   );
 
   if (!isPublic && !user) {
+    // Les appels API doivent recevoir une vraie erreur JSON : une redirection
+    // vers /connexion renvoie du HTML en 200 et fait croire au client que
+    // l'opération a réussi.
+    if (request.nextUrl.pathname.startsWith("/api")) {
+      return NextResponse.json(
+        { error: "Session expirée. Reconnectez-vous." },
+        { status: 401 },
+      );
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
     return NextResponse.redirect(url);

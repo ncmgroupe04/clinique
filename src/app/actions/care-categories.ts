@@ -84,7 +84,8 @@ export async function updateCareCategory(
   const { error } = await supabase
     .from("care_categories")
     .update({ name: parsed.data, slug })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("structure_id", user.structureId);
   if (error) return { message: "Cette catégorie existe déjà ou la modification est impossible." };
 
   // On conserve la cohérence des soins déjà rattachés à cette catégorie.
@@ -112,7 +113,15 @@ export async function toggleCareCategory(formData: FormData): Promise<void> {
   if (!id) return;
 
   const supabase = await createClient();
-  await supabase.from("care_categories").update({ active }).eq("id", id);
+  const { error } = await supabase
+    .from("care_categories")
+    .update({ active })
+    .eq("id", id)
+    .eq("structure_id", user.structureId);
+  if (error) {
+    console.error("toggle_care_category", error.message, error.code);
+    return;
+  }
   await logAudit({
     structureId: user.structureId,
     userId: user.id,

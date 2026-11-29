@@ -111,8 +111,9 @@ export async function updateCare(
   if (existing.name !== parsed.data.name) {
     const { data: used } = await supabase
       .from("invoice_items")
-      .select("id")
+      .select("id, invoices!inner(structure_id)")
       .eq("care_name", existing.name)
+      .eq("invoices.structure_id", user.structureId)
       .limit(1);
     if (used && used.length > 0) {
       return { message: "Ce soin a déjà été facturé : son nom ne peut plus être modifié." };
@@ -145,7 +146,6 @@ export async function updateCare(
 }
 
 export async function toggleCare(formData: FormData): Promise<void> {
-  await requireRole("structure_admin", "platform_admin");
   const user = await requireRole("structure_admin", "platform_admin");
   if (!user.structureId) return;
   const id = String(formData.get("id") ?? "");
@@ -153,11 +153,15 @@ export async function toggleCare(formData: FormData): Promise<void> {
   if (!id) return;
 
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("cares")
     .update({ active })
     .eq("id", id)
     .eq("structure_id", user.structureId);
+  if (error) {
+    console.error("toggle_care", error.message, error.code);
+    return;
+  }
   await logAudit({
     structureId: user.structureId,
     userId: user.id,
@@ -190,22 +194,15 @@ export async function deleteCare(
 
   // Ne pas supprimer un soin déjà utilisé dans une facture.
   // Le client de service contourne la RLS : le filtre sur la structure est
-  // appliqué explicitement ci-dessous.
+  // appliqué explicitement via la jointure ci-dessous.
   const { data: used } = await admin
     .from("invoice_items")
-    .select("id, invoice_id")
+    .select("id, invoices!inner(structure_id)")
     .eq("care_name", care.name)
+    .eq("invoices.structure_id", user.structureId)
     .limit(1);
   if (used && used.length > 0) {
-    const { data: invoice } = await admin
-      .from("invoices")
-      .select("id")
-      .eq("id", used[0].invoice_id)
-      .eq("structure_id", user.structureId)
-      .maybeSingle();
-    if (invoice) {
-      return { message: "Ce soin a déjà été facturé : désactivez-le plutôt." };
-    }
+    return { message: "Ce soin a déjà été facturé : désactivez-le plutôt." };
   }
 
   const { error } = await supabase.from("cares").delete().eq("id", id);

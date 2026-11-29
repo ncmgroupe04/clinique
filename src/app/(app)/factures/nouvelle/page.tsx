@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import ScreenHeader from "../../screen-header";
 import FactureForm from "./facture-form";
 
@@ -22,7 +22,11 @@ export default async function NouvelleFacturePage() {
     .eq("active", true)
     .order("name", { ascending: true });
 
-  const { data: categories } = await supabase
+  // Lecture via service_role avec filtre explicite sur la structure : la
+  // policy de care_categories réserve la lecture à l'admin, or le caissier
+  // doit voir les catégories réelles pour préparer une facture.
+  const admin = createServiceClient();
+  const { data: categories } = await admin
     .from("care_categories")
     .select("name, slug, active")
     .eq("structure_id", user.structureId)

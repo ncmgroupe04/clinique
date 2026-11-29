@@ -97,12 +97,11 @@ export async function updateService(
 
 export async function toggleService(formData: FormData): Promise<void> {
   const user = await requireRole("structure_admin", "platform_admin");
-  if (user.structureId) {
-    try {
-      await assertPlanFeature(user.structureId, "tarifs");
-    } catch {
-      return;
-    }
+  if (!user.structureId) return;
+  try {
+    await assertPlanFeature(user.structureId, "tarifs");
+  } catch {
+    return;
   }
 
   const id = formData.get("id");
@@ -111,10 +110,15 @@ export async function toggleService(formData: FormData): Promise<void> {
   if (!parsed.success) return;
 
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("services")
     .update({ active })
-    .eq("id", parsed.data);
+    .eq("id", parsed.data)
+    .eq("structure_id", user.structureId);
+  if (error) {
+    console.error("toggle_service", error.message, error.code);
+    return;
+  }
   await logAudit({
     structureId: user.structureId,
     userId: user.id,

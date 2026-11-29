@@ -17,22 +17,14 @@ type Category = { id: string; name: string; slug: string; active: boolean };
 const categoryLabel = (categories: Category[], slug: string) =>
   categories.find((c) => c.slug === slug)?.name ?? slug;
 
-// Valeurs par défaut si la table des catégories n'est pas encore disponible :
-// le sélecteur de catégorie d'un soin ne doit jamais être vide.
+// Valeurs de repli pour le sélecteur : le soin est toujours enregistré côté
+// serveur, ces catégories ne servent qu'à préremplir la liste déroulante
+// lorsqu'une structure n'a encore aucune catégorie en base.
 const DEFAULT_CATEGORIES: Category[] = [
   { id: "default-diagnostic", name: "Diagnostic", slug: "diagnostic", active: true },
   { id: "default-intervention", name: "Intervention", slug: "intervention", active: true },
   { id: "default-produit", name: "Produit", slug: "produit", active: true },
 ];
-
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 function fcfa(value: number): string {
   return `${value.toLocaleString("fr-FR")} F`;
@@ -56,80 +48,17 @@ export default function SoinsClient({
   const [editState, editAction, editPending] = useActionState<CareState, FormData>(updateCare, undefined);
   const [catCreateState, catCreateAction, catCreatePending] = useActionState<CategoryState, FormData>(createCareCategory, undefined);
   const [catEditState, catEditAction, catEditPending] = useActionState<CategoryState, FormData>(updateCareCategory, undefined);
-  const [localCategories, setLocalCategories] = useState<Category[]>(() => {
-    if (typeof window === "undefined") return DEFAULT_CATEGORIES;
-    try {
-      const stored = JSON.parse(localStorage.getItem("care_categories_fallback") ?? "null");
-      return Array.isArray(stored) ? (stored as Category[]) : DEFAULT_CATEGORIES;
-    } catch {
-      return DEFAULT_CATEGORIES;
-    }
-  });
-  const effectiveCategories = categories.length ? categories : localCategories;
-  const activeCategories = effectiveCategories.filter((c) => c.active);
-  useEffect(() => {
-    if (typeof window !== "undefined" && categories.length === 0) {
-      localStorage.setItem("care_categories_fallback", JSON.stringify(localCategories));
-    }
-  }, [localCategories, categories.length]);
-
-  function addLocalCategory(formData: FormData) {
-    const name = String(formData.get("name") ?? "").trim();
-    const slug = slugify(name);
-    if (!name || !slug) return;
-    setLocalCategories((prev) =>
-      prev.some((c) => c.slug === slug)
-        ? prev
-        : [...prev, { id: `local-${Date.now()}`, name, slug, active: true }],
-    );
-  }
+  const effectiveCategories = categories;
+  const activeCategories = (() => {
+    const source = categories.length ? categories : DEFAULT_CATEGORIES;
+    const active = source.filter((c) => c.active);
+    return active.length ? active : source;
+  })();
 
   const cleanCares = (list: Care[]) =>
     list.filter((c) => c.name.trim().toLowerCase() !== "extraction");
-  const [localCares, setLocalCares] = useState<Care[]>(() => {
-    if (typeof window === "undefined") return cleanCares(cares);
-    try {
-      const stored = JSON.parse(localStorage.getItem("cares_fallback") ?? "null");
-      return Array.isArray(stored) ? cleanCares(stored as Care[]) : cleanCares(cares);
-    } catch {
-      return cleanCares(cares);
-    }
-  });
-  const effectiveCares = categories.length ? cleanCares(cares) : localCares;
-  useEffect(() => {
-    if (typeof window !== "undefined" && categories.length === 0) {
-      localStorage.setItem("cares_fallback", JSON.stringify(localCares));
-    }
-  }, [localCares, categories.length]);
+  const effectiveCares = cleanCares(cares);
 
-  function addLocalCare(formData: FormData) {
-    const name = String(formData.get("name") ?? "").trim();
-    const price = Number(formData.get("price") ?? 0) || 0;
-    if (!name) return;
-    setLocalCares((prev) => [
-      ...prev,
-      {
-        id: `local-care-${Date.now()}`,
-        name,
-        price,
-        active: true,
-        unit: String(formData.get("unit") ?? "unité"),
-        category: String(formData.get("category") ?? "intervention"),
-        cotation: String(formData.get("cotation") ?? "") || null,
-      },
-    ]);
-  }
-
-  function updateLocalCare(id: string, formData: FormData) {
-    setLocalCares((prev) => prev.map((c) => (c.id === id ? {
-      ...c,
-      name: String(formData.get("name") ?? "").trim() || c.name,
-      price: Number(formData.get("price") ?? 0) || 0,
-      unit: String(formData.get("unit") ?? "unité"),
-      category: String(formData.get("category") ?? "intervention"),
-      cotation: String(formData.get("cotation") ?? "") || null,
-    } : c)));
-  }
   // Accès rapide « Nouveau soin » depuis la facture : on ouvre directement la saisie.
   useEffect(() => {
     if (autoFocus) nameRef.current?.focus();
@@ -151,12 +80,7 @@ export default function SoinsClient({
           <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
             <h3 className="mb-2 text-sm font-extrabold text-ink">Ajouter un soin</h3>
             <form
-              action={categories.length ? createAction : undefined}
-              onSubmit={categories.length ? undefined : (e) => {
-                e.preventDefault();
-                addLocalCare(new FormData(e.currentTarget));
-                e.currentTarget.reset();
-              }}
+              action={createAction}
               className="flex flex-col gap-2"
             >
               <div className="grid grid-cols-2 gap-2">
@@ -208,12 +132,7 @@ export default function SoinsClient({
                 {editingId === c.id ? (
                   <div className="flex w-full flex-col gap-3">
                     <form
-                      action={categories.length ? editAction : undefined}
-                      onSubmit={categories.length ? undefined : (e) => {
-                        e.preventDefault();
-                        updateLocalCare(c.id, new FormData(e.currentTarget));
-                        setEditingId(null);
-                      }}
+                      action={editAction}
                       className="flex flex-wrap items-end gap-3"
                     >
                       <input type="hidden" name="id" value={c.id} />
@@ -276,29 +195,7 @@ export default function SoinsClient({
                     <span className={`cd ${c.active ? "" : "off"} shrink-0`} style={{ width: 52, height: 22, fontSize: 10 }}>
                       {c.active ? "Actif" : "Inactif"}
                     </span>
-                    {canManage && (categories.length === 0 ? (
-                      <>
-                        <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
-                          Modifier
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setLocalCares((prev) => prev.map((x) => (x.id === c.id ? { ...x, active: !x.active } : x)))}
-                          className={c.active ? "btn-warning-solid" : "btn-secondary"}
-                          style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: c.active ? "#dbeafe" : undefined, color: c.active ? "#1e40af" : "#0B1F2A" }}
-                        >
-                          {c.active ? "Désactiver" : "Réactiver"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setLocalCares((prev) => prev.filter((x) => x.id !== c.id))}
-                          className="btn-danger-solid"
-                          style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dc2626", color: "#fff" }}
-                        >
-                          Supprimer
-                        </button>
-                      </>
-                    ) : (
+                    {canManage && (
                       <>
                         <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
                           Modifier
@@ -318,7 +215,7 @@ export default function SoinsClient({
                         />
                         <DeleteCareButton id={c.id} compact />
                       </>
-                    ))}
+                    )}
                   </>
                 )}
               </div>
@@ -335,12 +232,7 @@ export default function SoinsClient({
         <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
           <h3 className="mb-2 text-sm font-extrabold text-ink">Ajouter une catégorie</h3>
           <form
-            action={categories.length ? catCreateAction : undefined}
-            onSubmit={categories.length ? undefined : (e) => {
-              e.preventDefault();
-              addLocalCategory(new FormData(e.currentTarget));
-              e.currentTarget.reset();
-            }}
+            action={catCreateAction}
             className="flex items-end gap-2"
           >
             <div className="flex-1">
@@ -390,26 +282,7 @@ export default function SoinsClient({
                     <span className={`cd ${cat.active ? "" : "off"}`} style={{ width: 58, height: 22, fontSize: 10 }}>
                       {cat.active ? "Active" : "Inactive"}
                     </span>
-                    {canManage && (categories.length === 0 ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setLocalCategories((prev) => prev.map((x) => (x.id === cat.id ? { ...x, active: !x.active } : x)))}
-                          className={cat.active ? "btn-warning-solid" : "btn-secondary"}
-                          style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: cat.active ? "#dbeafe" : undefined, color: cat.active ? "#1e40af" : "#0B1F2A" }}
-                        >
-                          {cat.active ? "Désactiver" : "Réactiver"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setLocalCategories((prev) => prev.filter((x) => x.id !== cat.id))}
-                          className="btn-danger-solid"
-                          style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dc2626", color: "#fff" }}
-                        >
-                          Supprimer
-                        </button>
-                      </>
-                    ) : (
+                    {canManage && (
                       <>
                         <button type="button" onClick={() => setEditingCategoryId(cat.id)} aria-label={`Modifier ${cat.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
                           Modifier
@@ -429,7 +302,7 @@ export default function SoinsClient({
                         />
                         <DeleteCategoryButton id={cat.id} compact />
                       </>
-                    ))}
+                    )}
                   </>
                 )}
               </div>
