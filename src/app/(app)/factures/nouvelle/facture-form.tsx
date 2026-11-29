@@ -303,15 +303,15 @@ export default function FactureForm({
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs font-bold uppercase tracking-wide text-muted">
-                <th className="py-2">Nom du soin</th>
-                <th className="py-2 text-center">Dents</th>
-                <th className="py-2 text-center">Cotation</th>
-                <th className="py-2 text-center">Indice</th>
-                <th className="py-2 text-center">Texte libre</th>
-                <th className="py-2 text-center">Quantité</th>
-                <th className="py-2 text-right">Prix unitaire</th>
-                <th className="py-2 text-right">Total</th>
-                <th className="py-2" />
+                <th className="px-2 py-2">Nom du soin</th>
+                <th className="px-2 py-2">Dents</th>
+                <th className="px-2 py-2">Cotation</th>
+                <th className="px-2 py-2">Indice</th>
+                <th className="px-2 py-2">Texte libre</th>
+                <th className="px-2 py-2">Quantité</th>
+                <th className="px-2 py-2">Prix unitaire</th>
+                <th className="px-2 py-2">Total</th>
+                <th className="px-2 py-2" />
               </tr>
             </thead>
             <tbody>
@@ -321,7 +321,7 @@ export default function FactureForm({
                 lines.map((l) => (
                   <tr key={l.careId} className="border-b border-border">
                     <td className="py-2 font-semibold">{l.name}</td>
-                    <td className="py-2 text-center">
+                    <td className="px-2 py-2">
                       <input
                         type="text"
                         aria-label={`Dents ${l.name}`}
@@ -329,11 +329,11 @@ export default function FactureForm({
                         onChange={(e) => setLines((prev) => prev.map((x) => (x.careId === l.careId ? { ...x, dents: e.target.value } : x)))}
                         maxLength={30}
                         placeholder="—"
-                        className="input text-center"
-                        style={{ width: 70, height: 38, padding: "0 8px" }}
+                        className="input text-left"
+                        style={{ width: 60, height: 38, padding: "0 8px" }}
                       />
                     </td>
-                    <td className="py-2 text-center">
+                    <td className="px-2 py-2">
                       <input
                         type="text"
                         aria-label={`Cotation ${l.name}`}
@@ -341,11 +341,11 @@ export default function FactureForm({
                         onChange={(e) => setCotationLine(l.careId, e.target.value)}
                         maxLength={50}
                         placeholder="—"
-                        className="input text-center"
-                        style={{ width: 84, height: 38, padding: "0 8px" }}
+                        className="input text-left"
+                        style={{ width: 70, height: 38, padding: "0 8px" }}
                       />
                     </td>
-                    <td className="py-2 text-center">
+                    <td className="px-2 py-2">
                       <input
                         type="text"
                         aria-label={`Indice ${l.name}`}
@@ -353,11 +353,11 @@ export default function FactureForm({
                         onChange={(e) => setIndiceLine(l.careId, e.target.value)}
                         maxLength={10}
                         placeholder="—"
-                        className="input text-center"
-                        style={{ width: 84, height: 38, padding: "0 8px" }}
+                        className="input text-left"
+                        style={{ width: 60, height: 38, padding: "0 8px" }}
                       />
                     </td>
-                    <td className="py-2 text-center">
+                    <td className="px-2 py-2">
                       <input
                         type="text"
                         aria-label={`Texte libre ${l.name}`}
@@ -365,30 +365,30 @@ export default function FactureForm({
                         onChange={(e) => setTexteLibreLine(l.careId, e.target.value)}
                         maxLength={200}
                         placeholder="—"
-                        className="input text-center"
-                        style={{ width: 140, height: 38, padding: "0 8px" }}
+                        className="input text-left"
+                        style={{ width: 110, height: 38, padding: "0 8px" }}
                       />
                     </td>
-                    <td className="py-2">
+                    <td className="px-2 py-2">
                       <div className="flex items-center justify-center gap-1">
                         <button type="button" onClick={() => setQtyLine(l.careId, l.qty - 1)} className="x" style={{ width: 28, height: 28, fontSize: 14 }}>−</button>
                         <span className="w-7 text-center font-bold">{l.qty}</span>
                         <button type="button" onClick={() => setQtyLine(l.careId, l.qty + 1)} className="x" style={{ width: 28, height: 28, fontSize: 14 }}>+</button>
                       </div>
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="px-2 py-2">
                       <input
                         type="text"
                         inputMode="numeric"
                         aria-label={`Prix unitaire ${l.name}`}
                         value={l.price}
                         onChange={(e) => setPriceLine(l.careId, e.target.value)}
-                        className="input text-right"
-                        style={{ width: 110, height: 38, padding: "0 10px" }}
+                        className="input text-left"
+                        style={{ width: 90, height: 38, padding: "0 8px" }}
                       />
                     </td>
-                    <td className="py-2 text-right font-bold">{fcfa((Number(l.price) || 0) * l.qty)}</td>
-                    <td className="py-2 text-right">
+                    <td className="whitespace-nowrap px-2 py-2 text-[12px] font-bold">{fcfa((Number(l.price) || 0) * l.qty)}</td>
+                    <td className="px-2 py-2">
                       <button type="button" onClick={() => removeLine(l.careId)} className="x" style={{ width: 28, height: 28, fontSize: 13 }}>×</button>
                     </td>
                   </tr>
