@@ -198,7 +198,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
           <div className="w-[150px] shrink-0 text-right text-[10px] leading-[1.55] text-[#4B5F6B]">
             <div className="font-semibold">{today}</div>
             <div className="font-bold text-[#0B1F2A]">N° {number}</div>
-            <div className="mt-1.5 border-t border-[#E2EAEF] pt-1.5 text-left" style={{ overflowWrap: "anywhere" }}>
+            <div className="mt-1.5 ml-auto w-fit border-t border-[#E2EAEF] pt-1.5 text-left" style={{ overflowWrap: "anywhere" }}>
               <div><span className="text-[#8CA1AC]">Prénoms : </span><span className="font-extrabold text-[#0B1F2A]">{patientPrenoms || "—"}</span></div>
               <div><span className="text-[#8CA1AC]">Nom : </span><span className="font-extrabold text-[#0B1F2A]">{patientNom || "—"}</span></div>
               <div><span className="text-[#8CA1AC]">Age : </span><span className="font-extrabold text-[#0B1F2A]">{age.trim() || "—"}</span></div>
