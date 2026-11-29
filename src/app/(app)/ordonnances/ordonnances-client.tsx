@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { createPrescriptionAction } from "@/app/actions/prescriptions";
 
 type Med = { id: string; dci: string; brand: string | null; class: string; form: string; dosage: string | null };
@@ -147,10 +146,11 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
         })),
       );
 
-      flushSync(() => setNumber(reference));
-      window.print();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Enregistrement impossible. Réessayez.");
+      setNumber(reference);
+      // Laisse React afficher le numéro avant d'ouvrir la fenêtre d'impression.
+      requestAnimationFrame(() => window.print());
+    } catch {
+      setError("Enregistrement impossible. Réessayez.");
     } finally {
       setSaving(false);
     }
