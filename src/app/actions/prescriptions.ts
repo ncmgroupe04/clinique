@@ -23,6 +23,11 @@ export async function createPrescriptionAction(
     throw new Error("Ordonnance invalide.");
   }
 
+  const patient = patientName.trim().slice(0, 200);
+  const age = patientAge.trim().slice(0, 20);
+  if (!patient) throw new Error("Le nom et prénom du patient sont requis.");
+  if (!age) throw new Error("L'âge du patient est requis.");
+
   const supabase = await createClient();
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
@@ -40,8 +45,8 @@ export async function createPrescriptionAction(
   };
 
   const { error } = await supabase.rpc("create_prescription", {
-    p_patient_name: patientName.slice(0, 200) || "Patient",
-    p_patient_age: patientAge.slice(0, 20) || null,
+    p_patient_name: patient,
+    p_patient_age: age,
     p_items: lines.slice(0, 100).map((l, i) => ({
       label: l.label.slice(0, 300),
       posology: l.dose.slice(0, 200),

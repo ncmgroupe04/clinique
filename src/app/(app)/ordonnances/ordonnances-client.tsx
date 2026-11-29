@@ -130,6 +130,10 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
   }
 
   async function handlePrint() {
+    if (!patient.trim() || !age.trim()) {
+      setError("Renseignez le nom et prénom ainsi que l'âge du patient.");
+      return;
+    }
     if (lines.length === 0 || saving) return;
     setSaving(true);
     setError("");
@@ -261,11 +265,11 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <div className="min-w-0 sm:flex-[3]">
               <label className="lbl" htmlFor="ordo-patient">Nom et prénom</label>
-              <input id="ordo-patient" className="in" value={patient} onChange={(e) => setPatient(e.target.value)} placeholder="Patient" autoComplete="off" />
+              <input id="ordo-patient" className="in" value={patient} onChange={(e) => setPatient(e.target.value)} placeholder="Patient" autoComplete="off" required />
             </div>
             <div className="w-full shrink-0 sm:w-[110px]">
               <label className="lbl" htmlFor="ordo-age">Âge</label>
-              <input id="ordo-age" className="in" value={age} onChange={(e) => setAge(e.target.value)} placeholder="34 ans" inputMode="numeric" />
+              <input id="ordo-age" className="in" value={age} onChange={(e) => setAge(e.target.value)} placeholder="34 ans" inputMode="numeric" required />
             </div>
           </div>
 
