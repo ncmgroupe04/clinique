@@ -458,14 +458,14 @@ export default function ImpressionClient({
                       <option value="total">Montant</option>
                       <option value="texte">Texte libre</option>
                     </select>
-                    <label className="flex items-center gap-1 text-[11px] font-bold text-muted">
+                    <label className="flex items-center gap-1 text-[11px] font-bold text-muted" title="La colonne occupe deux fois plus de largeur dans le tableau imprimé">
                       <input
                         type="checkbox"
                         checked={col.span > 1}
                         onChange={(e) => updateColumn(i, { span: e.target.checked ? 2 : 1 })}
                         className="h-4 w-4 accent-accent"
                       />
-                      Fusionner
+                      Largeur ×2
                     </label>
                     <button type="button" onClick={() => moveColumn(i, -1)} className="btn-secondary" style={{ width: 32, height: 32 }}>↑</button>
                     <button type="button" onClick={() => moveColumn(i, 1)} className="btn-secondary" style={{ width: 32, height: 32 }}>↓</button>
