@@ -219,6 +219,7 @@ export default function SidebarNav({ role }: { role: Role }) {
     const cliniqueItems: Item[] = [];
     if (role === "structure_admin" || role === "docteur") {
       cliniqueItems.push({ href: "/ordonnances", label: "Ordonnances", icon: "ordonnance" });
+      cliniqueItems.push({ href: "/ordonnances/historique", label: "Historique ordonnances", icon: "history" });
     }
     cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users" });
     cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar" });
@@ -261,6 +262,9 @@ export default function SidebarNav({ role }: { role: Role }) {
   const isItemActive = (href: string) => {
     if (href === "/tickets") {
       return pathname === "/tickets" || (pathname.startsWith("/tickets/") && pathname !== "/tickets/historique");
+    }
+    if (href === "/ordonnances") {
+      return pathname === "/ordonnances";
     }
     // "/admin" est la racine de toutes les pages d'administration : une
     // correspondance par préfixe le rendrait actif sur chaque sous-page.

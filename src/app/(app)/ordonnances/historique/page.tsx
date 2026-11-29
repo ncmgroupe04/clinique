@@ -1,0 +1,93 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { requireUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import ScreenHeader from "../../screen-header";
+import HistoriqueOrdonnancesClient, { type OrdonnanceRow } from "./historique-client";
+
+type SearchParams = { q?: string; date?: string; status?: string };
+
+export default async function HistoriqueOrdonnancesPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  await connection();
+  const user = await requireUser();
+  if (user.role !== "structure_admin" && user.role !== "docteur") redirect("/tableau");
+  if (!user.structureId) redirect("/tableau");
+
+  const sp = await searchParams;
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("prescriptions")
+    .select(
+      "id, patient_name, patient_age, created_at, status, cancel_reason, print_count, items:prescription_items(label, posology, duration_days, quantity, sort_order)",
+    )
+    .eq("structure_id", user.structureId);
+
+  if (sp.status === "actif" || sp.status === "annule") {
+    query = query.eq("status", sp.status);
+  }
+  if (sp.date) {
+    query = query.gte("created_at", `${sp.date}T00:00:00`).lte("created_at", `${sp.date}T23:59:59`);
+  }
+  if (sp.q?.trim()) {
+    const safe = sp.q.trim().replace(/[%,()\\]/g, " ").slice(0, 100);
+    if (safe) query = query.ilike("patient_name", `%${safe}%`);
+  }
+
+  const { data } = await query.order("created_at", { ascending: false }).limit(200);
+
+  const { data: structure } = await supabase
+    .from("structures")
+    .select("name, address, phone, header_text, logo_path")
+    .eq("id", user.structureId)
+    .maybeSingle();
+
+  const logoUrl = structure?.logo_path
+    ? `/api/logo?path=${encodeURIComponent(structure.logo_path)}`
+    : null;
+
+  return (
+    <div className="flex flex-1 flex-col gap-[26px]">
+      <ScreenHeader title="Historique des ordonnances" subtitle="Ordonnances déjà prescrites dans cette structure.">
+        <Link href="/ordonnances" className="go" style={{ height: 48, padding: "0 20px", borderRadius: 14, fontSize: 14, width: "auto" }}>
+          Nouvelle ordonnance
+        </Link>
+      </ScreenHeader>
+
+      <form method="GET" className="card grid grid-cols-1 gap-4 sm:grid-cols-[1.5fr_1fr_1fr_auto]">
+        <input
+          name="q"
+          defaultValue={sp.q ?? ""}
+          placeholder="Rechercher un patient"
+          className="input"
+        />
+        <input name="date" type="date" defaultValue={sp.date ?? ""} className="input" />
+        <div className="relative min-w-0">
+          <select name="status" defaultValue={sp.status ?? ""} className="in">
+            <option value="">Tous les statuts</option>
+            <option value="actif">Valide</option>
+            <option value="annule">Annulée</option>
+          </select>
+        </div>
+        <button
+          type="submit"
+          className="btn-primary w-full px-6 sm:w-auto"
+          style={{ height: 52, borderRadius: 14 }}
+        >
+          Filtrer
+        </button>
+      </form>
+
+      <HistoriqueOrdonnancesClient
+        rows={(data ?? []) as OrdonnanceRow[]}
+        structure={structure ?? null}
+        logoUrl={logoUrl}
+      />
+    </div>
+  );
+}
