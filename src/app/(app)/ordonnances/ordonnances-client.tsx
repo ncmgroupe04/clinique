@@ -81,6 +81,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
   const [number, setNumber] = useState("—");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     const q = query.trim();
@@ -153,6 +154,96 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
     } finally {
       setSaving(false);
     }
+  }
+
+  function PrescriptionPaper() {
+    return (
+      <section
+        className="paper relative mx-auto flex w-full max-w-[440px] flex-col overflow-hidden rounded-[16px] bg-white lg:max-w-none"
+        style={{
+          boxShadow: "0 10px 34px rgba(11,31,42,.10)",
+          border: "1px solid #E6EDF1",
+          aspectRatio: "148 / 210",
+          padding: "22px 24px 18px",
+          printColorAdjust: "exact",
+          WebkitPrintColorAdjust: "exact",
+        }}
+      >
+        {/* En-tête */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt="Logo" style={{ maxHeight: 38, maxWidth: 120, objectFit: "contain", marginBottom: 4 }} />
+            ) : null}
+            <div
+              className="text-[15px] font-extrabold leading-[1.2] text-[#0B1F2A]"
+              style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}
+            >
+              {clinicName}
+            </div>
+            <div className="mt-1 text-[10px] font-medium leading-[1.5] text-[#6B818D]" style={{ overflowWrap: "anywhere" }}>
+              {structure?.address ?? "Adresse de la structure"}
+              <br />
+              {structure?.phone ? `Tél. ${structure.phone}` : "Tél. —"}
+            </div>
+          </div>
+
+          <div className="w-[124px] shrink-0 text-right text-[10px] leading-[1.55] text-[#4B5F6B]">
+            <div className="font-semibold">{today}</div>
+            <div className="font-bold text-[#0B1F2A]">N° {number}</div>
+            <div className="mt-1.5 border-t border-[#E2EAEF] pt-1.5">
+              <div className="truncate text-[12px] font-extrabold text-[#0B1F2A]" title={[patient, ageLabel].filter(Boolean).join(", ")}>
+                {patient.trim() || "—"}{ageLabel ? `, ${ageLabel}` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Titre */}
+        <div className="mt-4 border-y border-[#E2EAEF] py-2 text-center">
+          <div className="text-[16px] font-extrabold tracking-[4px] text-[#0B1F2A]">ORDONNANCE</div>
+          <div className="mt-0.5 text-[9.5px] font-semibold tracking-[1.5px] text-[#8CA1AC]">MÉDECIN PRESCRIPTEUR</div>
+        </div>
+
+        {/* Lignes */}
+        <div className="mt-3 flex flex-1 flex-col gap-0 overflow-hidden">
+          {lines.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <p className="text-[11px] font-semibold text-[#A9BAC3]">Les lignes prescrites apparaîtront ici.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {lines.map((l, i) => (
+                <div key={l.key} className="flex items-start gap-2 border-b border-[#F1F5F7] py-[7px] text-[11.5px] leading-[1.35] last:border-b-0">
+                  <span className="w-[14px] shrink-0 font-extrabold text-[#0B5F54]">{i + 1}.</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-[#0B1F2A]" style={{ overflowWrap: "anywhere" }}>{l.label}</div>
+                    <div className="mt-[1px] text-[10px] font-medium text-[#6B818D]">
+                      {l.dose}{l.quantity ? ` · Qté ${l.quantity}` : ""}
+                    </div>
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap pt-[1px] text-[10.5px] font-bold text-[#0B1F2A]">
+                    {l.duration}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Signature */}
+        <div className="mt-2 flex justify-end">
+          <div className="w-[170px] max-w-[60%] border-t border-[#C7D6DE] pt-1 text-right text-[9.5px] font-semibold text-[#6B818D]">
+            Signature et cachet
+          </div>
+        </div>
+
+        <div className="mt-2 text-center text-[9.5px] font-bold leading-[1.4] text-[#1A4FA0]">
+          Veuillez rapporter l&apos;ordonnance au prochain rendez-vous !!!
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -453,101 +544,28 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
             <span className="rounded-full bg-[#DFF3EF] px-2.5 py-1 text-[10px] font-extrabold tracking-[1px] text-[#0B5F54]">A5</span>
           </div>
 
-          <section
-            className="paper relative mx-auto flex w-full max-w-[440px] flex-col overflow-hidden rounded-[16px] bg-white lg:max-w-none"
-            style={{
-              boxShadow: "0 10px 34px rgba(11,31,42,.10)",
-              border: "1px solid #E6EDF1",
-              aspectRatio: "148 / 210",
-              padding: "22px 24px 18px",
-              printColorAdjust: "exact",
-              WebkitPrintColorAdjust: "exact",
-            }}
-          >
-            {/* En-tête */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                {logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logoUrl} alt="Logo" style={{ maxHeight: 38, maxWidth: 120, objectFit: "contain", marginBottom: 4 }} />
-                ) : null}
-                <div
-                  className="text-[15px] font-extrabold leading-[1.2] text-[#0B1F2A]"
-                  style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}
-                >
-                  {clinicName}
-                </div>
-                <div className="mt-1 text-[10px] font-medium leading-[1.5] text-[#6B818D]" style={{ overflowWrap: "anywhere" }}>
-                  {structure?.address ?? "Adresse de la structure"}
-                  <br />
-                  {structure?.phone ? `Tél. ${structure.phone}` : "Tél. —"}
-                </div>
-              </div>
+          <PrescriptionPaper />
 
-              <div className="w-[124px] shrink-0 text-right text-[10px] leading-[1.55] text-[#4B5F6B]">
-                <div className="font-semibold">{today}</div>
-                <div className="font-bold text-[#0B1F2A]">N° {number}</div>
-                <div className="mt-1.5 border-t border-[#E2EAEF] pt-1.5">
-                  <div className="truncate text-[12px] font-extrabold text-[#0B1F2A]" title={[patient, ageLabel].filter(Boolean).join(", ")}>
-                    {patient.trim() || "—"}{ageLabel ? `, ${ageLabel}` : ""}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Titre */}
-            <div className="mt-4 border-y border-[#E2EAEF] py-2 text-center">
-              <div className="text-[16px] font-extrabold tracking-[4px] text-[#0B1F2A]">ORDONNANCE</div>
-              <div className="mt-0.5 text-[9.5px] font-semibold tracking-[1.5px] text-[#8CA1AC]">MÉDECIN PRESCRIPTEUR</div>
-            </div>
-
-            {/* Lignes */}
-            <div className="mt-3 flex flex-1 flex-col gap-0 overflow-hidden">
-              {lines.length === 0 ? (
-                <div className="flex flex-1 flex-col items-center justify-center text-center">
-                  <p className="text-[11px] font-semibold text-[#A9BAC3]">Les lignes prescrites apparaîtront ici.</p>
-                </div>
-              ) : (
-                <div className="flex flex-col">
-                  {lines.map((l, i) => (
-                    <div key={l.key} className="flex items-start gap-2 border-b border-[#F1F5F7] py-[7px] text-[11.5px] leading-[1.35] last:border-b-0">
-                      <span className="w-[14px] shrink-0 font-extrabold text-[#0B5F54]">{i + 1}.</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-bold text-[#0B1F2A]" style={{ overflowWrap: "anywhere" }}>{l.label}</div>
-                        <div className="mt-[1px] text-[10px] font-medium text-[#6B818D]">
-                          {l.dose}{l.quantity ? ` · Qté ${l.quantity}` : ""}
-                        </div>
-                      </div>
-                      <span className="shrink-0 whitespace-nowrap pt-[1px] text-[10.5px] font-bold text-[#0B1F2A]">
-                        {l.duration}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Signature */}
-            <div className="mt-2 flex justify-end">
-              <div className="w-[170px] max-w-[60%] border-t border-[#C7D6DE] pt-1 text-right text-[9.5px] font-semibold text-[#6B818D]">
-                Signature et cachet
-              </div>
-            </div>
-
-            <div className="mt-2 text-center text-[9.5px] font-bold leading-[1.4] text-[#1A4FA0]">
-              Veuillez rapporter l&apos;ordonnance au prochain rendez-vous !!!
-            </div>
-          </section>
-
-          <button
-            type="button"
-            onClick={handlePrint}
-            disabled={lines.length === 0 || saving}
-            className="go no-print"
-            style={{ height: 54, opacity: lines.length === 0 ? 0.55 : 1 }}
-          >
-            {saving ? "Enregistrement…" : "Imprimer l'ordonnance"}
-          </button>
+          <div className="no-print flex gap-2">
+            <button
+              type="button"
+              onClick={handlePrint}
+              disabled={lines.length === 0 || saving}
+              className="go flex-[2]"
+              style={{ height: 54, opacity: lines.length === 0 ? 0.55 : 1 }}
+            >
+              {saving ? "Enregistrement…" : "Imprimer l'ordonnance"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              disabled={lines.length === 0}
+              className="btn-secondary flex-1"
+              style={{ height: 54, opacity: lines.length === 0 ? 0.55 : 1, borderRadius: 16, fontSize: 13, fontWeight: 700 }}
+            >
+              Aperçu
+            </button>
+          </div>
           {error && (
             <p className="no-print text-center text-sm font-semibold text-danger">{error}</p>
           )}
@@ -560,6 +578,45 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
           </button>
         </div>
       </div>
+      {previewOpen && (
+        <div
+          className="no-print fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "rgba(11,31,42,0.6)" }}
+          onClick={() => setPreviewOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-[520px] overflow-auto rounded-[20px] bg-white p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxHeight: "90vh" }}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-sm font-extrabold text-ink">Aperçu de l'ordonnance</span>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="btn-secondary"
+                style={{ height: 32, padding: "0 12px", borderRadius: 10, fontSize: 12, width: "auto" }}
+              >
+                Fermer
+              </button>
+            </div>
+            <div className="flex justify-center">
+              <PrescriptionPaper />
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => { setPreviewOpen(false); handlePrint(); }}
+                disabled={saving}
+                className="go"
+                style={{ height: 42, padding: "0 18px", borderRadius: 12, fontSize: 13, width: "auto" }}
+              >
+                {saving ? "Enregistrement…" : "Imprimer"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
