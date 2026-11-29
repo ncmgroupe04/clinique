@@ -80,6 +80,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
   const [lines, setLines] = useState<Line[]>([]);
   const [number, setNumber] = useState("—");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const q = query.trim();
@@ -125,12 +126,13 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
 
   function reset() {
     setPatient(""); setAge(""); setQuery(""); setCategory(""); setPosology("1×3/jour");
-    setDuration("5"); setQuantity(""); setLines([]); setNumber("—");
+    setDuration("5"); setQuantity(""); setLines([]); setNumber("—"); setError("");
   }
 
   async function handlePrint() {
     if (lines.length === 0 || saving) return;
     setSaving(true);
+    setError("");
     try {
       const { reference } = await createPrescriptionAction(
         patient.trim(),
@@ -146,6 +148,8 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
 
       flushSync(() => setNumber(reference));
       window.print();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Enregistrement impossible. Réessayez.");
     } finally {
       setSaving(false);
     }
@@ -544,6 +548,9 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
           >
             {saving ? "Enregistrement…" : "Imprimer l'ordonnance"}
           </button>
+          {error && (
+            <p className="no-print text-center text-sm font-semibold text-danger">{error}</p>
+          )}
           <button
             type="button"
             onClick={reset}
