@@ -81,10 +81,26 @@ export async function signup(
   }
 
   const userId = data.user.id;
+  const admin = createServiceClient();
+
+  // Une inscription répétée avec une adresse déjà utilisée renvoie l'utilisateur
+  // existant. Sans ce contrôle, on créait une deuxième structure sans profil :
+  // un doublon vide, impossible à utiliser et visible dans l'administration.
+  const { data: existingProfile } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (existingProfile) {
+    return {
+      message:
+        "Si cette adresse est déjà enregistrée, utilisez « Connexion » ou « Mot de passe oublié ».",
+    };
+  }
 
   // Create structure + profile using service role (bypasses RLS for bootstrap).
+  let partialStructureId: string | null = null;
   try {
-    const admin = createServiceClient();
     const trialEnds = new Date();
     trialEnds.setDate(trialEnds.getDate() + 7);
     const { data: structure, error: structError } = await admin
@@ -104,6 +120,7 @@ export async function signup(
       .select("id")
       .single();
     if (structError || !structure) throw structError ?? new Error("structure");
+    partialStructureId = structure.id;
 
     const { error: profileError } = await admin.from("profiles").insert({
       id: userId,
@@ -149,10 +166,17 @@ export async function signup(
       details: { email, plan_id: planId || null, structure: structureName },
     });
 
+    // Tout a réussi : la structure ne doit pas être nettoyée.
+    partialStructureId = null;
   } catch {
+    // Supprime la structure partielle pour ne pas laisser un doublon vide
+    // dans l'administration. Les modèles créés sont supprimés en cascade.
+    if (partialStructureId) {
+      await admin.from("structures").delete().eq("id", partialStructureId);
+    }
     return {
       message:
-        "Compte créé mais la structure n'a pas pu être initialisée. Contactez le support.",
+        "Inscription impossible : la structure n'a pas pu être créée. Réessayez ou contactez le support.",
     };
   }
 
@@ -219,10 +243,17 @@ export async function login(
     console.error("[login] Supabase error:", error.message, error.status);
     // On ne révèle pas si c'est l'e-mail ou le mot de passe qui est faux,
     // mais on remonte les autres erreurs (réseau, config, etc.) pour aider au diagnostic.
-    if (
-      error.message?.toLowerCase().includes("invalid login credentials") ||
-      error.message?.toLowerCase().includes("invalid credentials")
-    ) {
+    const reason = error.message?.toLowerCase() ?? "";
+    if (reason.includes("email not confirmed") || reason.includes("email_not_confirmed")) {
+      return {
+        message:
+          "Adresse e-mail non confirmée. Vérifiez votre boîte mail (et les spams), puis réessayez.",
+      };
+    }
+    if (error.status === 429 || reason.includes("rate limit")) {
+      return { message: "Trop de tentatives de connexion. Réessayez dans une minute." };
+    }
+    if (reason.includes("invalid login credentials") || reason.includes("invalid credentials")) {
       return { message: "Identifiants incorrects." };
     }
     return { message: "Connexion impossible. Réessayez dans un instant." };
