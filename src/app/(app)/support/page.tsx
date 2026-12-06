@@ -6,7 +6,7 @@ import SupportStructureClient from "./support-structure-client";
 
 export default async function SupportStructurePage() {
   await connection();
-  const user = await requireRole("structure_admin", "cashier", "platform_admin");
+  const user = await requireRole("structure_admin", "platform_admin");
   const supabase = await createClient();
   let query = supabase
     .from("support_tickets")

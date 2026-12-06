@@ -47,7 +47,7 @@ export async function markInvoicePaid(formData: FormData): Promise<void> {
 }
 
 export async function createSupportTicket(_prev: State, formData: FormData): Promise<State> {
-  const user = await requireRole("structure_admin", "cashier");
+  const user = await requireRole("structure_admin");
   if (!user.structureId) return { message: "Aucune structure associée." };
   const subject = String(formData.get("subject") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
@@ -71,7 +71,7 @@ export async function createSupportTicket(_prev: State, formData: FormData): Pro
 }
 
 export async function replySupportTicket(_prev: State, formData: FormData): Promise<State> {
-  await requireRole("platform_admin", "structure_admin", "cashier");
+  await requireRole("platform_admin", "structure_admin");
   const ticketId = String(formData.get("ticket_id") ?? "");
   const body = String(formData.get("body") ?? "").trim();
   if (!ticketId || body.length < 2) return { message: "Réponse trop courte." };

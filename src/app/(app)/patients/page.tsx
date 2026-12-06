@@ -82,7 +82,7 @@ function displayName(acc: PatientAcc): string {
 export default async function PatientsPage() {
   await connection();
   const user = await requireUser();
-  if (user.role === "platform_admin") redirect("/tableau");
+  if (user.role === "platform_admin" || user.role === "cashier") redirect("/tableau");
   if (!user.structureId) redirect("/tableau");
 
   const supabase = await createClient();

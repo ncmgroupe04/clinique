@@ -22,7 +22,7 @@ export async function declareRenewalPayment(
   _prev: RenewalState,
   formData: FormData,
 ): Promise<RenewalState> {
-  const user = await requireRole("structure_admin", "platform_admin", "cashier");
+  const user = await requireRole("structure_admin", "platform_admin");
   if (!user.structureId) return { message: "Aucune structure associée." };
 
   const reference = String(formData.get("reference") ?? "").trim();
@@ -64,7 +64,7 @@ export async function startWavePayment(
 ): Promise<WavePaymentState> {
   void _prev;
   void _formData;
-  const user = await requireRole("structure_admin", "platform_admin", "cashier");
+  const user = await requireRole("structure_admin", "platform_admin");
   if (!user.structureId) return { message: "Aucune structure associée." };
   if (!waveApiConfigured()) {
     return { message: "Paiement en ligne indisponible. Utilisez la déclaration manuelle." };

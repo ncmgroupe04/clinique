@@ -14,11 +14,7 @@ export default async function AbonnementPage() {
   await connection();
   const waveEnabled = waveApiConfigured();
   const user = await requireUser();
-  if (
-    user.role !== "structure_admin" &&
-    user.role !== "platform_admin" &&
-    user.role !== "cashier"
-  ) {
+  if (user.role !== "structure_admin" && user.role !== "platform_admin") {
     redirect("/tableau");
   }
   if (!user.structureId) redirect("/tableau");

@@ -12,7 +12,7 @@ import AgendaClient, {
   type Doctor,
 } from "./agenda-client";
 
-const allowedRoles = ["structure_admin", "cashier", "docteur"];
+const allowedRoles = ["structure_admin", "docteur"];
 
 const createSchema = z.object({
   patient_name: z.string().trim().min(1, "Nom du patient requis.").max(200),

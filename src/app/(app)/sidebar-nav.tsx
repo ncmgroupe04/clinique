@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { filterCashierItems } from "@/lib/cashier-access";
 
 type Role = "platform_admin" | "structure_admin" | "cashier" | "docteur";
 
@@ -238,8 +239,9 @@ export default function SidebarNav({ role }: { role: Role }) {
       cliniqueItems.push({ href: "/soins", label: "Tarifs soins", icon: "care" });
       cliniqueItems.push({ href: "/tarifs", label: "Tarifs tickets", icon: "tag" });
     }
-    if (cliniqueItems.length) {
-      groups.push({ key: "clinique", label: "Clinique", icon: "care", items: cliniqueItems });
+    const visibleCliniqueItems = filterCashierItems(role, cliniqueItems);
+    if (visibleCliniqueItems.length) {
+      groups.push({ key: "clinique", label: "Clinique", icon: "care", items: visibleCliniqueItems });
     }
 
     // Administration

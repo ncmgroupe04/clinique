@@ -11,7 +11,7 @@ const schema = z.object({
   notes: z.string().trim().max(1000).nullish().transform((v) => v || null),
 });
 
-const ALLOWED = ["structure_admin", "cashier", "docteur"];
+const ALLOWED = ["structure_admin", "docteur"];
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
