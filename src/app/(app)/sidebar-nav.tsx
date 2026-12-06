@@ -250,6 +250,7 @@ export default function SidebarNav({ role }: { role: Role }) {
         icon: "settings",
         items: [
           { href: "/utilisateurs", label: "Utilisateurs", icon: "users" },
+          { href: "/rapports/caissiers", label: "Caisse par caissier", icon: "wallet" },
           { href: "/reglages", label: "Réglages", icon: "settings" },
           { href: "/abonnement", label: "Abonnement", icon: "subscription" },
           { href: "/journal", label: "Journal", icon: "journal" },

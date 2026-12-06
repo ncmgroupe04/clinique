@@ -11,16 +11,18 @@ export default async function StructuresPage() {
   if (user.role !== "platform_admin") redirect("/tableau");
 
   const supabase = createServiceClient();
-  const { data: structures } = await supabase
-    .from("structures")
-    .select("id, name, active, created_at, plan, subscription_ends_at, suspended, registration_fee_paid, plan_id")
-    .order("created_at", { ascending: false });
+  const [{ data: structures }, { data: plans }] = await Promise.all([
+    supabase.from("structures").select("id, name, active, created_at, plan, subscription_ends_at, suspended, registration_fee_paid, plan_id"),
+    supabase.from("subscription_plans").select("id, name, is_unlimited, max_cashiers, max_docteurs"),
+  ]);
 
   const { data: counts } = await supabase.from("tickets").select("structure_id");
   const countMap = new Map<string, number>();
   for (const t of counts ?? []) {
     countMap.set(t.structure_id, (countMap.get(t.structure_id) ?? 0) + 1);
   }
+
+  const planMap = new Map((plans ?? []).map((p) => [p.id, p]));
 
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
@@ -39,8 +41,10 @@ export default async function StructuresPage() {
             subscription_ends_at: s.subscription_ends_at,
             suspended: s.suspended,
             registration_fee_paid: s.registration_fee_paid,
+            plan_id: s.plan_id,
           }))}
           countMap={Object.fromEntries(countMap)}
+          plans={plans ?? []}
         />
       </section>
     </div>

@@ -20,7 +20,17 @@ function fmtDate(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
-export default function CaisseClient({ initial }: { initial: CaisseData }) {
+export default function CaisseClient({
+  initial,
+  viewerId,
+  role,
+}: {
+  initial: CaisseData;
+  viewerId: string;
+  role: string;
+}) {
+  const isAdmin = role === "structure_admin";
+  const canManage = (createdBy: string) => isAdmin || createdBy === viewerId;
   const [period, setPeriod] = useState<CaissePeriod>(initial.period);
   const [categorie, setCategorie] = useState<string>(initial.categorie ?? "all");
   const [fromDate, setFromDate] = useState("");
@@ -434,7 +444,7 @@ export default function CaisseClient({ initial }: { initial: CaisseData }) {
                   <b className={`text-lg ${d.status === "annule" ? "text-muted line-through" : "text-ink"}`}>
                     {formatCfa(d.montant)}
                   </b>
-                  {d.status === "actif" && (
+                  {d.status === "actif" && canManage(d.created_by) && (
                     <button
                       type="button"
                       onClick={() => {
@@ -447,7 +457,7 @@ export default function CaisseClient({ initial }: { initial: CaisseData }) {
                       Annuler
                     </button>
                   )}
-                  {d.status === "annule" && (
+                  {d.status === "annule" && canManage(d.created_by) && (
                     <button
                       type="button"
                       disabled={pending}

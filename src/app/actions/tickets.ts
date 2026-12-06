@@ -143,6 +143,9 @@ export async function cancelTicketAction(
   });
   if (error) {
     console.error("cancel_ticket", error.message);
+    if (error.message?.includes("réservée à")) {
+      return { message: "Vous ne pouvez annuler que les tickets que vous avez créés." };
+    }
     return { message: "Annulation impossible." };
   }
   revalidatePath("/tickets");

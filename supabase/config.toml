@@ -227,7 +227,8 @@ enabled = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # Confirmation d'adresse e-mail obligatoire avant connexion.
-enable_confirmations = true
+# Désactivée en local uniquement pour les comptes de test.
+enable_confirmations = false
 # Re-authentification obligatoire pour changer le mot de passe.
 secure_password_change = true
 require_current_password = true

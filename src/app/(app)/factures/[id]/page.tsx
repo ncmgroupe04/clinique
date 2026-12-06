@@ -218,7 +218,10 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
 
       <div className="no-print space-y-2">
         <PrintButton invoiceId={invoice.id} />
-        {invoice.status === "actif" && <CancelInvoiceButton invoiceId={invoice.id} />}
+        {invoice.status === "actif" &&
+          (user.role === "structure_admin" || invoice.created_by === user.id) && (
+            <CancelInvoiceButton invoiceId={invoice.id} />
+          )}
         {invoice.status === "actif" && invoice.remaining > 0 && (
           <div className="flex justify-start">
             <EncaisserButton documentType="facture" documentId={invoice.id} remaining={invoice.remaining} />

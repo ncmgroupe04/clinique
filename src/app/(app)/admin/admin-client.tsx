@@ -8,6 +8,7 @@ import {
   toggleRegistrationFee,
   deletePlan,
   updatePlan,
+  updateStructurePlan,
 } from "@/app/actions/admin";
 import { PLAN_FEATURES } from "@/lib/plan-features";
 
@@ -20,6 +21,7 @@ type Structure = {
   subscription_ends_at: string | null;
   suspended: boolean;
   registration_fee_paid: boolean;
+  plan_id: string | null;
 };
 
 const STATUS_OPTIONS = [
@@ -183,6 +185,11 @@ export default function AdminStructuresTable({
                       ? "Expirée"
                       : "Active";
                 const statusColor = !s.active || s.suspended || expired ? "text-danger" : "text-accent";
+                const planInfo = s.plan_id ? planMap.get(s.plan_id) : null;
+                const planDisplay = planInfo
+                  ? `${planInfo.name}${planInfo.is_unlimited ? " (illimité)" : ` max ${planInfo.max_cashiers} caissiers, ${planInfo.max_docteurs} docteurs`}`
+                  : "Aucune formule";
+
                 return (
                   <tr key={s.id} className="border-b border-border last:border-0">
                     <td className="py-3 pr-3 font-bold text-ink">{s.name}</td>
@@ -199,7 +206,28 @@ export default function AdminStructuresTable({
                       </form>
                     </td>
                     <td className="py-3 pr-3">
-                      {endsAt ? endsAt.toLocaleDateString("fr-FR") : "—"}
+                      <div className="flex items-center gap-2">
+                        <select
+                          onChange={(e) => {
+                            const fd = new FormData();
+                            fd.set("structure_id", s.id);
+                            fd.set("plan_id", e.target.value);
+                            updateStructurePlan(fd);
+                          }}
+                          className="input appearance-none rounded-md bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                        >
+                          <option value="">Aucune formule</option>
+                          {(plans ?? []).map((p) => (
+                            <option
+                              key={p.id}
+                              value={p.id}
+                              selected={p.id === s.plan_id}
+                            >
+                              {p.name}${p.is_unlimited ? " (illimité)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </td>
                     <td className={`py-3 pr-3 font-semibold ${statusColor}`}>{status}</td>
                     <td className="py-3 pr-3">{countMap[s.id] ?? 0}</td>
@@ -243,6 +271,11 @@ export default function AdminStructuresTable({
                             {s.active ? "Désactiver" : "Réactiver structure"}
                           </button>
                         </form>
+                      </div>
+                    </td>
+                    <td className="py-3 pr-3">
+                      <div className="text-xs text-muted">
+                        {planDisplay}
                       </div>
                     </td>
                   </tr>

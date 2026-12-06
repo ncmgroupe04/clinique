@@ -15,15 +15,30 @@ export default async function CaissePage() {
   if (!user.structureId) redirect("/tableau");
 
   const supabase = await createClient();
-  const initial = await getCaisseData(supabase, user.structureId, "today", null);
+  const cashierId = user.role === "cashier" ? user.id : null;
+  const initial = await getCaisseData(supabase, user.structureId, "today", null, null, cashierId);
 
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
       <ScreenHeader
         title="Caisse"
-        subtitle="Encaissements, dépenses et solde de la structure."
-      />
-      <CaisseClient initial={initial} />
+        subtitle={
+          user.role === "cashier"
+            ? "Vos encaissements, vos dépenses et votre solde."
+            : "Encaissements, dépenses et solde de la structure."
+        }
+      >
+        {user.role === "structure_admin" && (
+          <Link
+            href="/rapports/caissiers"
+            className="btn-secondary"
+            style={{ height: 40, padding: "0 14px", borderRadius: 12, fontSize: 13, width: "auto" }}
+          >
+            Caisse par caissier
+          </Link>
+        )}
+      </ScreenHeader>
+      <CaisseClient initial={initial} viewerId={user.id} role={user.role} />
     </div>
   );
 }

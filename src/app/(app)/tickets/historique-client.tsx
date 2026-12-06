@@ -17,11 +17,20 @@ type Ticket = {
   remaining: number;
   status: string;
   cancel_reason: string | null;
+  created_by: string;
   created_at: string;
   print_count: number;
 };
 
-export default function HistoriqueClient({ tickets }: { tickets: Ticket[] }) {
+export default function HistoriqueClient({
+  tickets,
+  viewerId,
+  isAdmin,
+}: {
+  tickets: Ticket[];
+  viewerId: string;
+  isAdmin: boolean;
+}) {
   const [cancelingId, setCancelingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
@@ -75,7 +84,7 @@ export default function HistoriqueClient({ tickets }: { tickets: Ticket[] }) {
                   >
                     Voir le reçu
                   </Link>
-                  {t.status === "actif" && (
+                  {t.status === "actif" && (isAdmin || t.created_by === viewerId) && (
                     <button
                       type="button"
                       onClick={() => setCancelingId(t.id)}
@@ -84,7 +93,7 @@ export default function HistoriqueClient({ tickets }: { tickets: Ticket[] }) {
                       Annuler le ticket
                     </button>
                   )}
-                  {t.status === "annule" && (
+                  {t.status === "annule" && isAdmin && (
                     <form action={restoreTicket}>
                       <input type="hidden" name="ticket_id" value={t.id} />
                       <button

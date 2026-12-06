@@ -109,6 +109,9 @@ export async function cancelInvoice(
   });
   if (error) {
     console.error("cancel_invoice", error.message);
+    if (error.message?.includes("réservée à")) {
+      return { message: "Vous ne pouvez annuler que les factures que vous avez créées." };
+    }
     return { message: "Annulation impossible." };
   }
 

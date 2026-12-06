@@ -33,6 +33,8 @@ export async function GET(request: Request) {
     period,
     categorie,
     from && to ? { from, to } : null,
+    // Un caissier ne voit que sa propre caisse ; l'admin voit la structure.
+    user.role === "cashier" ? user.id : null,
   );
   return NextResponse.json(data);
 }

@@ -182,7 +182,11 @@ export default async function HistoriquePage({
         </div>
       </div>
 
-      <HistoriqueClient tickets={tickets ?? []} />
+      <HistoriqueClient
+        tickets={tickets ?? []}
+        viewerId={user.id}
+        isAdmin={user.role === "structure_admin"}
+      />
     </div>
   );
 }

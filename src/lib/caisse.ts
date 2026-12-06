@@ -20,6 +20,8 @@ function ref(prefix: string, year: number, number: number): string {
  * - dépenses actives sur la période (le total ignore le filtre catégorie) ;
  * - liste des dépenses filtrée par catégorie ;
  * - restes à recouvrer (documents actifs avec un reste > 0, toutes périodes).
+ * Quand `cashierId` est fourni, tout est restreint aux éléments créés par ce
+ * caissier : chaque caissier a sa propre caisse, l'admin voit la structure.
  */
 export async function getCaisseData(
   supabase: SupabaseClient,
@@ -27,41 +29,56 @@ export async function getCaisseData(
   period: CaissePeriod,
   categorie: string | null,
   range?: { from: string; to: string } | null,
+  cashierId: string | null = null,
 ): Promise<CaisseData> {
   const { from, to } = range ?? periodRange(period);
   const fromTs = `${from}T00:00:00`;
   const toTs = `${to}T23:59:59`;
 
+  // Un caissier ne voit que sa propre caisse (paiements, dépenses et restes
+  // à recouvrer qu'il a lui-même créés). L'admin de structure voit tout.
+  let paymentsQuery = supabase
+    .from("payments")
+    .select("amount, kind, ticket_id")
+    .eq("structure_id", structureId)
+    .gte("paid_at", fromTs)
+    .lte("paid_at", toTs);
+  let depensesQuery = supabase
+    .from("depenses")
+    .select("*")
+    .eq("structure_id", structureId)
+    .gte("date", from)
+    .lte("date", to)
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false });
+  let outTicketsQuery = supabase
+    .from("tickets")
+    .select("id, year, number, patient_name, total, advance, remaining, created_at")
+    .eq("structure_id", structureId)
+    .eq("status", "actif")
+    .gt("remaining", 0)
+    .order("created_at", { ascending: false });
+  let outInvoicesQuery = supabase
+    .from("invoices")
+    .select("id, year, number, patient_name, total, advance, remaining, created_at")
+    .eq("structure_id", structureId)
+    .eq("status", "actif")
+    .gt("remaining", 0)
+    .order("created_at", { ascending: false });
+
+  if (cashierId) {
+    paymentsQuery = paymentsQuery.eq("created_by", cashierId);
+    depensesQuery = depensesQuery.eq("created_by", cashierId);
+    outTicketsQuery = outTicketsQuery.eq("created_by", cashierId);
+    outInvoicesQuery = outInvoicesQuery.eq("created_by", cashierId);
+  }
+
   const [paymentsRes, depensesRes, outTicketsRes, outInvoicesRes] =
     await Promise.all([
-      supabase
-        .from("payments")
-        .select("amount, kind, ticket_id")
-        .eq("structure_id", structureId)
-        .gte("paid_at", fromTs)
-        .lte("paid_at", toTs),
-      supabase
-        .from("depenses")
-        .select("*")
-        .eq("structure_id", structureId)
-        .gte("date", from)
-        .lte("date", to)
-        .order("date", { ascending: false })
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("tickets")
-        .select("id, year, number, patient_name, total, advance, remaining, created_at")
-        .eq("structure_id", structureId)
-        .eq("status", "actif")
-        .gt("remaining", 0)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("invoices")
-        .select("id, year, number, patient_name, total, advance, remaining, created_at")
-        .eq("structure_id", structureId)
-        .eq("status", "actif")
-        .gt("remaining", 0)
-        .order("created_at", { ascending: false }),
+      paymentsQuery,
+      depensesQuery,
+      outTicketsQuery,
+      outInvoicesQuery,
     ]);
 
   const payments = (paymentsRes.data ?? []) as {
