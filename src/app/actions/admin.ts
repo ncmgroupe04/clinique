@@ -315,22 +315,31 @@ export async function updateStructurePlan(formData: FormData): Promise<{ success
   const user = await requireRole("platform_admin");
 
   const id = String(formData.get("structure_id") ?? "");
-  const planId = String(formData.get("plan_id") ?? "");
-  if (!id || !planId) return { success: false, message: "Structure et formule requis." };
+  const planId = String(formData.get("plan_id") ?? "").trim();
+  if (!id) return { success: false, message: "Structure requise." };
 
   const supabase = createServiceClient();
-  const { data: plan } = await supabase.from("subscription_plans").select("id, name, is_unlimited, max_cashiers, max_docteurs").eq("id", planId).maybeSingle();
-  if (!plan) return { success: false, message: "Formule introuvable." };
 
-  const { error } = await supabase.from("structures").update({ plan_id: planId }).eq("id", id);
+  // Une formule vide remet la structure à « Aucune formule » (plan_id = null).
+  let plan: { id: string; name: string } | null = null;
+  if (planId) {
+    const { data } = await supabase.from("subscription_plans").select("id, name").eq("id", planId).maybeSingle();
+    if (!data) return { success: false, message: "Formule introuvable." };
+    plan = data;
+  }
+
+  const { error } = await supabase.from("structures").update({ plan_id: planId || null }).eq("id", id);
   if (error) return { success: false, message: "Impossible de mettre à jour la structure." };
 
   await logAudit({
     structureId: id,
     userId: user.id,
     action: "plan_updated",
-    details: { structure_id: id, plan_id: planId, plan_name: plan.name },
+    details: { structure_id: id, plan_id: planId || null, plan_name: plan?.name ?? null },
   });
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/structures");
 
   return { success: true };
 }

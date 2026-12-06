@@ -27,6 +27,14 @@ type Structure = {
   address: string | null;
 };
 
+type SubscriptionPlan = {
+  id: string;
+  name: string;
+  is_unlimited: boolean;
+  max_cashiers: number;
+  max_docteurs: number;
+};
+
 const STATUS_OPTIONS = [
   { value: "all", label: "Tous les statuts" },
   { value: "active", label: "Actifs" },
@@ -103,22 +111,18 @@ export default function AdminStructuresTable({
   structures,
   countMap,
   plans,
-  onStructureSelect,
 }: {
   structures: Structure[];
   countMap: Record<string, number>;
-  plans: any[];
-  onStructureSelect: (structure: Structure) => void;
+  plans: SubscriptionPlan[];
 }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Structure | null>(null);
   const PAGE_SIZE = 20;
 
   const now = new Date();
-  const planMap = new Map<string, any>(
-    (plans ?? []).map((p: any) => [p.id, p]),
-  );
   const filtered = structures.filter((s) => {
     const q = query.trim().toLowerCase();
     if (q && !s.name.toLowerCase().includes(q)) return false;
@@ -177,6 +181,7 @@ export default function AdminStructuresTable({
               <tr className="border-b border-border text-left text-xs font-bold uppercase tracking-wide text-muted">
                 <th className="py-2 pr-3">Structure</th>
                 <th className="py-2 pr-3">Paiement</th>
+                <th className="py-2 pr-3">Formule</th>
                 <th className="py-2 pr-3">Échéance mensuelle</th>
                 <th className="py-2 pr-3">Statut</th>
                 <th className="py-2 pr-3">Tickets</th>
@@ -195,10 +200,6 @@ export default function AdminStructuresTable({
                       ? "Expirée"
                       : "Active";
                 const statusColor = !s.active || s.suspended || expired ? "text-danger" : "text-accent";
-                const planInfo = s.plan_id ? planMap.get(s.plan_id) : null;
-                const planDisplay = planInfo
-                  ? `${planInfo.name}${planInfo.is_unlimited ? " (illimité)" : ` max ${planInfo.max_cashiers} caissiers, ${planInfo.max_docteurs} docteurs`}`
-                  : "Aucune formule";
 
                 return (
                   <tr key={s.id} className="border-b border-border last:border-0">
@@ -233,16 +234,33 @@ export default function AdminStructuresTable({
                               value={p.id}
                               selected={p.id === s.plan_id}
                             >
-                              {p.name}${p.is_unlimited ? " (illimité)" : ""}
+                              {p.name}{p.is_unlimited ? " (illimité)" : ""}
                             </option>
                           ))}
                         </select>
                       </div>
                     </td>
+                    <td className="py-3 pr-3">
+                      {endsAt ? (
+                        <span className={expired ? "font-semibold text-danger" : ""}>
+                          {endsAt.toLocaleDateString("fr-FR")}
+                        </span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
                     <td className={`py-3 pr-3 font-semibold ${statusColor}`}>{status}</td>
                     <td className="py-3 pr-3">{countMap[s.id] ?? 0}</td>
                     <td className="py-3 pr-3">
                       <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(s)}
+                          className="btn-secondary"
+                          style={{ height: 32, padding: "0 12px", borderRadius: 10, fontSize: 12 }}
+                        >
+                          Voir détails
+                        </button>
                         <form action={updateSubscription} className="inline-flex items-center gap-1">
                           <input type="hidden" name="id" value={s.id} />
                           <label className="flex items-center gap-1 text-[11px] text-muted" title="Cochez après avoir vérifié le paiement dans le portail Wave">
@@ -281,11 +299,6 @@ export default function AdminStructuresTable({
                             {s.active ? "Désactiver" : "Réactiver structure"}
                           </button>
                         </form>
-                      </div>
-                    </td>
-                    <td className="py-3 pr-3">
-                      <div className="text-xs text-muted">
-                        {planDisplay}
                       </div>
                     </td>
                   </tr>
@@ -339,6 +352,35 @@ export default function AdminStructuresTable({
             >
               Suivant
             </button>
+          </div>
+        </div>
+      )}
+      {selected && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="card w-full max-w-md rounded-lg bg-white p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-ink">{selected.name}</h3>
+              <button type="button" onClick={() => setSelected(null)} className="text-muted hover:text-ink" aria-label="Fermer">
+                ✕
+              </button>
+            </div>
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between"><dt className="text-muted">Statut</dt><dd className="font-semibold">{!selected.active ? "Désactivée" : selected.suspended ? "Suspendue" : "Active"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Formule</dt><dd>{selected.plan_id ? (plans.find((p) => p.id === selected.plan_id)?.name ?? "—") : "Aucune formule"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Échéance mensuelle</dt><dd>{selected.subscription_ends_at ? new Date(selected.subscription_ends_at).toLocaleDateString("fr-FR") : "—"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Frais d&apos;inscription</dt><dd>{selected.registration_fee_paid ? "Payée" : "Non payée"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Tickets</dt><dd>{countMap[selected.id] ?? 0}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">E-mail</dt><dd>{selected.contact_email ?? "—"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Téléphone</dt><dd>{selected.phone ?? "—"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Adresse</dt><dd className="text-right">{selected.address ?? "—"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Créée le</dt><dd>{new Date(selected.created_at).toLocaleDateString("fr-FR")}</dd></div>
+            </dl>
           </div>
         </div>
       )}

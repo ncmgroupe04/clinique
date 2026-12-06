@@ -22,8 +22,6 @@ export default async function StructuresPage() {
     countMap.set(t.structure_id, (countMap.get(t.structure_id) ?? 0) + 1);
   }
 
-  const planMap = new Map((plans ?? []).map((p) => [p.id, p]));
-
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
       <ScreenHeader
@@ -48,7 +46,6 @@ export default async function StructuresPage() {
           }))}
           countMap={Object.fromEntries(countMap)}
           plans={plans ?? []}
-          onStructureSelect={() => {}}
         />
       </section>
     </div>
