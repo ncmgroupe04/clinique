@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getNextReceipt } from "@/lib/receipts";
 import ScreenHeader from "../screen-header";
 import ReglagesForm from "./reglages-form";
+import CashierTarifsToggles from "./cashier-tarifs-toggles";
+import { updateCashierTarifsAccess } from "@/app/actions/cashier-tarifs";
 
 export default async function ReglagesPage() {
   await connection();
@@ -52,6 +54,11 @@ export default async function ReglagesPage() {
         }}
         nextReceipt={nextReceipt}
         dateLabel={dateLabel}
+      />
+      <CashierTarifsToggles
+        action={updateCashierTarifsAccess}
+        tarifsSoins={structure.cashier_can_manage_tarifs_soins === true}
+        tarifsTickets={structure.cashier_can_manage_tarifs_tickets === true}
       />
     </div>
   );

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { filterCashierItems } from "@/lib/cashier-access";
+import { filterCashierItems, type CashierTarifsAccess } from "@/lib/cashier-access";
 
 type Role = "platform_admin" | "structure_admin" | "cashier" | "docteur";
 
@@ -148,7 +148,13 @@ type Group = {
   items: Item[];
 };
 
-export default function SidebarNav({ role }: { role: Role }) {
+export default function SidebarNav({
+  role,
+  cashierTarifs = { soins: false, tickets: false },
+}: {
+  role: Role;
+  cashierTarifs?: CashierTarifsAccess;
+}) {
   const pathname = usePathname();
   const ticketAccess = role === "structure_admin" || role === "cashier" || role === "platform_admin";
   const adminAccess = role === "structure_admin" || role === "platform_admin";
@@ -229,17 +235,16 @@ export default function SidebarNav({ role }: { role: Role }) {
       cliniqueItems.push({ href: "/notifications", label: "Notifications", icon: "bell" });
     }
     cliniqueItems.push({ href: "/support", label: "Assistance", icon: "users" });
-    // Le caissier assiste le docteur : il peut ajouter un tarif de soin pour
-    // préparer une facture, mais il ne gère pas les tarifs existants.
+    // Tarifs caissier désactivés par défaut ; admin active séparément soins/tickets.
     if (role === "cashier") {
       cliniqueItems.push({ href: "/soins", label: "Tarifs soins", icon: "care" });
-      cliniqueItems.push({ href: "/abonnement", label: "Abonnement", icon: "subscription" });
+      cliniqueItems.push({ href: "/tarifs", label: "Tarifs tickets", icon: "tag" });
     }
     if (adminAccess) {
       cliniqueItems.push({ href: "/soins", label: "Tarifs soins", icon: "care" });
       cliniqueItems.push({ href: "/tarifs", label: "Tarifs tickets", icon: "tag" });
     }
-    const visibleCliniqueItems = filterCashierItems(role, cliniqueItems);
+    const visibleCliniqueItems = filterCashierItems(role, cliniqueItems, cashierTarifs);
     if (visibleCliniqueItems.length) {
       groups.push({ key: "clinique", label: "Clinique", icon: "care", items: visibleCliniqueItems });
     }

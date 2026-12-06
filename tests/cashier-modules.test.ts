@@ -12,12 +12,8 @@ const items = [
 ];
 
 describe("modules caissier désactivés", () => {
-  it("retire Patients, Agenda, Assistance et Abonnement du caissier", () => {
-    expect(filterCashierItems("cashier", items).map((item) => item.href)).toEqual([
-      "/soins",
-      "/tarifs",
-      "/caisse",
-    ]);
+  it("retire Patients, Agenda, Assistance, Abonnement et Tarifs du caissier", () => {
+    expect(filterCashierItems("cashier", items).map((item) => item.href)).toEqual(["/caisse"]);
   });
 
   it("ne retire rien pour les autres rôles", () => {
@@ -26,8 +22,13 @@ describe("modules caissier désactivés", () => {
     expect(filterCashierItems("platform_admin", items)).toEqual(items);
   });
 
-  it("laisse les tarifs du caissier intacts pour l'instant", () => {
-    expect(filterCashierItems("cashier", items).map((item) => item.href)).toContain("/soins");
-    expect(filterCashierItems("cashier", items).map((item) => item.href)).toContain("/tarifs");
+  it("affiche Tarifs soins et Tarifs tickets séparément pour le caissier", () => {
+    expect(filterCashierItems("cashier", items, { soins: true, tickets: false }).map((item) => item.href)).toContain("/soins");
+    expect(filterCashierItems("cashier", items, { soins: true, tickets: false }).map((item) => item.href)).not.toContain("/tarifs");
+    expect(filterCashierItems("cashier", items, { soins: false, tickets: true }).map((item) => item.href)).toContain("/tarifs");
+    expect(filterCashierItems("cashier", items, { soins: false, tickets: true }).map((item) => item.href)).not.toContain("/soins");
+    expect(filterCashierItems("cashier", items, { soins: true, tickets: true }).map((item) => item.href)).toEqual(
+      expect.arrayContaining(["/soins", "/tarifs"]),
+    );
   });
 });

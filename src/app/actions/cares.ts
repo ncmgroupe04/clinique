@@ -31,6 +31,18 @@ export async function createCare(
     return { message: e instanceof Error ? e.message : "Fonctionnalité non disponible." };
   }
 
+  if (user.role === "cashier") {
+    const check = createServiceClient();
+    const { data } = await check
+      .from("structures")
+      .select("cashier_can_manage_tarifs_soins")
+      .eq("id", user.structureId)
+      .maybeSingle();
+    if (data?.cashier_can_manage_tarifs_soins !== true) {
+      return { message: "Ajout/modification des tarifs soins non autorisé." };
+    }
+  }
+
   const parsed = careSchema.safeParse({
     name: formData.get("name"),
     price: formData.get("price"),
@@ -83,8 +95,20 @@ export async function updateCare(
   _prev: CareState,
   formData: FormData,
 ): Promise<CareState> {
-  const user = await requireRole("structure_admin", "platform_admin");
+  const user = await requireRole("structure_admin", "platform_admin", "cashier");
   if (!user.structureId) return { message: "Aucune structure associée." };
+
+  if (user.role === "cashier") {
+    const check = createServiceClient();
+    const { data } = await check
+      .from("structures")
+      .select("cashier_can_manage_tarifs_soins")
+      .eq("id", user.structureId)
+      .maybeSingle();
+    if (data?.cashier_can_manage_tarifs_soins !== true) {
+      return { message: "Ajout/modification des tarifs soins non autorisé." };
+    }
+  }
 
   const id = String(formData.get("id") ?? "");
   const parsed = careSchema.safeParse({
@@ -100,7 +124,7 @@ export async function updateCare(
 
   // Un soin déjà facturé ne peut pas être renommé : les lignes de facture
   // conservent son ancien nom et la protection anti-suppression serait contournée.
-  const supabase = await createClient();
+  const supabase = createServiceClient();
   const { data: existing } = await supabase
     .from("cares")
     .select("name")

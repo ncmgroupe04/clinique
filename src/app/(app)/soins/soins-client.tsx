@@ -35,11 +35,13 @@ export default function SoinsClient({
   categories,
   autoFocus,
   canManage = true,
+  canAddEdit = true,
 }: {
   cares: Care[];
   categories: Category[];
   autoFocus?: boolean;
   canManage?: boolean;
+  canAddEdit?: boolean;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -77,6 +79,7 @@ export default function SoinsClient({
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <section className="card flex min-w-0 flex-col gap-3">
         <h2 className="text-lg font-extrabold">Tarifs des soins</h2>
+        {canAddEdit && (
           <div className="rounded-[18px] border-[1.5px] border-dashed border-accent bg-[#EEF8F6] p-[14px]">
             <h3 className="mb-2 text-sm font-extrabold text-ink">Ajouter un soin</h3>
             <form
@@ -122,6 +125,7 @@ export default function SoinsClient({
               <p className={createState.success ? "mt-2 text-sm text-accent" : "mt-2 text-sm text-danger"}>{createState.message}</p>
             )}
           </div>
+        )}
 
         {effectiveCares.length === 0 ? (
           <p className="py-3 text-sm text-muted">Aucun soin pour le moment.</p>
@@ -195,11 +199,13 @@ export default function SoinsClient({
                     <span className={`cd ${c.active ? "" : "off"} shrink-0`} style={{ width: 52, height: 22, fontSize: 10 }}>
                       {c.active ? "Actif" : "Inactif"}
                     </span>
+                    {canAddEdit && (
+                      <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
+                        Modifier
+                      </button>
+                    )}
                     {canManage && (
                       <>
-                        <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
-                          Modifier
-                        </button>
                         <ConfirmActionButton
                           label={c.active ? "Désactiver" : "Réactiver"}
                           confirmTitle={c.active ? "Désactiver ce soin ?" : "Réactiver ce soin ?"}

@@ -2,7 +2,7 @@ export type CashierRole = "platform_admin" | "structure_admin" | "cashier" | "do
 
 /**
  * Modules désactivés pour les caissiers. Code conservé ; réactivation en retirant l'entrée.
- * Tarifs laissés intacts pour l'instant.
+ * Tarifs soins / tickets activés par structure pour le caissier.
  */
 export const CASHIER_DISABLED_MODULES = [
   "/patients",
@@ -11,11 +11,25 @@ export const CASHIER_DISABLED_MODULES = [
   "/abonnement",
 ] as const;
 
-const disabledCashierHrefs = new Set<string>(CASHIER_DISABLED_MODULES);
+export type CashierTarifsAccess = {
+  soins: boolean;
+  tickets: boolean;
+};
 
-export function filterCashierItems<T extends { href: string }>(role: CashierRole, items: T[]): T[] {
+const disabledCashierHrefs = new Set<string>(CASHIER_DISABLED_MODULES);
+const NO_CASHIER_TARIFS: CashierTarifsAccess = { soins: false, tickets: false };
+
+export function filterCashierItems<T extends { href: string }>(
+  role: CashierRole,
+  items: T[],
+  tarifs: CashierTarifsAccess = NO_CASHIER_TARIFS,
+): T[] {
   if (role !== "cashier") return items;
-  return items.filter((item) => !disabledCashierHrefs.has(item.href));
+  return items.filter((item) => {
+    if (item.href === "/soins") return tarifs.soins;
+    if (item.href === "/tarifs") return tarifs.tickets;
+    return !disabledCashierHrefs.has(item.href);
+  });
 }
 
 export function isCashierModuleDisabled(role: CashierRole, href: string): boolean {

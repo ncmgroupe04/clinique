@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { getNextReceipt } from "@/lib/receipts";
 import ScreenHeader from "../screen-header";
 import TarifsClient from "./tarifs-client";
@@ -23,6 +23,19 @@ export default async function TarifsPage({
   if (!user.structureId) redirect("/tableau");
 
   const supabase = await createClient();
+  const canManage = user.role !== "cashier";
+  let cashierCanAddEdit = false;
+  if (user.role === "cashier") {
+    const check = createServiceClient();
+    const { data } = await check
+      .from("structures")
+      .select("cashier_can_manage_tarifs_tickets")
+      .eq("id", user.structureId)
+      .maybeSingle();
+    cashierCanAddEdit = data?.cashier_can_manage_tarifs_tickets === true;
+    if (!cashierCanAddEdit) redirect("/tableau");
+  }
+
   const { data: services } = await supabase
     .from("services")
     .select("id, name, price, active")
@@ -49,7 +62,8 @@ export default async function TarifsPage({
         printFormat={structure?.print_format ?? "80"}
         nextReceipt={nextReceipt}
         autoFocus={params.ajouter === "1"}
-        canManage={user.role !== "cashier"}
+        canManage={canManage}
+        canAddEdit={canManage || cashierCanAddEdit}
       />
     </div>
   );

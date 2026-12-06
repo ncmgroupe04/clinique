@@ -26,6 +26,18 @@ export async function createService(
     return { message: e instanceof Error ? e.message : "Fonctionnalité non disponible." };
   }
 
+  if (user.role === "cashier") {
+    const check = createServiceClient();
+    const { data } = await check
+      .from("structures")
+      .select("cashier_can_manage_tarifs_tickets")
+      .eq("id", user.structureId)
+      .maybeSingle();
+    if (data?.cashier_can_manage_tarifs_tickets !== true) {
+      return { message: "Ajout/modification des tarifs tickets non autorisé." };
+    }
+  }
+
   const parsed = createServiceSchema.safeParse({
     name: formData.get("name"),
     price: formData.get("price"),
@@ -59,12 +71,25 @@ export async function updateService(
   _prev: TarifState,
   formData: FormData,
 ): Promise<TarifState> {
-  const user = await requireRole("structure_admin", "platform_admin");
+  const user = await requireRole("structure_admin", "platform_admin", "cashier");
   if (user.structureId) {
     try {
       await assertPlanFeature(user.structureId, "tarifs");
     } catch (e) {
       return { message: e instanceof Error ? e.message : "Fonctionnalité non disponible." };
+    }
+  }
+
+  if (user.role === "cashier") {
+    if (!user.structureId) return { message: "Aucune structure associée." };
+    const check = createServiceClient();
+    const { data } = await check
+      .from("structures")
+      .select("cashier_can_manage_tarifs_tickets")
+      .eq("id", user.structureId)
+      .maybeSingle();
+    if (data?.cashier_can_manage_tarifs_tickets !== true) {
+      return { message: "Ajout/modification des tarifs tickets non autorisé." };
     }
   }
 
@@ -77,11 +102,12 @@ export async function updateService(
     return { errors: parsed.error.flatten().fieldErrors };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase
+  const supabase = createServiceClient();
+  const query = supabase
     .from("services")
     .update({ name: parsed.data.name, price: parsed.data.price })
     .eq("id", parsed.data.id);
+  const { error } = user.structureId ? await query.eq("structure_id", user.structureId) : await query;
   if (error) return { message: "Modification impossible." };
   await logAudit({
     structureId: user.structureId,

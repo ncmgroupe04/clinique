@@ -22,10 +22,19 @@ export default async function SoinsPage({
   }
   if (!user.structureId) redirect("/tableau");
 
-  // Lecture via service_role avec filtre explicite sur la structure : le
-  // caissier peut ainsi voir les soins et leurs catégories pour préparer une
-  // facture, sans modifier les policies RLS.
+  // Lecture via service_role avec filtre explicite sur la structure.
   const supabase = createServiceClient();
+  const canManage = user.role !== "cashier";
+  let cashierCanAddEdit = false;
+  if (user.role === "cashier") {
+    const { data } = await supabase
+      .from("structures")
+      .select("cashier_can_manage_tarifs_soins")
+      .eq("id", user.structureId)
+      .maybeSingle();
+    cashierCanAddEdit = data?.cashier_can_manage_tarifs_soins === true;
+    if (!cashierCanAddEdit) redirect("/tableau");
+  }
   const { data: cares } = await supabase
     .from("cares")
     .select("id, name, price, active, unit, category, cotation")
@@ -87,7 +96,8 @@ export default async function SoinsPage({
         cares={cares ?? []}
         categories={categoryRows}
         autoFocus={params.ajouter === "1"}
-        canManage={user.role !== "cashier"}
+        canManage={canManage}
+        canAddEdit={canManage || cashierCanAddEdit}
       />
     </div>
   );

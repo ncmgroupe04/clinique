@@ -49,12 +49,14 @@ export default function TarifsClient({
   nextReceipt,
   autoFocus,
   canManage = true,
+  canAddEdit = true,
 }: {
   services: Service[];
   printFormat: string;
   nextReceipt: { year: number; number: number };
   autoFocus?: boolean;
   canManage?: boolean;
+  canAddEdit?: boolean;
 }) {
   const router = useRouter();
   const nameRef = useRef<HTMLInputElement>(null);
@@ -248,14 +250,16 @@ export default function TarifsClient({
       <section className="card flex min-w-0 flex-1 flex-col">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold">Tarifs des tickets</h2>
-          <button
-            type="button"
-            onClick={() => nameRef.current?.focus()}
-            className="go"
-            style={{ height: 48, width: "auto", padding: "0 22px", borderRadius: 14, fontSize: 15 }}
-          >
-            + Ajouter un service
-          </button>
+          {canAddEdit && (
+            <button
+              type="button"
+              onClick={() => nameRef.current?.focus()}
+              className="go"
+              style={{ height: 48, width: "auto", padding: "0 22px", borderRadius: 14, fontSize: 15 }}
+            >
+              + Ajouter un service
+            </button>
+          )}
         </div>
 
         {notice && (
@@ -332,8 +336,7 @@ export default function TarifsClient({
                     <span className={`cd ${s.active ? "" : "off"}`} style={{ width: 70 }}>
                       {s.active ? "Actif" : "Inactif"}
                     </span>
-                    {canManage && (
-                    <>
+                    {canAddEdit && (
                     <button
                       type="button"
                       onClick={() => {
@@ -346,6 +349,9 @@ export default function TarifsClient({
                     >
                       Modifier
                     </button>
+                    )}
+                    {canManage && (
+                    <>
                     <button
                       type="button"
                       disabled={busyId === s.id}
@@ -373,6 +379,7 @@ export default function TarifsClient({
           </div>
         )}
 
+        {canAddEdit && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -418,6 +425,7 @@ export default function TarifsClient({
             {busyId === "create" ? "Ajout…" : "Enregistrer"}
           </button>
         </form>
+        )}
 
         <div className="mt-auto pt-6 text-[13px] text-muted">
           Changer un prix ne modifie jamais les anciens reçus.

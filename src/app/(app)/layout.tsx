@@ -47,6 +47,7 @@ export default async function AppLayout({
 
   let renewalAlert: string | null = null;
   let unreadNotifications = 0;
+  let cashierTarifs = { soins: false, tickets: false };
   if (user.role === "platform_admin") {
     await ensurePlatformNotifications();
   }
@@ -63,7 +64,7 @@ export default async function AppLayout({
     const supabase = createServiceClient();
     const { data: structure } = await supabase
       .from("structures")
-      .select("active, suspended, subscription_ends_at")
+      .select("active, suspended, subscription_ends_at, cashier_can_manage_tarifs_soins, cashier_can_manage_tarifs_tickets")
       .eq("id", user.structureId)
       .maybeSingle();
     const now = new Date();
@@ -73,6 +74,10 @@ export default async function AppLayout({
     if (!structure || !structure.active || structure.suspended || expired) {
       redirect("/suspendu");
     }
+    cashierTarifs = {
+      soins: structure?.cashier_can_manage_tarifs_soins === true,
+      tickets: structure?.cashier_can_manage_tarifs_tickets === true,
+    };
     if (structure?.subscription_ends_at && (user.role === "cashier" || user.role === "docteur")) {
       const days = Math.ceil(
         (new Date(structure.subscription_ends_at).getTime() - now.getTime()) / 86_400_000,
@@ -88,7 +93,7 @@ export default async function AppLayout({
       enabled={user.role === "cashier"}
     >
     <div className="flex min-h-screen bg-bg print:min-h-0 print:bg-white">
-      <SidebarNav role={user.role} />
+      <SidebarNav role={user.role} cashierTarifs={cashierTarifs} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="print:hidden flex items-center justify-end gap-3 px-6 py-3 lg:px-10 lg:py-4">
           {(user.role === "platform_admin" || user.role === "cashier") && (
@@ -128,13 +133,7 @@ export default async function AppLayout({
                   ? "L'abonnement de la structure est expiré."
                   : `L'abonnement expire dans ${renewalAlert} jour(s).`}
               </span>
-              {user.role === "cashier" ? (
-                <Link href="/abonnement" className="font-bold underline underline-offset-2">
-                  Renouveler
-                </Link>
-              ) : (
-                <span>Prévenez l'administrateur pour le renouveler.</span>
-              )}
+              <span>Prévenez l&apos;administrateur pour le renouveler.</span>
             </div>
           )}
           {children}
