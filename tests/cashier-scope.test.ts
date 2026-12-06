@@ -14,7 +14,7 @@ beforeAll(async () => {
   // Add a care for this structure so invoices can be created
   await db.query(
     "insert into public.cares (id, structure_id, name, price) values ($1, $2, 'Consultation', 5000)",
-    [f.serviceA?.id ?? f.serviceA, f.structA],
+    [f.serviceA, f.structA],
   );
 });
 

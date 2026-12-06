@@ -22,6 +22,9 @@ type Structure = {
   suspended: boolean;
   registration_fee_paid: boolean;
   plan_id: string | null;
+  contact_email: string | null;
+  phone: string | null;
+  address: string | null;
 };
 
 const STATUS_OPTIONS = [
@@ -99,9 +102,13 @@ export function DeletePlanButton({ id }: { id: string }) {
 export default function AdminStructuresTable({
   structures,
   countMap,
+  plans,
+  onStructureSelect,
 }: {
   structures: Structure[];
   countMap: Record<string, number>;
+  plans: any[];
+  onStructureSelect: (structure: Structure) => void;
 }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -109,6 +116,9 @@ export default function AdminStructuresTable({
   const PAGE_SIZE = 20;
 
   const now = new Date();
+  const planMap = new Map<string, any>(
+    (plans ?? []).map((p: any) => [p.id, p]),
+  );
   const filtered = structures.filter((s) => {
     const q = query.trim().toLowerCase();
     if (q && !s.name.toLowerCase().includes(q)) return false;

@@ -12,7 +12,7 @@ export default async function StructuresPage() {
 
   const supabase = createServiceClient();
   const [{ data: structures }, { data: plans }] = await Promise.all([
-    supabase.from("structures").select("id, name, active, created_at, plan, subscription_ends_at, suspended, registration_fee_paid, plan_id"),
+    supabase.from("structures").select("id, name, active, created_at, plan, subscription_ends_at, suspended, registration_fee_paid, plan_id, contact_email, phone, address"),
     supabase.from("subscription_plans").select("id, name, is_unlimited, max_cashiers, max_docteurs"),
   ]);
 
@@ -42,9 +42,13 @@ export default async function StructuresPage() {
             suspended: s.suspended,
             registration_fee_paid: s.registration_fee_paid,
             plan_id: s.plan_id,
+            contact_email: s.contact_email,
+            phone: s.phone,
+            address: s.address,
           }))}
           countMap={Object.fromEntries(countMap)}
           plans={plans ?? []}
+          onStructureSelect={() => {}}
         />
       </section>
     </div>
