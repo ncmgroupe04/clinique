@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Les fichiers de l'agent sont des téléchargements, pas des pages :
+        // on force l'enregistrement pour qu'un clic donne bien le .ps1/.cmd.
+        source: "/agent/:path*",
+        headers: [
+          { key: "Content-Disposition", value: "attachment" },
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },

@@ -12,7 +12,7 @@
 
 $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$script:Version = "1.0.0"
+$script:Version = "1.0.1"
 $script:MaxBodyBytes = 2 * 1024 * 1024
 $script:PrinterCache = $null
 $script:PrinterCacheAt = [DateTime]::MinValue
@@ -290,7 +290,10 @@ function Handle-Client {
     }
 
     $all = $memory.ToArray()
-    $headerText = [Text.Encoding]::ASCII.GetString($all, 0, $headerEnd)
+    # Les en-tetes HTTP sont encodes en ISO-8859-1. Les decoder en ASCII
+    # remplacait les accents des noms d'imprimante par "?" : la file demandee
+    # n'etait alors plus trouvee (erreur "unknown printer").
+    $headerText = [Text.Encoding]::GetEncoding(28591).GetString($all, 0, $headerEnd)
     $lines = $headerText -split "`r`n"
     $requestParts = $lines[0] -split " "
     if ($requestParts.Length -lt 3) {

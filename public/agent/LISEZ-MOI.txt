@@ -27,6 +27,10 @@ Demarrage
    Pour un demarrage automatique, placez un raccourci de ce fichier dans
    le dossier Demarrage de Windows (shell:startup).
 
+Si Windows affiche "Windows a protege votre PC" au lancement, cliquez sur
+"Informations complementaires" puis "Executer quand meme". L'agent n'est
+pas signe, mais il n'ecoute que sur 127.0.0.1.
+
 Au premier lancement, un fichier "agent-config.json" est cree :
 
 {

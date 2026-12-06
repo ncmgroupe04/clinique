@@ -7,6 +7,11 @@ const publicPaths = ["/connexion", "/inscription", "/mot-de-passe-modifier", "/m
 export async function proxy(request: NextRequest) {
   // Wave appelle son webhook sans en-tête Origin : il est authentifié par HMAC.
   const isWaveWebhook = request.nextUrl.pathname === "/api/wave/webhook";
+  // L'agent d'impression est un fichier à télécharger, pas une page. Sans
+  // cette exception, un utilisateur connecté qui clique sur « Télécharger
+  // l'agent » est redirigé vers /tableau : le navigateur enregistre alors la
+  // page HTML du tableau de bord sous le nom print-agent.ps1.
+  const isAgentAsset = request.nextUrl.pathname.startsWith("/agent/");
   // Protection CSRF : toute mutation d'API doit déclarer une origine locale.
   const origin = request.headers.get("origin");
   if (
@@ -42,7 +47,7 @@ export async function proxy(request: NextRequest) {
   // La page d'inscription MFA doit rester accessible à un utilisateur connecté
   // mais pas encore au niveau AAL2 (sinon boucle de redirection).
   const isMfaEnrollment = request.nextUrl.pathname === "/mfa-inscription";
-  if (isPublic && !isWaveWebhook && user && !isMfaEnrollment) {
+  if (isPublic && !isWaveWebhook && user && !isMfaEnrollment && !isAgentAsset) {
     const url = request.nextUrl.clone();
     url.pathname = "/tableau";
     return NextResponse.redirect(url);

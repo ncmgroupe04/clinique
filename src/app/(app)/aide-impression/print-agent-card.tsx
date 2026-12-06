@@ -113,8 +113,8 @@ export default function PrintAgentCard() {
       {status === "offline" && (
         <div className="space-y-3">
           <p>
-            L&apos;agent n&apos;est pas démarré. Téléchargez-le, décompressez-le sur le PC où se
-            trouve l&apos;imprimante, puis lancez{" "}
+            L&apos;agent n&apos;est pas démarré. Téléchargez les trois fichiers ci-dessous dans un
+            même dossier sur le PC où se trouve l&apos;imprimante, puis lancez{" "}
             <code className="font-semibold">start-print-agent.cmd</code>.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -132,8 +132,9 @@ export default function PrintAgentCard() {
             </button>
           </div>
           <p className="text-xs text-muted">
-            Les deux fichiers doivent être dans le même dossier. Aucune installation ni droit
-            administrateur n&apos;est nécessaire.
+            Les trois fichiers doivent être dans le même dossier. Aucune installation ni droit
+            administrateur n&apos;est nécessaire. Si Windows affiche « Windows a protégé votre
+            PC », cliquez sur « Informations complémentaires » puis « Exécuter quand même ».
           </p>
         </div>
       )}
