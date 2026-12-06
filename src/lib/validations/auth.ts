@@ -1,15 +1,9 @@
 import * as z from "zod";
+import { strongPasswordSchema } from "@/lib/validations/password";
 
 export const signupSchema = z.object({
   email: z.string().email("Adresse e-mail invalide.").trim(),
-  password: z
-    .string()
-    .min(12, "Au moins 12 caractères.")
-    .regex(/[A-Z]/, "Au moins une majuscule.")
-    .regex(/[a-z]/, "Au moins une minuscule.")
-    .regex(/[0-9]/, "Au moins un chiffre.")
-    .regex(/[^A-Za-z0-9]/, "Au moins un caractère spécial.")
-    .trim(),
+  password: strongPasswordSchema,
   structureName: z.string().min(2, "Nom de la structure trop court (2 caractères minimum).").trim(),
   fullName: z.string().min(3, "Nom et prénom trop courts (3 caractères minimum).").trim(),
   address: z.string().min(5, "Adresse trop courte (5 caractères minimum).").max(300).trim(),

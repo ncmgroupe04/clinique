@@ -5,9 +5,89 @@ import { requireRole } from "@/lib/auth";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { assertPlanLimit } from "@/lib/plans";
+import { describeAuthError, isEmailTaken } from "@/lib/auth-errors";
 import { createUserSchema, updateUserSchema, resetPasswordSchema, type UserState } from "@/lib/validations/users";
 
 export type { UserState };
+
+type ServiceClient = ReturnType<typeof createServiceClient>;
+
+/**
+ * Retrouve un compte Auth par e-mail. L'API admin de Supabase n'expose pas de
+ * recherche directe : on parcourt les pages (le volume reste faible).
+ */
+async function findAuthUserByEmail(admin: ServiceClient, email: string) {
+  const target = email.trim().toLowerCase();
+  const perPage = 200;
+  for (let page = 1; page <= 50; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) return null;
+    const found = data.users.find((u) => u.email?.toLowerCase() === target);
+    if (found) return found;
+    if (data.users.length < perPage) return null;
+  }
+  return null;
+}
+
+/**
+ * L'adresse existe déjà dans Auth. Deux cas :
+ * - un profil existe : le compte est réellement utilisé, on refuse ;
+ * - aucun profil : compte orphelin (inscription interrompue), on le rattache à
+ *   la structure avec le mot de passe choisi par l'administrateur.
+ */
+async function attachOrphanAccount(
+  admin: ServiceClient,
+  params: { email: string; password: string; full_name: string; role: string },
+  structureId: string,
+  actorId: string,
+): Promise<UserState> {
+  const taken = { message: "Cette adresse e-mail est déjà utilisée par un compte existant." };
+  const existing = await findAuthUserByEmail(admin, params.email);
+  if (!existing) return taken;
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", existing.id)
+    .maybeSingle();
+  if (profile) return taken;
+
+  const { error: updateError } = await admin.auth.admin.updateUserById(existing.id, {
+    password: params.password,
+    email_confirm: true,
+  });
+  if (updateError) {
+    console.error("attach_orphan_account", updateError.code, updateError.message);
+    return { message: describeAuthError(updateError) ?? taken.message };
+  }
+
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: existing.id,
+    structure_id: structureId,
+    role: params.role,
+    full_name: params.full_name,
+    active: true,
+  });
+  if (profileError) {
+    console.error("attach_orphan_profile", profileError.message);
+    return { message: "Création du profil impossible." };
+  }
+
+  await logAudit({
+    structureId,
+    userId: actorId,
+    action: "user_created",
+    details: {
+      target_id: existing.id,
+      email: params.email,
+      role: params.role,
+      full_name: params.full_name,
+      recovered_account: true,
+    },
+  });
+  revalidatePath("/utilisateurs");
+  return { success: true, message: "Compte créé." };
+}
 
 export async function createUser(
   _prev: UserState,
@@ -54,7 +134,15 @@ export async function createUser(
     email_confirm: true,
   });
   if (authError || !authData.user) {
-    if (authError) console.error("create_user", authError.message);
+    if (authError) {
+      console.error("create_user", authError.code, authError.status, authError.message);
+      // Adresse déjà enregistrée : on tente de récupérer un compte orphelin
+      // (inscription interrompue, sans profil) avant de refuser.
+      if (isEmailTaken(authError)) {
+        return attachOrphanAccount(admin, d, structureId, user.id);
+      }
+      return { message: describeAuthError(authError) ?? "Création du compte impossible." };
+    }
     return { message: "Création du compte impossible." };
   }
 
@@ -124,8 +212,8 @@ export async function updateUser(
     email: d.email,
   });
   if (authError) {
-    console.error("update_user_email", authError.message);
-    return { message: "Mise à jour de l'e-mail impossible." };
+    console.error("update_user_email", authError.code, authError.status, authError.message);
+    return { message: describeAuthError(authError) ?? "Mise à jour de l'e-mail impossible." };
   }
 
   // Update profile name.
@@ -176,8 +264,8 @@ export async function resetUserPassword(
     password: d.password,
   });
   if (error) {
-    console.error("reset_user_password", error.message);
-    return { message: "Réinitialisation impossible." };
+    console.error("reset_user_password", error.code, error.status, error.message);
+    return { message: describeAuthError(error) ?? "Réinitialisation impossible." };
   }
 
   await logAudit({

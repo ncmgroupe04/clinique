@@ -6,6 +6,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { getCurrentUser } from "@/lib/auth";
 import { STANDARD_INVOICE_SETTINGS } from "@/lib/invoice-defaults";
+import { describeAuthError } from "@/lib/auth-errors";
 import {
   signupSchema,
   loginSchema,
@@ -67,6 +68,29 @@ export async function signup(
     return { errors: parsed.error.flatten().fieldErrors };
   }
   const { email, password, structureName, fullName, address, phone, headerText, planId } = parsed.data;
+  const admin = createServiceClient();
+
+  // Même nom ET même téléphone = même structure : une inscription répétée
+  // créerait une fiche en double. On ignore les structures sans profil
+  // (brouillons d'inscriptions échouées) pour ne pas bloquer les autres.
+  const normalizedPhone = phone.replace(/\D/g, "");
+  const { data: homonyms } = await admin
+    .from("structures")
+    .select("id, phone, profiles(id)")
+    .ilike("name", structureName)
+    .eq("active", true);
+  const duplicate = (homonyms ?? []).find(
+    (s) =>
+      Array.isArray(s.profiles) &&
+      s.profiles.length > 0 &&
+      String(s.phone ?? "").replace(/\D/g, "") === normalizedPhone,
+  );
+  if (duplicate) {
+    return {
+      message:
+        "Une structure avec ce nom et ce téléphone existe déjà. Si c'est la vôtre, connectez-vous ou utilisez « Mot de passe oublié ». Sinon, précisez le nom (quartier, ville…).",
+    };
+  }
 
   // Ne pas révéler si une adresse est déjà enregistrée : on laisse Supabase
   // gérer le cas (identités vides) et on renvoie un message générique.
@@ -77,11 +101,10 @@ export async function signup(
     return { message: "Si cette adresse est éligible, un lien de confirmation a été envoyé." };
   }
   if (error || !data.user) {
-    return { message: "Inscription impossible. Réessayez dans un instant." };
+    return { message: describeAuthError(error) ?? "Inscription impossible. Réessayez dans un instant." };
   }
 
   const userId = data.user.id;
-  const admin = createServiceClient();
 
   // Une inscription répétée avec une adresse déjà utilisée renvoie l'utilisateur
   // existant. Sans ce contrôle, on créait une deuxième structure sans profil :

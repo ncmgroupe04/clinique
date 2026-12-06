@@ -70,10 +70,13 @@ export default function UtilisateursClient({ users }: { users: User[] }) {
             </div>
             <div>
               <label className="lbl !mb-1 !text-xs" htmlFor="password">Mot de passe</label>
-              <input id="password" name="password" type="password" required className="input" style={fieldStyle} />
+              <input id="password" name="password" type="password" required autoComplete="new-password" className="input" style={fieldStyle} />
               {state?.errors?.password && (
                 <p className="mt-1 text-xs text-danger">{state.errors.password}</p>
               )}
+              <p className="mt-1 text-[11px] text-muted">
+                12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.
+              </p>
             </div>
             <div>
               <label className="lbl !mb-1 !text-xs" htmlFor="role">Rôle</label>
@@ -205,8 +208,11 @@ function ResetPasswordForm({ userId, onClose }: { userId: string; onClose: () =>
       <input type="hidden" name="user_id" value={userId} />
       <div>
         <label className="lbl !mb-1 !text-xs" htmlFor={`pwd-${userId}`}>Nouveau mot de passe</label>
-        <input id={`pwd-${userId}`} name="password" type="password" required className="input" style={fieldStyle} />
+        <input id={`pwd-${userId}`} name="password" type="password" required autoComplete="new-password" className="input" style={fieldStyle} />
         {state?.errors?.password && <p className="mt-1 text-xs text-danger">{state.errors.password}</p>}
+        <p className="mt-1 text-[11px] text-muted">
+          12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.
+        </p>
       </div>
       <div className="flex items-center justify-end gap-2 md:col-span-2">
         {state?.message && (
