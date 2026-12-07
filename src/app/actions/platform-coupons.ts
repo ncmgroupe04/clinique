@@ -14,11 +14,24 @@ export async function createPlatformCoupon(formData: FormData): Promise<void> {
   const maxUsesRaw = String(formData.get("max_uses") ?? "").trim();
   const expiresRaw = String(formData.get("expires_at") ?? "").trim();
   if (!/^[A-Z0-9_-]{3,40}$/.test(code) || !Number.isInteger(discountValue) || discountValue < 0 || (discountType === "percent" && discountValue > 100)) return;
+  let maxUses: number | null = null;
+  if (maxUsesRaw) {
+    if (!/^\d+$/.test(maxUsesRaw)) return;
+    const parsedMaxUses = Number(maxUsesRaw);
+    if (!Number.isSafeInteger(parsedMaxUses) || parsedMaxUses <= 0) return;
+    maxUses = parsedMaxUses;
+  }
+  let expiresAt: string | null = null;
+  if (expiresRaw) {
+    const expiresDate = new Date(expiresRaw);
+    if (!Number.isFinite(expiresDate.getTime())) return;
+    expiresAt = expiresDate.toISOString();
+  }
   const supabase = createServiceClient();
   await supabase.from("platform_coupons").insert({
     code, discount_type: discountType, discount_value: discountValue,
-    max_uses: maxUsesRaw ? Number(maxUsesRaw) : null,
-    expires_at: expiresRaw ? new Date(expiresRaw).toISOString() : null,
+    max_uses: maxUses,
+    expires_at: expiresAt,
     description: String(formData.get("description") ?? "").slice(0, 300) || null,
   }).throwOnError();
   await logAudit({ userId: user.id, action: "platform_coupon_created", details: { code, discount_type: discountType, discount_value: discountValue } });
@@ -32,29 +45,15 @@ export async function applyPlatformCoupon(formData: FormData): Promise<void> {
   if (!z.string().uuid().safeParse(invoiceId).success || !/^[A-Z0-9_-]{3,40}$/.test(code)) return;
 
   const supabase = createServiceClient();
-  const { data: invoice } = await supabase.from("platform_invoices").select("id, amount, status, coupon_id, original_amount, discount_amount, vat_rate").eq("id", invoiceId).maybeSingle();
-  if (!invoice || invoice.status === "payee" || invoice.coupon_id) return;
-  const { data: coupon } = await supabase.from("platform_coupons").select("id, discount_type, discount_value, max_uses, used_count, expires_at, active").eq("code", code).maybeSingle();
-  if (!coupon?.active) return;
-  if (coupon.expires_at && new Date(coupon.expires_at as string).getTime() < Date.now()) return;
-  if (coupon.max_uses !== null && (coupon.used_count as number) >= (coupon.max_uses as number)) return;
-
-  const originalAmount = (invoice.original_amount as number | null) ?? (invoice.amount as number);
-  const existingDiscount = (invoice.discount_amount as number | null) ?? 0;
-  const vatRate = (invoice.vat_rate as number | null) ?? 0;
-  const baseBeforeCoupon = Math.max(0, originalAmount - existingDiscount);
-  const couponDiscount = coupon.discount_type === "percent"
-    ? Math.round(baseBeforeCoupon * (Math.min(100, coupon.discount_value as number) / 100))
-    : Math.min(baseBeforeCoupon, coupon.discount_value as number);
-  const totalDiscount = existingDiscount + couponDiscount;
-  const baseAfterCoupon = Math.max(0, originalAmount - totalDiscount);
-  const vatAmount = Math.round(baseAfterCoupon * (vatRate / 100));
-  const amount = baseAfterCoupon + vatAmount;
-
-  const { error } = await supabase.from("platform_invoices").update({ amount, discount_amount: totalDiscount, vat_amount: vatAmount, coupon_id: coupon.id }).eq("id", invoiceId);
+  const { data, error } = await supabase.rpc("apply_platform_coupon", {
+    p_invoice_id: invoiceId,
+    p_code: code,
+    p_actor_id: user.id,
+  });
   if (error) return;
-  await supabase.from("platform_coupons").update({ used_count: (coupon.used_count as number) + 1 }).eq("id", coupon.id);
-  await logAudit({ userId: user.id, action: "platform_coupon_applied", details: { invoice_id: invoiceId, coupon_id: coupon.id, discount_amount: couponDiscount } });
+  const result = (data ?? {}) as { ok?: boolean; coupon_id?: string; discount_amount?: number };
+  if (result.ok !== true || !result.coupon_id) return;
+  await logAudit({ userId: user.id, action: "platform_coupon_applied", details: { invoice_id: invoiceId, coupon_id: result.coupon_id, discount_amount: result.discount_amount ?? 0 } });
   revalidatePath("/admin/facturation");
 }
 
@@ -66,7 +65,16 @@ export async function createPlatformCreditNote(formData: FormData): Promise<void
   const refund = formData.get("refund") === "true";
   if (!z.string().uuid().safeParse(invoiceId).success || !Number.isInteger(amount) || amount <= 0 || reason.length < 3) return;
   const supabase = createServiceClient();
-  await supabase.from("platform_credit_notes").insert({ invoice_id: invoiceId, amount, reason, refund, created_by: user.id }).throwOnError();
+  const { data, error } = await supabase.rpc("create_platform_credit_note", {
+    p_invoice_id: invoiceId,
+    p_amount: amount,
+    p_reason: reason,
+    p_refund: refund,
+    p_created_by: user.id,
+  });
+  if (error) return;
+  const result = (data ?? {}) as { ok?: boolean };
+  if (result.ok !== true) return;
   await logAudit({ userId: user.id, action: "platform_credit_note_created", details: { invoice_id: invoiceId, amount, refund } });
   revalidatePath("/admin/facturation");
 }

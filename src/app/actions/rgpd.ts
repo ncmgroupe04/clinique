@@ -23,7 +23,8 @@ export async function anonymizeStructure(formData: FormData): Promise<{ message?
   const supabase = createServiceClient();
   const { error } = await supabase.rpc("anonymize_structure_rgpd", { p_structure_id: structureId });
   if (error) return { message: "Anonymisation impossible (vérifier contraintes / permissions)." };
-  await supabase.from("rgpd_requests").insert({ structure_id: structureId, requested_by: user.id, kind: "anonymize", status: "done", details: { scope: "patient + contact + notes" } });
+  const inserted = await supabase.from("rgpd_requests").insert({ structure_id: structureId, requested_by: user.id, kind: "anonymize", status: "done", details: { scope: "patient + contact + notes" } });
+  if (inserted.error) return { message: "Anonymisation appliquée mais suivi RGPD non enregistré ; vérification requise." };
   await logAudit({ structureId, userId: user.id, action: "rgpd_structure_anonymized", details: { structure_id: structureId } });
   revalidatePath("/admin/rgpd");
   return { success: true, message: "Structure anonymisée." };
@@ -37,9 +38,15 @@ export async function softDeleteStructure(formData: FormData): Promise<{ message
   if (confirm !== "SUPPRIMER") return { message: "Confirmation requise : saisissez SUPPRIMER." };
 
   const supabase = createServiceClient();
-  const { error } = await supabase.from("structures").update({ active: false, suspended: true, deleted_at: new Date().toISOString() }).eq("id", structureId);
-  if (error) return { message: "Suppression douce impossible." };
-  await supabase.from("rgpd_requests").insert({ structure_id: structureId, requested_by: user.id, kind: "delete", status: "done", details: { mode: "soft_delete" } });
+  const { data: updated, error } = await supabase
+    .from("structures")
+    .update({ active: false, suspended: true, deleted_at: new Date().toISOString() })
+    .eq("id", structureId)
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) return { message: "Suppression douce impossible." };
+  const inserted = await supabase.from("rgpd_requests").insert({ structure_id: structureId, requested_by: user.id, kind: "delete", status: "done", details: { mode: "soft_delete" } });
+  if (inserted.error) return { message: "Suppression appliquée mais suivi RGPD non enregistré ; vérification requise." };
   await logAudit({ structureId, userId: user.id, action: "rgpd_structure_soft_deleted", details: { structure_id: structureId } });
   revalidatePath("/admin/rgpd");
   return { success: true, message: "Structure désactivée / suppression douce." };
@@ -54,8 +61,16 @@ export async function rectifyStructureContact(formData: FormData): Promise<void>
   const address = String(formData.get("address") ?? "").trim().slice(0, 300) || null;
   if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return;
   const supabase = createServiceClient();
-  await supabase.from("structures").update({ contact_email: contactEmail, phone, address }).eq("id", structureId);
-  await supabase.from("rgpd_requests").insert({ structure_id: structureId, requested_by: user.id, kind: "rectify", status: "done" });
+  const { data: updated, error } = await supabase
+    .from("structures")
+    .update({ contact_email: contactEmail, phone, address })
+    .eq("id", structureId)
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) return;
+  const inserted = await supabase.from("rgpd_requests").insert({ structure_id: structureId, requested_by: user.id, kind: "rectify", status: "done" });
+  if (inserted.error) return;
+  await logAudit({ structureId, userId: user.id, action: "rgpd_structure_rectified", details: { structure_id: structureId } });
   revalidatePath("/admin/rgpd");
 }
 

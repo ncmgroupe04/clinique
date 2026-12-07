@@ -49,6 +49,30 @@ async function verifyStructure(structureId: string | null, role: Role) {
   return structureId;
 }
 
+async function removeCreatedAuthUser(
+  supabase: ReturnType<typeof createServiceClient>,
+  userId: string,
+): Promise<boolean> {
+  // Supabase Admin renvoie `{ error }`, il ne rejette pas forcément.
+  // Vérifier la réponse + faire un second contrôle, sans toucher un compte
+  // existant : `userId` vient uniquement de `createUser` de cette tentative.
+  try {
+    const profileRemoved = await supabase.from("profiles").delete().eq("id", userId);
+    if (profileRemoved.error) {
+      console.error("[admin-users] rollback profil impossible", { code: profileRemoved.error.code ?? "unknown" });
+    }
+    const removed = await supabase.auth.admin.deleteUser(userId);
+    if (removed.error) {
+      console.error("[admin-users] rollback compte impossible", { code: removed.error.code ?? removed.error.status ?? "unknown" });
+      return false;
+    }
+    return true;
+  } catch {
+    console.error("[admin-users] rollback compte impossible", { code: "exception" });
+    return false;
+  }
+}
+
 export async function createPlatformUser(formData: FormData): Promise<{ message?: string; success?: boolean }> {
   const actor = await requirePlatformAdmin();
 
@@ -87,8 +111,12 @@ export async function createPlatformUser(formData: FormData): Promise<{ message?
     active: true,
   });
   if (profileError) {
-    await supabase.auth.admin.deleteUser(created.user.id).catch(() => undefined);
-    return { message: "Création du profil impossible." };
+    const rollbackComplete = await removeCreatedAuthUser(supabase, created.user.id);
+    return {
+      message: rollbackComplete
+        ? "Création du profil impossible. Le compte temporaire a été annulé ; réessayez."
+        : "Création du profil impossible. Compte temporaire en attente de réconciliation ; contactez le support.",
+    };
   }
 
   await logAudit({ userId: actor.id, action: "admin_user_created", details: { target_user_id: created.user.id, role, structure_id: checkedStructure } });

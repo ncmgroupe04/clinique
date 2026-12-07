@@ -48,7 +48,13 @@ export async function setPlatformAnnouncementActive(formData: FormData): Promise
   if (!z.string().uuid().safeParse(id).success) return;
   const active = safe(formData, "active") === "true";
   const supabase = createServiceClient();
-  await supabase.from("platform_announcements").update({ active, updated_at: new Date().toISOString() }).eq("id", id);
+  const { data: updated, error } = await supabase
+    .from("platform_announcements")
+    .update({ active, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) return;
   await logAudit({ userId: user.id, action: active ? "platform_announcement_reactivated" : "platform_announcement_deactivated", details: { announcement_id: id } });
   revalidatePath("/admin/communications");
 }
@@ -59,7 +65,13 @@ export async function togglePlatformFeatureFlag(formData: FormData): Promise<voi
   if (!/^[a-z0-9_]+$/.test(key)) return;
   const enabled = safe(formData, "enabled") === "true";
   const supabase = createServiceClient();
-  await supabase.from("platform_feature_flags").update({ enabled, updated_at: new Date().toISOString() }).eq("key", key);
+  const { data: updated, error } = await supabase
+    .from("platform_feature_flags")
+    .update({ enabled, updated_at: new Date().toISOString() })
+    .eq("key", key)
+    .select("key")
+    .maybeSingle();
+  if (error || !updated) return;
   await logAudit({ userId: user.id, action: "feature_flag_updated", details: { key, enabled } });
   revalidatePath("/admin/communications");
 }

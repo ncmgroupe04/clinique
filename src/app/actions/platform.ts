@@ -46,7 +46,7 @@ export async function generatePlatformInvoices(formData: FormData): Promise<void
     const base = Math.max(0, originalAmount - discountAmount);
     const vatAmount = Math.round(base * (vatRate / 100));
     const amount = base + vatAmount;
-    await admin
+    const { error: invoiceError } = await admin
       .from("platform_invoices")
       .upsert(
         {
@@ -65,6 +65,10 @@ export async function generatePlatformInvoices(formData: FormData): Promise<void
         },
         { onConflict: "structure_id,period", ignoreDuplicates: true },
       );
+    if (invoiceError) {
+      console.error("platform_invoice_upsert", { code: invoiceError.code ?? "unknown", structure_id: s.id });
+      throw invoiceError;
+    }
   }
   revalidatePath("/admin/facturation");
 }
@@ -313,7 +317,7 @@ export async function updatePlatformSetting(formData: FormData): Promise<void> {
   }
   if (key === "vat_rate") {
     const rate = Number(value.replace(",", "."));
-    if (!Number.isFinite(rate) || rate < 0 || rate > 100) redirect("/admin/parametres?saved=invalid_vat");
+    if (!Number.isInteger(rate) || rate < 0 || rate > 100) redirect("/admin/parametres?saved=invalid_vat");
     value = String(rate);
   }
   if (key === "maintenance_mode" || key === "read_only_mode") {

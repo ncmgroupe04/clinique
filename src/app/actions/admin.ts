@@ -133,23 +133,45 @@ export async function toggleRegistrationFee(formData: FormData): Promise<void> {
   revalidatePath("/admin");
 }
 
+function isIntegerAtLeast(value: number, minimum = 0): boolean {
+  return Number.isInteger(value) && value >= minimum;
+}
+
 export async function createPlan(formData: FormData): Promise<void> {
   const user = await requireRole("platform_admin");
 
   const name = String(formData.get("name") ?? "").trim();
-  const monthlyPrice = Number(formData.get("monthly_price"));
+  const monthlyPriceRaw = formData.get("monthly_price");
+  const monthlyPrice = monthlyPriceRaw === null || monthlyPriceRaw === "" ? NaN : Number(monthlyPriceRaw);
   const registrationFeeRaw = formData.get("registration_fee");
   const registrationFee = registrationFeeRaw === null || registrationFeeRaw === "" ? 0 : Number(registrationFeeRaw);
-  const trialDays = formData.get("trial_days") === null || formData.get("trial_days") === "" ? 0 : Number(formData.get("trial_days"));
-  const annualDiscountPercent = formData.get("annual_discount_percent") === null || formData.get("annual_discount_percent") === "" ? 0 : Number(formData.get("annual_discount_percent"));
-  const durationDays = Number(formData.get("duration_days"));
-  const maxCashiers = formData.get("max_cashiers") === "" ? null : Number(formData.get("max_cashiers"));
-  const maxDocteurs = formData.get("max_docteurs") === "" ? null : Number(formData.get("max_docteurs"));
+  const trialDaysRaw = formData.get("trial_days");
+  const trialDays = trialDaysRaw === null || trialDaysRaw === "" ? 0 : Number(trialDaysRaw);
+  const annualDiscountRaw = formData.get("annual_discount_percent");
+  const annualDiscountPercent = annualDiscountRaw === null || annualDiscountRaw === "" ? 0 : Number(annualDiscountRaw);
+  const durationDaysRaw = formData.get("duration_days");
+  const durationDays = durationDaysRaw === null || durationDaysRaw === "" ? NaN : Number(durationDaysRaw);
+  const maxCashiersRaw = formData.get("max_cashiers");
+  const maxCashiers = maxCashiersRaw === null || maxCashiersRaw === "" ? null : Number(maxCashiersRaw);
+  const maxDocteursRaw = formData.get("max_docteurs");
+  const maxDocteurs = maxDocteursRaw === null || maxDocteursRaw === "" ? null : Number(maxDocteursRaw);
   const isUnlimited = formData.get("is_unlimited") === "true";
   const isPublic = formData.get("is_public") === "true";
-  const maxDocuments = formData.get("max_documents_per_month") === "" ? null : Number(formData.get("max_documents_per_month"));
+  const maxDocumentsRaw = formData.get("max_documents_per_month");
+  const maxDocuments = maxDocumentsRaw === null || maxDocumentsRaw === "" ? null : Number(maxDocumentsRaw);
   const features = formData.getAll("features").map(String);
-  if (!name || !Number.isFinite(monthlyPrice) || !Number.isFinite(durationDays) || !Number.isFinite(registrationFee) || !Number.isFinite(trialDays) || !Number.isFinite(annualDiscountPercent)) return;
+  if (
+    !name ||
+    !isIntegerAtLeast(monthlyPrice, 0) ||
+    !isIntegerAtLeast(durationDays, 1) ||
+    !isIntegerAtLeast(registrationFee, 0) ||
+    !isIntegerAtLeast(trialDays, 0) ||
+    !isIntegerAtLeast(annualDiscountPercent, 0) ||
+    annualDiscountPercent > 100 ||
+    (maxCashiers !== null && !isIntegerAtLeast(maxCashiers, 0)) ||
+    (maxDocteurs !== null && !isIntegerAtLeast(maxDocteurs, 0)) ||
+    (maxDocuments !== null && !isIntegerAtLeast(maxDocuments, 1))
+  ) return;
 
   const supabase = createServiceClient();
   const { data: created, error } = await supabase.from("subscription_plans").insert({
@@ -166,8 +188,14 @@ export async function createPlan(formData: FormData): Promise<void> {
     max_documents_per_month: isUnlimited ? null : maxDocuments,
     features,
   }).select("id").single();
-  if (!error && created) {
-    await supabase.from("plan_price_history").insert({ plan_id: created.id, monthly_price: monthlyPrice, registration_fee: registrationFee, recorded_by: user.id, reason: "Création" });
+  if (error) return;
+  if (!created) return;
+  const { error: historyError } = await supabase
+    .from("plan_price_history")
+    .insert({ plan_id: created.id, monthly_price: monthlyPrice, registration_fee: registrationFee, recorded_by: user.id, reason: "Création" });
+  if (historyError) {
+    await supabase.from("subscription_plans").delete().eq("id", created.id);
+    return;
   }
   await logAudit({
     userId: user.id,
@@ -188,23 +216,46 @@ export async function updatePlan(
   const name = String(formData.get("name") ?? "").trim();
   if (!id || !name) return { message: "Champs requis." };
 
-  const monthlyPrice = Number(formData.get("monthly_price"));
+  const monthlyPriceRaw = formData.get("monthly_price");
+  const monthlyPrice = monthlyPriceRaw === null || monthlyPriceRaw === "" ? NaN : Number(monthlyPriceRaw);
   const registrationFeeRaw = formData.get("registration_fee");
   const registrationFee = registrationFeeRaw === null || registrationFeeRaw === "" ? 0 : Number(registrationFeeRaw);
-  const trialDays = formData.get("trial_days") === null || formData.get("trial_days") === "" ? 0 : Number(formData.get("trial_days"));
-  const annualDiscountPercent = formData.get("annual_discount_percent") === null || formData.get("annual_discount_percent") === "" ? 0 : Number(formData.get("annual_discount_percent"));
-  const durationDays = Number(formData.get("duration_days"));
-  const maxCashiers = formData.get("max_cashiers") === "" ? null : Number(formData.get("max_cashiers"));
-  const maxDocteurs = formData.get("max_docteurs") === "" ? null : Number(formData.get("max_docteurs"));
+  const trialDaysRaw = formData.get("trial_days");
+  const trialDays = trialDaysRaw === null || trialDaysRaw === "" ? 0 : Number(trialDaysRaw);
+  const annualDiscountRaw = formData.get("annual_discount_percent");
+  const annualDiscountPercent = annualDiscountRaw === null || annualDiscountRaw === "" ? 0 : Number(annualDiscountRaw);
+  const durationDaysRaw = formData.get("duration_days");
+  const durationDays = durationDaysRaw === null || durationDaysRaw === "" ? NaN : Number(durationDaysRaw);
+  const maxCashiersRaw = formData.get("max_cashiers");
+  const maxCashiers = maxCashiersRaw === null || maxCashiersRaw === "" ? null : Number(maxCashiersRaw);
+  const maxDocteursRaw = formData.get("max_docteurs");
+  const maxDocteurs = maxDocteursRaw === null || maxDocteursRaw === "" ? null : Number(maxDocteursRaw);
   const isUnlimited = formData.get("is_unlimited") === "true";
   const isPublic = formData.get("is_public") === "true";
-  const maxDocuments = formData.get("max_documents_per_month") === "" ? null : Number(formData.get("max_documents_per_month"));
+  const maxDocumentsRaw = formData.get("max_documents_per_month");
+  const maxDocuments = maxDocumentsRaw === null || maxDocumentsRaw === "" ? null : Number(maxDocumentsRaw);
   const features = formData.getAll("features").map(String);
-  if (!Number.isFinite(monthlyPrice) || !Number.isFinite(durationDays) || !Number.isFinite(registrationFee) || !Number.isFinite(trialDays) || !Number.isFinite(annualDiscountPercent)) return { message: "Valeurs invalides." };
+  if (
+    !isIntegerAtLeast(monthlyPrice, 0) ||
+    !isIntegerAtLeast(durationDays, 1) ||
+    !isIntegerAtLeast(registrationFee, 0) ||
+    !isIntegerAtLeast(trialDays, 0) ||
+    !isIntegerAtLeast(annualDiscountPercent, 0) ||
+    annualDiscountPercent > 100 ||
+    (maxCashiers !== null && !isIntegerAtLeast(maxCashiers, 0)) ||
+    (maxDocteurs !== null && !isIntegerAtLeast(maxDocteurs, 0)) ||
+    (maxDocuments !== null && !isIntegerAtLeast(maxDocuments, 1))
+  ) return { message: "Valeurs invalides." };
 
   const supabase = createServiceClient();
-  const { data: previous } = await supabase.from("subscription_plans").select("monthly_price, registration_fee").eq("id", id).maybeSingle();
-  const { error } = await supabase
+  const { data: previous, error: previousError } = await supabase
+    .from("subscription_plans")
+    .select("monthly_price, registration_fee")
+    .eq("id", id)
+    .maybeSingle();
+  if (previousError) return { message: "Mise à jour impossible." };
+  if (!previous) return { message: "Formule introuvable." };
+  const { data: updated, error } = await supabase
     .from("subscription_plans")
     .update({
       name,
@@ -220,10 +271,21 @@ export async function updatePlan(
       max_documents_per_month: isUnlimited ? null : maxDocuments,
       features,
     })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
   if (error) return { message: "Mise à jour impossible." };
+  if (!updated) return { message: "Formule introuvable." };
   if (previous?.monthly_price !== monthlyPrice || previous?.registration_fee !== registrationFee) {
-    await supabase.from("plan_price_history").insert({ plan_id: id, monthly_price: monthlyPrice, registration_fee: registrationFee, recorded_by: user.id, reason: "Mise à jour" });
+    const { error: historyError } = await supabase
+      .from("plan_price_history")
+      .insert({ plan_id: id, monthly_price: monthlyPrice, registration_fee: registrationFee, recorded_by: user.id, reason: "Mise à jour" });
+    if (historyError) {
+      await logAudit({ userId: user.id, action: "plan_price_history_failed", details: { plan_id: id, name, monthly_price: monthlyPrice } });
+      revalidatePath("/admin/formules");
+      revalidateTag("plans", "max");
+      return { message: "Mise à jour appliquée mais historique non enregistré ; vérification requise." };
+    }
   }
   await logAudit({
     userId: user.id,

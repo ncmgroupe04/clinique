@@ -5,6 +5,16 @@ import { createServiceClient } from "@/lib/supabase/server";
 import ScreenHeader from "../../screen-header";
 import { anonymizeStructure, rectifyStructureContact, softDeleteStructure } from "@/app/actions/rgpd";
 
+async function anonymizeStructureForm(formData: FormData): Promise<void> {
+  "use server";
+  await anonymizeStructure(formData);
+}
+
+async function softDeleteStructureForm(formData: FormData): Promise<void> {
+  "use server";
+  await softDeleteStructure(formData);
+}
+
 export default async function AdminRgpdPage() {
   await connection();
   const user = await requireUser();
@@ -33,10 +43,10 @@ export default async function AdminRgpdPage() {
                 <td className="py-3 pr-3 text-xs">{(s.address as string | null) ?? "—"}</td>
                 <td className="py-3 pr-3">
                   <div className="flex flex-col gap-2">
-                    <a href={`/api/admin/rgpd/export?id=${s.id}`} className="btn-secondary" style={{ height: 34, padding: "0 10px", fontSize: 12 }}>Exporter JSON</a>
+                    <form method="post" action={`/api/admin/rgpd/export?id=${s.id}`}><button type="submit" className="btn-secondary" style={{ height: 34, padding: "0 10px", fontSize: 12, width: "auto" }}>Exporter JSON</button></form>
                     <form action={rectifyStructureContact} className="grid gap-1"><input type="hidden" name="id" value={s.id as string} /><input name="contact_email" type="email" defaultValue={(s.contact_email as string | null) ?? ""} className="input" style={{ height: 34 }} placeholder="Email" /><input name="phone" defaultValue={(s.phone as string | null) ?? ""} className="input" style={{ height: 34 }} placeholder="Tél" /><input name="address" defaultValue={(s.address as string | null) ?? ""} className="input" style={{ height: 34 }} placeholder="Adresse" /><button className="btn-secondary" type="submit" style={{ height: 34 }}>Rectifier</button></form>
-                    <form action={async (formData: FormData) => { await anonymizeStructure(formData); }} className="grid gap-1"><input type="hidden" name="id" value={s.id as string} /><input name="confirm" placeholder="ANONYMISER" className="input" style={{ height: 34 }} /><button className="btn-danger-solid" type="submit" style={{ height: 34, width: "auto" }}>Anonymiser</button></form>
-                    <form action={async (formData: FormData) => { await softDeleteStructure(formData); }} className="grid gap-1"><input type="hidden" name="id" value={s.id as string} /><input name="confirm" placeholder="SUPPRIMER" className="input" style={{ height: 34 }} /><button className="btn-danger-solid" type="submit" style={{ height: 34, width: "auto" }}>Suppression douce</button></form>
+                    <form action={anonymizeStructureForm} className="grid gap-1"><input type="hidden" name="id" value={s.id as string} /><input name="confirm" placeholder="ANONYMISER" className="input" style={{ height: 34 }} /><button className="btn-danger-solid" type="submit" style={{ height: 34, width: "auto" }}>Anonymiser</button></form>
+                    <form action={softDeleteStructureForm} className="grid gap-1"><input type="hidden" name="id" value={s.id as string} /><input name="confirm" placeholder="SUPPRIMER" className="input" style={{ height: 34 }} /><button className="btn-danger-solid" type="submit" style={{ height: 34, width: "auto" }}>Suppression douce</button></form>
                   </div>
                 </td>
               </tr>

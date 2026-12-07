@@ -273,7 +273,7 @@ export default function TarifsClient({
         ) : (
           <div>
             {effectiveServices.map((s) => (
-              <div key={s.id} className="ln">
+              <div key={s.id} className="ln flex-wrap items-center">
                 {editingId === s.id ? (
                   <div className="flex w-full flex-col gap-3">
                     <form
