@@ -60,10 +60,9 @@ export async function declareRenewalPayment(
  */
 export async function startWavePayment(
   _prev: WavePaymentState,
-  _formData: FormData,
+  formData: FormData,
 ): Promise<WavePaymentState> {
   void _prev;
-  void _formData;
   const user = await requireRole("structure_admin", "platform_admin");
   if (!user.structureId) return { message: "Aucune structure associée." };
   if (!waveApiConfigured()) {
@@ -78,23 +77,25 @@ export async function startWavePayment(
     .maybeSingle();
   if (!structure) return { message: "Structure introuvable." };
 
-  let planId = structure.plan_id;
+  // La formule vient du formulaire (choix explicite) ou de la formule déjà
+  // appliquée ; aucun repli silencieux vers « Standard ». La requête client
+  // ne fixe que l'identifiant : prix et formule sont relus en base.
+  const selectedPlanId = String(formData.get("planId") ?? "").trim();
+  const planId = selectedPlanId || structure.plan_id || null;
   const fields = "id, name, monthly_price";
-  let { data: plan } = planId
-    ? await supabase.from("subscription_plans").select(fields).eq("id", planId).maybeSingle()
-    : { data: null };
-  if (!plan) {
-    const fallback = await supabase
+  let plan = null;
+  if (planId) {
+    const result = await supabase
       .from("subscription_plans")
       .select(fields)
-      .ilike("name", "standard")
+      .eq("id", planId)
       .eq("active", true)
+      .eq("is_public", true)
       .maybeSingle();
-    plan = fallback.data;
-    planId = plan?.id ?? null;
+    plan = result.data;
   }
   if (!plan || !planId || plan.monthly_price <= 0) {
-    return { message: "Aucune formule avec un prix valide n'est disponible." };
+    return { message: "Choisissez une formule payante active avant de payer." };
   }
 
   const clientReference = newWaveClientReference(user.structureId);

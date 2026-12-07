@@ -34,6 +34,14 @@ export default async function AbonnementPage() {
         .maybeSingle()
     : { data: null };
 
+  const { data: availablePlans } = await supabase
+    .from("subscription_plans")
+    .select("id, name, monthly_price")
+    .eq("active", true)
+    .eq("is_public", true)
+    .gt("monthly_price", 0)
+    .order("monthly_price", { ascending: true });
+
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
       <ScreenHeader title="Abonnement" subtitle="Gérez votre formule et renouvelez votre abonnement." />
@@ -78,7 +86,14 @@ export default async function AbonnementPage() {
               Le paiement sera vérifié automatiquement auprès de Wave. Votre abonnement sera
               activé dès confirmation, sans attendre l&apos;administrateur.
             </p>
-            <WavePaymentButton />
+            <WavePaymentButton
+              plans={(availablePlans ?? []).map((p) => ({
+                id: p.id,
+                name: p.name,
+                monthly_price: p.monthly_price,
+              }))}
+              currentPlanId={structure?.plan_id ?? ""}
+            />
           </section>
         ) : (
           <section className="card flex flex-col items-center gap-4">

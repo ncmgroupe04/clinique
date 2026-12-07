@@ -104,14 +104,15 @@ export async function POST(request: Request) {
         .maybeSingle();
       plan = fallback.data;
     }
-    if (!plan) {
-      const standard = await supabase
+    if (!plan && structure.plan_id && !payment.plan_id) {
+      // Anciens paiements sans formule explicite : formule appliquée, jamais
+      // de repli silencieux vers « Standard ».
+      const fallback = await supabase
         .from("subscription_plans")
         .select(fields)
-        .ilike("name", "standard")
-        .eq("active", true)
+        .eq("id", structure.plan_id)
         .maybeSingle();
-      plan = standard.data;
+      plan = fallback.data;
     }
     if (!plan) {
       await supabase.from("wave_payment_events").delete().eq("id", event.id);

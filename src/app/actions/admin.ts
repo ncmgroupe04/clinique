@@ -47,18 +47,11 @@ export async function updateSubscription(formData: FormData): Promise<void> {
   if (!structure) return;
 
   const fields = "id, name, duration_days";
-  let { data: plan } = structure.plan_id
+  // Aucun repli vers « Standard » : la formule payée doit être choisie et
+  // appliquée explicitement avant validation. Formule vide / introuvable = refus.
+  const { data: plan } = structure.plan_id
     ? await supabase.from("subscription_plans").select(fields).eq("id", structure.plan_id).maybeSingle()
     : { data: null };
-  if (!plan) {
-    const fallback = await supabase
-      .from("subscription_plans")
-      .select(fields)
-      .ilike("name", "standard")
-      .eq("active", true)
-      .maybeSingle();
-    plan = fallback.data;
-  }
   if (!plan) return;
 
   // La durée vient de la formule payée, jamais d'une valeur fixe de 30 jours.
@@ -255,6 +248,10 @@ export async function validateRegistration(formData: FormData): Promise<void> {
     .from("structures")
     .update({ registration_fee_paid: true, active: true, suspended: false, subscription_ends_at: endsAt.toISOString() })
     .eq("id", id);
+  if (error) {
+    console.error("registration_validated_update", error.message);
+    return;
+  }
   await logAudit({
     structureId: id,
     userId: user.id,
@@ -272,7 +269,11 @@ export async function rejectRegistration(formData: FormData): Promise<void> {
   if (!id) return;
 
   const supabase = createServiceClient();
-  await supabase.from("structures").update({ active: false, suspended: true }).eq("id", id);
+  const { error } = await supabase.from("structures").update({ active: false, suspended: true }).eq("id", id);
+  if (error) {
+    console.error("registration_rejected_update", error.message);
+    return;
+  }
   await logAudit({
     structureId: id,
     userId: user.id,
