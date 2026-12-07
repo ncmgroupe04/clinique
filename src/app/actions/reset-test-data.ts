@@ -77,6 +77,23 @@ export async function lockTestData(): Promise<LockTestDataState> {
   return {
     success: true,
     message:
-      "Réinitialisation verrouillée. Elle ne sera plus proposée ni autorisée pour cette structure.",
+      "Réinitialisation verrouillée. Elle ne sera plus proposée ni autorisée tant que vous ne la déverrouillez pas.",
+  };
+}
+
+export async function unlockTestData(): Promise<LockTestDataState> {
+  const user = await requireRole("structure_admin");
+  if (!user.structureId) return { message: "Aucune structure associée." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("unlock_structure_test_data");
+  if (error) {
+    return { message: "Déverrouillage impossible." };
+  }
+
+  revalidatePath("/reglages");
+  return {
+    success: true,
+    message: "Réinitialisation déverrouillée. Le bouton de remise à zéro est de nouveau disponible.",
   };
 }
