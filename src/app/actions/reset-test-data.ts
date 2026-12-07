@@ -9,6 +9,11 @@ export type ResetTestDataState = {
   message?: string;
 };
 
+export type LockTestDataState = {
+  success?: boolean;
+  message?: string;
+};
+
 type ResetSummary = {
   tickets?: number;
   invoices?: number;
@@ -55,5 +60,23 @@ export async function resetTestData(
     message: `Réinitialisation terminée : ${summary.tickets ?? 0} ticket(s), ${
       summary.invoices ?? 0
     } facture(s) et ${summary.payments ?? 0} paiement(s) supprimés.`,
+  };
+}
+
+export async function lockTestData(): Promise<LockTestDataState> {
+  const user = await requireRole("structure_admin");
+  if (!user.structureId) return { message: "Aucune structure associée." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("lock_structure_test_data");
+  if (error) {
+    return { message: "Verrouillage impossible." };
+  }
+
+  revalidatePath("/reglages");
+  return {
+    success: true,
+    message:
+      "Réinitialisation verrouillée. Elle ne sera plus proposée ni autorisée pour cette structure.",
   };
 }

@@ -29,6 +29,13 @@ export default async function ReglagesPage() {
 
   const nextReceipt = await getNextReceipt(supabase, user.structureId);
   const dateLabel = new Date().toLocaleDateString("fr-FR");
+  const lockedAt = structure.test_data_locked_at
+    ? new Date(structure.test_data_locked_at as string).toLocaleDateString("fr-FR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : null;
 
   const [{ count: ticketCount }, { count: invoiceCount }] = await Promise.all([
     supabase
@@ -76,6 +83,7 @@ export default async function ReglagesPage() {
         <ResetTestData
           ticketCount={ticketCount ?? 0}
           invoiceCount={invoiceCount ?? 0}
+          lockedAt={lockedAt}
         />
       )}
     </div>
