@@ -36,7 +36,18 @@ function readLocalServices(): Service[] {
   if (typeof window === "undefined") return [];
   try {
     const stored = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? "[]");
-    if (Array.isArray(stored)) return stored as Service[];
+    if (Array.isArray(stored)) {
+      // On n'accepte que les vrais services locaux. D'anciennes versions ont pu
+      // stocker ici des copies de services de la base (identifiants non locaux) :
+      // elles provoquaient des doublons fantômes impossibles à modifier/supprimer.
+      return (stored as Service[]).filter(
+        (s) =>
+          s &&
+          typeof s.id === "string" &&
+          s.id.startsWith(LOCAL_PREFIX) &&
+          typeof s.name === "string",
+      );
+    }
   } catch {
     /* ignore */
   }
@@ -105,7 +116,11 @@ export default function TarifsClient({
     if (autoFocus) nameRef.current?.focus();
   }, [autoFocus]);
 
-  const effectiveServices = [...dbServices, ...localServices];
+  const dbNames = new Set(dbServices.map((s) => s.name.trim().toLowerCase()));
+  const effectiveServices = [
+    ...dbServices,
+    ...localServices.filter((s) => !dbNames.has(s.name.trim().toLowerCase())),
+  ];
   const isLocal = (id: string) => id.startsWith(LOCAL_PREFIX);
 
   const showState = (state: TarifState, fallback: string) => {

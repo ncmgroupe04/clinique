@@ -54,7 +54,12 @@ export async function createService(
     name: parsed.data.name,
     price: parsed.data.price,
   });
-  if (error) return { message: "Ajout impossible." };
+  if (error) {
+    // Index unique (structure, nom insensible à la casse) : message explicite
+    // au lieu d'un échec opaque.
+    if (error.code === "23505") return { message: "Un service porte déjà ce nom." };
+    return { message: "Ajout impossible." };
+  }
   await logAudit({
     structureId: user.structureId,
     userId: user.id,
@@ -107,8 +112,17 @@ export async function updateService(
     .from("services")
     .update({ name: parsed.data.name, price: parsed.data.price })
     .eq("id", parsed.data.id);
-  const { error } = user.structureId ? await query.eq("structure_id", user.structureId) : await query;
-  if (error) return { message: "Modification impossible." };
+  const { data, error } = user.structureId
+    ? await query.eq("structure_id", user.structureId).select("id")
+    : await query.select("id");
+  if (error?.code === "23505") {
+    return { message: "Un autre service porte déjà ce nom." };
+  }
+  // Sans vérification du nombre de lignes, une mise à jour refusée (service
+  // inexistant ou hors structure) renvoyait un faux succès.
+  if (error || !data || data.length === 0) {
+    return { message: "Modification impossible : service introuvable." };
+  }
   await logAudit({
     structureId: user.structureId,
     userId: user.id,

@@ -18,7 +18,13 @@ const PALETTE = [
   { bg: "#E4F5F8", border: "#BFE7EE", price: "#0E5A66" },
 ];
 
-export default function ServiceStep({ services }: { services: Service[] }) {
+export default function ServiceStep({
+  services,
+  canCreateOther,
+}: {
+  services: Service[];
+  canCreateOther: boolean;
+}) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [otherLabel, setOtherLabel] = useState("");
@@ -49,6 +55,7 @@ export default function ServiceStep({ services }: { services: Service[] }) {
   return (
     <>
       <div className="grid flex-1 content-start gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {canCreateOther && (
         <button
           type="button"
           onClick={() => setSelectedId("__other__")}
@@ -71,6 +78,7 @@ export default function ServiceStep({ services }: { services: Service[] }) {
             </span>
           )}
         </button>
+        )}
 
         {visibleServices.map((s, index) => {
           const on = selectedId === s.id;
@@ -104,6 +112,13 @@ export default function ServiceStep({ services }: { services: Service[] }) {
           );
         })}
       </div>
+
+      {!canCreateOther && (
+        <p className="text-sm text-muted">
+          La création d’un nouveau tarif ticket est réservée aux caissiers autorisés.
+          Demandez à l’administrateur d’activer ce réglage dans Réglages.
+        </p>
+      )}
 
       <div className="card flex flex-wrap items-end gap-4 px-7 py-[18px]">
         {other ? (

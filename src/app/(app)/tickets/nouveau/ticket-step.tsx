@@ -240,6 +240,7 @@ export default function TicketStep({
           <>
             <input type="hidden" name="service_id" value="" />
             <input type="hidden" name="other_label" value={service.label} />
+            <input type="hidden" name="other_price" value={service.price} />
           </>
         ) : (
           <input type="hidden" name="service_id" value={service.id ?? ""} />

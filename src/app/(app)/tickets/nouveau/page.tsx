@@ -48,6 +48,19 @@ export default async function NouveauTicketPage({
       </Link>
     ) : null;
   const supabase = await createClient();
+
+  // « Autre service » crée un vrai tarif ticket : on applique la même
+  // autorisation que l'écran Tarifs pour les caissiers.
+  let canCreateOther = user.role === "structure_admin";
+  if (user.role === "cashier") {
+    const { data: settings } = await supabase
+      .from("structures")
+      .select("cashier_can_manage_tarifs_tickets")
+      .eq("id", user.structureId)
+      .maybeSingle();
+    canCreateOther = settings?.cashier_can_manage_tarifs_tickets === true;
+  }
+
   const step2Requested = Boolean(sp.service) || sp.autre === "1";
 
   if (!step2Requested) {
@@ -78,7 +91,7 @@ export default async function NouveauTicketPage({
             </div>
           </div>
         </ScreenHeader>
-        <ServiceStep services={services ?? []} />
+        <ServiceStep services={services ?? []} canCreateOther={canCreateOther} />
       </div>
     );
   }
@@ -100,6 +113,7 @@ export default async function NouveauTicketPage({
       chosen = { id: data.id, label: data.name, price: data.price, other: false };
     }
   } else if (sp.autre === "1") {
+    if (!canCreateOther) redirect("/tickets/nouveau");
     const label = (sp.nom ?? "").trim();
     const price = Number(sp.prix);
     if (label && Number.isInteger(price) && price >= 0) {

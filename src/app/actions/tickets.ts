@@ -27,8 +27,10 @@ export async function createTicket(
     patient_name: formData.get("patient_name"),
     service_id: formData.get("service_id") ?? "",
     other_label: formData.get("other_label") ?? "",
-    // Prix et total ne sont jamais acceptés du navigateur :
-    // le prix vient de la base, le total est calculé par la RPC.
+    other_price: formData.get("other_price") ?? "",
+    // Pour un service existant, le prix vient de la base ; pour « Autre
+    // service », le prix saisi sert à créer/mettre à jour le tarif, puis la RPC
+    // relit toujours le prix en base pour calculer le total.
     advance: formData.get("advance") ?? 0,
     quantity: formData.get("quantity") ?? 1,
   });
@@ -43,27 +45,104 @@ export async function createTicket(
     return { message: e instanceof Error ? e.message : "Quota atteint." };
   }
 
-  // Les services ad hoc ("Autre service") doivent exister en base : leur prix
-  // ne peut pas être fixé par le navigateur. Seul un admin peut en créer un,
-  // à partir d'un tarif déjà enregistré pour sa structure.
+  // Les services ad hoc (« Autre service ») deviennent de vrais tarifs tickets :
+  // le nom et le prix saisis sont enregistrés. Si un tarif du même nom existe
+  // déjà (casse ignorée), il est réutilisé et son prix est mis à jour au lieu
+  // de créer un doublon.
   let serviceId = d.service_id && d.service_id !== "" ? d.service_id : null;
+  let serviceAudit:
+    | { action: "service_created" | "service_updated"; name: string; price: number }
+    | null = null;
   if (!serviceId) {
-    if (!d.other_label || user.role !== "structure_admin") {
-      return { message: "Sélectionnez un service existant." };
+    const label = (d.other_label ?? "").trim();
+    const price = d.other_price;
+    if (!label || price === undefined || !Number.isInteger(price) || price < 0) {
+      return { message: "Renseignez le nom et le prix du service." };
     }
+
     const admin = createServiceClient();
-    const { data: svc, error: svcErr } = await admin
+
+    // Créer ou modifier un tarif ticket reste soumis à l'autorisation tarifs
+    // du caissier : « Autre service » ne doit pas contourner ce réglage.
+    if (user.role === "cashier") {
+      const { data: settings } = await admin
+        .from("structures")
+        .select("cashier_can_manage_tarifs_tickets")
+        .eq("id", user.structureId)
+        .maybeSingle();
+      if (settings?.cashier_can_manage_tarifs_tickets !== true) {
+        return {
+          message:
+            "Création de tarif non autorisée. Choisissez un service existant ou demandez à l'administrateur d'activer la gestion des tarifs tickets.",
+        };
+      }
+    }
+    const { data: existing } = await admin
       .from("services")
-      .insert({
-        structure_id: user.structureId,
-        name: d.other_label,
-        price: 0,
-        active: true,
-      })
-      .select("id")
-      .single();
-    if (svcErr || !svc) return { message: "Création du service impossible." };
-    serviceId = svc.id;
+      .select("id, name")
+      .eq("structure_id", user.structureId)
+      .is("deleted_at", null);
+    const match = (existing ?? []).find(
+      (s) => String(s.name).trim().toLowerCase() === label.toLowerCase(),
+    );
+
+    if (match) {
+      const { data: updated, error: updateErr } = await admin
+        .from("services")
+        .update({ name: label, price, active: true })
+        .eq("id", match.id)
+        .eq("structure_id", user.structureId)
+        .select("id")
+        .single();
+      if (updateErr || !updated) return { message: "Création du service impossible." };
+      serviceId = updated.id;
+      serviceAudit = { action: "service_updated", name: label, price };
+    } else {
+      const { data: svc, error: svcErr } = await admin
+        .from("services")
+        .insert({
+          structure_id: user.structureId,
+          name: label,
+          price,
+          active: true,
+        })
+        .select("id")
+        .single();
+      if (svcErr || !svc) {
+        // Création concurrente du même nom : on réutilise la ligne existante.
+        const { data: raced } = await admin
+          .from("services")
+          .select("id, name")
+          .eq("structure_id", user.structureId)
+          .is("deleted_at", null);
+        const again = (raced ?? []).find(
+          (s) => String(s.name).trim().toLowerCase() === label.toLowerCase(),
+        );
+        if (!again) return { message: "Création du service impossible." };
+        const { data: updated, error: updateErr } = await admin
+          .from("services")
+          .update({ name: label, price, active: true })
+          .eq("id", again.id)
+          .eq("structure_id", user.structureId)
+          .select("id")
+          .single();
+        if (updateErr || !updated) return { message: "Création du service impossible." };
+        serviceId = updated.id;
+        serviceAudit = { action: "service_updated", name: label, price };
+      } else {
+        serviceId = svc.id;
+        serviceAudit = { action: "service_created", name: label, price };
+      }
+    }
+  }
+
+  if (serviceAudit) {
+    await logAudit({
+      structureId: user.structureId,
+      userId: user.id,
+      action: serviceAudit.action,
+      details: { name: serviceAudit.name, price: serviceAudit.price, source: "ticket" },
+    });
   }
 
   const supabase = await createClient();
