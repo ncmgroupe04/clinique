@@ -83,15 +83,12 @@ export async function mergeSupportTicket(formData: FormData): Promise<void> {
 }
 
 export async function submitSupportSatisfaction(formData: FormData): Promise<void> {
-  const user = await requireRole("platform_admin", "structure_admin", "cashier", "docteur");
+  await requireRole("platform_admin");
   const id = safe(formData, "id");
   const satisfaction = Number(formData.get("satisfaction"));
   if (!z.string().uuid().safeParse(id).success || !Number.isInteger(satisfaction) || satisfaction < 1 || satisfaction > 5) return;
 
   const supabase = createServiceClient();
-  const { data: ticket } = await supabase.from("support_tickets").select("id, structure_id").eq("id", id).maybeSingle();
-  if (!ticket) return;
-  if (user.role !== "platform_admin" && user.structureId !== ticket.structure_id) return;
   const { error } = await supabase.from("support_tickets").update({ satisfaction, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) return;
   revalidatePath("/admin/support");

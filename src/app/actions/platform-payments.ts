@@ -24,8 +24,19 @@ export async function startPlatformInvoicePayment(formData: FormData): Promise<{
   if ((invoice.amount as number) <= 0) return { message: "Montant nul." };
 
   const clientReference = `platform-${newWaveClientReference(id)}`.slice(0, 255);
+  // Une seule caisse Wave pending par facture. L'index unique DB + cette
+  // vérification empêchent deux checkouts simultanés / deux paiements.
+  const { data: activeCheckout, error: activeCheckoutError } = await supabase
+    .from("platform_payments")
+    .select("id")
+    .eq("invoice_id", id)
+    .eq("status", "pending")
+    .limit(1)
+    .maybeSingle();
+  if (activeCheckoutError) return { message: "Vérification paiement impossible." };
+  if (activeCheckout) return { message: "Un paiement est déjà en cours pour cette facture." };
   const { error } = await supabase.from("platform_payments").insert({ invoice_id: id, client_reference: clientReference, amount: invoice.amount, provider: "wave" });
-  if (error) return { message: "Préparation paiement impossible." };
+  if (error) return { message: error.code === "23505" ? "Un paiement est déjà en cours pour cette facture." : "Préparation paiement impossible." };
 
   let checkout: { id: string; wave_launch_url: string };
   try {

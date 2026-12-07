@@ -89,13 +89,32 @@ export async function POST(request: Request) {
           return NextResponse.json({ received: true });
         }
         const now = new Date().toISOString();
-        const { error: invoiceError } = await supabase
+        // Un seul paiement peut solder une facture : condition + RETURNING
+        // rend le décompte atomique même si deux webhooks arrivent ensemble.
+        const { data: invoiceUpdated, error: invoiceError } = await supabase
           .from("platform_invoices")
           .update({ status: "payee", paid_at: now, payment_method: "wave", provider: "wave", provider_reference: data.id })
-          .eq("id", platformPayment.invoice_id);
+          .eq("id", platformPayment.invoice_id)
+          .eq("status", "en_attente")
+          .select("id")
+          .maybeSingle();
         if (invoiceError) throw invoiceError;
-        await supabase.from("platform_payments").update({ status: "succeeded", session_id: data.id, completed_at: now }).eq("id", platformPayment.id);
-        await logAudit({ action: "platform_wave_payment_verified", details: { invoice_id: platformPayment.invoice_id, client_reference: reference, amount: platformPayment.amount } });
+        if (invoiceUpdated) {
+          const { error: paymentError } = await supabase
+            .from("platform_payments")
+            .update({ status: "succeeded", session_id: data.id, completed_at: now })
+            .eq("id", platformPayment.id)
+            .eq("status", "pending")
+            .select("id")
+            .maybeSingle();
+          if (paymentError) throw paymentError;
+          await logAudit({ action: "platform_wave_payment_verified", details: { invoice_id: platformPayment.invoice_id, client_reference: reference, amount: platformPayment.amount } });
+        } else {
+          // Un autre paiement a déjà soldé la facture : celui-ci ne doit pas
+          // être rejoué ni écraser `provider_reference` ; trace + réconciliation.
+          await supabase.from("platform_payments").update({ status: "failed", completed_at: now }).eq("id", platformPayment.id).eq("status", "pending");
+          await logAudit({ action: "platform_wave_duplicate_payment", details: { invoice_id: platformPayment.invoice_id, client_reference: reference, amount: platformPayment.amount } });
+        }
       }
       return NextResponse.json({ received: true });
     }

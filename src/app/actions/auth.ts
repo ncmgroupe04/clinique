@@ -55,48 +55,23 @@ export async function requestPasswordReset(
 }
 
 /**
- * Compte `auth.users` orphelin d'une inscription en échec (e-mail enregistré
- * mais aucun profil ni structure rattachés) : le supprime pour débloquer une
- * nouvelle tentative. Renvoie `true` si le compte a pu être retiré.
- * Un compte réellement utilisé n'est jamais touché : renvoie `false`.
+ * Contrôle explicite d'existence + contrainte d'unicité en base. Une erreur
+ * de vérification n'autorise jamais à continuer : aucun compte ou structure
+ * orphelin n'est supprimé automatiquement. Les anciens orphelins sont réservés
+ * à une procédure de réconciliation explicite et vérifiée.
  */
-async function removeOrphanAuthUser(
+async function removeCreatedAuthUser(
   admin: ReturnType<typeof createServiceClient>,
-  email: string,
-): Promise<boolean> {
-  let existingUser: { id: string; email?: string | null } | undefined;
-  const perPage = 200;
-  for (let page = 1; ; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
-    if (error) return false;
-    const users = data?.users ?? [];
-    existingUser = users.find((u) => (u.email ?? "").toLowerCase() === email);
-    if (existingUser) break;
-    if (users.length < perPage) return false;
+  userId: string,
+  createdNewUser: boolean,
+): Promise<void> {
+  if (!createdNewUser || !userId) return;
+  try {
+    const removed = await admin.auth.admin.deleteUser(userId);
+    if (removed.error) console.error("[signup] suppression du compte partiel impossible", { code: removed.error.code ?? removed.error.status ?? "unknown" });
+  } catch {
+    console.error("[signup] suppression du compte partiel impossible", { code: "exception" });
   }
-  if (!existingUser) return false;
-
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("id", existingUser.id)
-    .maybeSingle();
-  if (profile) return false;
-
-  const { data: structure } = await admin
-    .from("structures")
-    .select("id")
-    .eq("contact_email", email)
-    .limit(1)
-    .maybeSingle();
-  if (structure) return false;
-
-  const removed = await admin.auth.admin.deleteUser(existingUser.id);
-  if (removed.error) {
-    console.error("[signup] suppression du compte orphelin impossible:", removed.error.message);
-    return false;
-  }
-  return true;
 }
 
 export async function signup(
@@ -143,33 +118,26 @@ export async function signup(
     chosenTrialDays = Number(chosenPlan.trial_days ?? 7);
   }
 
-  // Un e-mail = une structure. On rejette explicitement l'adresse déjà
-  // enregistrée : la contrainte d'unicité en base reste la garantie finale
-  // (y compris en cas d'inscriptions simultanées).
-  const { data: emailOwner } = await admin
+  // Un e-mail = une structure. Toute présence existante bloque ; une erreur
+  // de vérification n'est pas interprétée comme « aucun doublon ». Rien n'est
+  // supprimé automatiquement. Contrôle + contrainte d'unicité empêchent les
+  // doublons (y compris inscriptions simultanées).
+  const { data: emailOwner, error: emailOwnerError } = await admin
     .from("structures")
-    .select("id, profiles(id)")
+    .select("id")
     .eq("contact_email", email)
     .limit(1)
     .maybeSingle();
+  if (emailOwnerError) {
+    console.error("[signup] vérification e-mail impossible", { code: emailOwnerError.code ?? "unknown" });
+    return { message: "Inscription impossible. Réessayez dans un instant." };
+  }
   if (emailOwner) {
-    const hasProfile = Array.isArray(emailOwner.profiles) && emailOwner.profiles.length > 0;
-    if (hasProfile) {
-      await logAudit({
-        action: "signup_blocked",
-        details: { email, reason: "email_already_registered" },
-      });
-      return { message: DUPLICATE_EMAIL_MESSAGE };
-    }
-    // Structure orpheline d'une inscription en échec (aucun profil rattaché) :
-    // retirer son squelette + ses modèles pour débloquer une nouvelle tentative.
-    await admin.from("print_templates").delete().eq("structure_id", emailOwner.id);
-    await admin.from("invoice_templates").delete().eq("structure_id", emailOwner.id);
-    const orphanRemoved = await admin.from("structures").delete().eq("id", emailOwner.id);
-    if (orphanRemoved.error) {
-      console.error("[signup] structure orpheline non supprimée:", orphanRemoved.error.message);
-      return { message: DUPLICATE_EMAIL_MESSAGE };
-    }
+    await logAudit({
+      action: "signup_blocked",
+      details: { email, reason: "email_already_registered" },
+    });
+    return { message: DUPLICATE_EMAIL_MESSAGE };
   }
 
   // Même nom ET même téléphone = même structure : une inscription répétée
@@ -199,27 +167,17 @@ export async function signup(
   // doublons (même en cas d'inscriptions simultanées).
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ticketordonnance.vercel.app";
   const supabase = await createClient();
-  const attempt = () =>
-    supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: `${siteUrl}/connexion` },
-    });
-
-  let { data, error } = await attempt();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${siteUrl}/connexion` },
+  });
 
   const identitiesEmpty = (u: NonNullable<typeof data.user> | null) =>
     !!u && Array.isArray(u.identities) && u.identities.length === 0;
 
   if ((!error && identitiesEmpty(data.user)) || (error && isEmailTaken(error))) {
-    // Compte orphelin d'une inscription échouée (e-mail enregistré mais aucun
-    // profil ni structure rattachés) ? On le retire pour permettre de réessayer.
-    // Un compte réellement utilisé reste intact : on refuse le doublon.
-    if (await removeOrphanAuthUser(admin, email)) {
-      ({ data, error } = await attempt());
-    } else {
-      return { message: DUPLICATE_EMAIL_MESSAGE };
-    }
+    return { message: DUPLICATE_EMAIL_MESSAGE };
   }
   if (!error && identitiesEmpty(data.user)) {
     return { message: DUPLICATE_EMAIL_MESSAGE };
@@ -229,15 +187,23 @@ export async function signup(
   }
 
   const userId = data.user.id;
+  // Ne supprimer dans `catch` que le compte créé par CETTE tentative.
+  // On n'arrive jamais ici pour un compte déjà rattaché (`existingProfile`).
+  const createdNewUser = !identitiesEmpty(data.user);
 
   // Une inscription répétée avec une adresse déjà utilisée renvoie l'utilisateur
   // existant. Sans ce contrôle, on créerait une deuxième structure sans profil :
   // un doublon vide, impossible à utiliser et visible dans l'administration.
-  const { data: existingProfile } = await admin
+  const { data: existingProfile, error: existingProfileError } = await admin
     .from("profiles")
     .select("id")
     .eq("id", userId)
     .maybeSingle();
+  if (existingProfileError) {
+    console.error("[signup] vérification profil impossible", { code: existingProfileError.code ?? "unknown" });
+    await removeCreatedAuthUser(admin, userId, createdNewUser);
+    return { message: "Inscription impossible. Réessayez dans un instant." };
+  }
   if (existingProfile) {
     return { message: DUPLICATE_EMAIL_MESSAGE };
   }
@@ -295,7 +261,7 @@ export async function signup(
         },
         { onConflict: "structure_id,kind" },
       );
-    if (printTemplate.error) console.warn("Modèle de facture standard non enregistré", printTemplate.error.message);
+    if (printTemplate.error) console.warn("Modèle de facture standard non enregistré", { code: printTemplate.error.code ?? "unknown" });
 
     const invoiceTemplate = await admin
       .from("invoice_templates")
@@ -321,7 +287,7 @@ export async function signup(
         });
       invoiceTemplateError = inserted.error;
     }
-    if (invoiceTemplateError) console.warn("Modèle de facture standard non enregistré", invoiceTemplateError.message);
+    if (invoiceTemplateError) console.warn("Modèle de facture standard non enregistré", { code: invoiceTemplateError.code ?? "unknown" });
 
     await logAudit({
       structureId: structure.id,
@@ -340,20 +306,25 @@ export async function signup(
     // ON DELETE CASCADE et doit être retiré explicitement. Si le compte auth
     // existait déjà, on n'y touche pas (on n'arrive ici qu'après contrôle).
     try {
-      const profilesRemoved = await admin.from("profiles").delete().eq("id", userId);
-      if (profilesRemoved.error) console.error("[signup] profil partiel non supprimé:", profilesRemoved.error.message);
+      // Compensation seulement pour les ressources créées par CETTE tentative.
+      if (createdNewUser) {
+        const profilesRemoved = await admin.from("profiles").delete().eq("id", userId);
+        if (profilesRemoved.error) console.error("[signup] profil partiel non supprimé", { code: profilesRemoved.error.code ?? "unknown" });
+      }
       if (partialStructureId) {
         const printsRemoved = await admin.from("print_templates").delete().eq("structure_id", partialStructureId);
-        if (printsRemoved.error) console.error("[signup] modèle d'impression partiel non supprimé:", printsRemoved.error.message);
+        if (printsRemoved.error) console.error("[signup] modèle d'impression partiel non supprimé", { code: printsRemoved.error.code ?? "unknown" });
         const invoicesRemoved = await admin.from("invoice_templates").delete().eq("structure_id", partialStructureId);
-        if (invoicesRemoved.error) console.error("[signup] modèle de facture partiel non supprimé:", invoicesRemoved.error.message);
+        if (invoicesRemoved.error) console.error("[signup] modèle de facture partiel non supprimé", { code: invoicesRemoved.error.code ?? "unknown" });
         const structureRemoved = await admin.from("structures").delete().eq("id", partialStructureId);
-        if (structureRemoved.error) console.error("[signup] structure partielle non supprimée:", structureRemoved.error.message);
+        if (structureRemoved.error) console.error("[signup] structure partielle non supprimée", { code: structureRemoved.error.code ?? "unknown" });
       }
-      const removed = await admin.auth.admin.deleteUser(userId);
-      if (removed.error) console.error("[signup] suppression du compte partiel impossible:", removed.error.message);
-    } catch (cleanupError) {
-      console.error("[signup] nettoyage après inscription en échec impossible:", cleanupError);
+      if (createdNewUser) {
+        const removed = await admin.auth.admin.deleteUser(userId);
+        if (removed.error) console.error("[signup] suppression du compte partiel impossible", { code: removed.error.code ?? removed.error.status ?? "unknown" });
+      }
+    } catch {
+      console.error("[signup] nettoyage après inscription en échec impossible", { code: "exception" });
     }
     // Deux inscriptions simultanées avec la même adresse : l'index unique
     // `structures_contact_email_unique` rejette la seconde.
