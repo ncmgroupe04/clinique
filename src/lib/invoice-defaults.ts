@@ -20,10 +20,12 @@ export const STANDARD_INVOICE_SETTINGS = {
   legal_footer: "",
   merge_rows: true,
   columns: [
-    { key: "quantite", label: "QTE", source: "quantite", visible: true, span: 1 },
-    { key: "designations", label: "DESIGNATIONS", source: "texte", visible: true, span: 1 },
-    { key: "prix_unitaire", label: "P. UNITAIRE", source: "prix_unitaire", visible: true, span: 1 },
-    { key: "total", label: "P. TOTAL", source: "total", visible: true, span: 1 },
+    { key: "label", label: "Soin", source: "label", visible: true, span: 1 },
+    { key: "date", label: "Date", source: "date", visible: true, span: 1 },
+    { key: "cotation", label: "Cotation", source: "cotation", visible: true, span: 1 },
+    { key: "quantite", label: "Qté", source: "quantite", visible: true, span: 1 },
+    { key: "prix_unitaire", label: "Prix unit.", source: "prix_unitaire", visible: true, span: 1 },
+    { key: "total", label: "Total", source: "total", visible: true, span: 1 },
   ],
   extra_rows: [],
 } as const;

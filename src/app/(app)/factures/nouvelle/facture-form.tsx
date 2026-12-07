@@ -3,6 +3,14 @@
 import { useActionState, useState } from "react";
 import { createInvoice, type InvoiceState } from "@/app/actions/invoices";
 import { useRouter } from "next/navigation";
+import {
+  buildInvoicePrintView,
+  resolveInvoiceColumns,
+  type InvoicePrintSettings,
+  type InvoicePrintSourceItem,
+} from "@/lib/invoice-print";
+import InvoicePrintTable from "@/components/invoice-table";
+import AmountInWordsText from "@/components/amount-in-words-text";
 
 type Care = { id: string; name: string; price: number; unit: string; category: string; cotation?: string | null };
 type Category = { name: string; slug: string; active: boolean };
@@ -133,6 +141,35 @@ export default function FactureForm({
   const itemsJson = JSON.stringify(
     lines.map((l) => ({ care_id: l.careId, care_name: l.name, quantity: l.qty, unit_price: Number(l.price) || 0, cotation: l.cotation, indice: l.indice, texte_libre: l.texte_libre, dents: l.dents })),
   );
+
+  // L'aperçu utilise exactement le même tableau que la facture enregistrée :
+  // mêmes colonnes, mêmes valeurs, même alignement.
+  const previewSettings: InvoicePrintSettings = {
+    ...(template?.settings ?? {}),
+    ...(invoiceTemplate?.settings ?? {}),
+  };
+  const previewItems: InvoicePrintSourceItem[] = lines.map((l) => ({
+    id: l.careId,
+    care_name: l.name,
+    quantity: l.qty,
+    unit_price: Number(l.price) || 0,
+    line_total: (Number(l.price) || 0) * l.qty,
+    cotation: l.cotation,
+    texte_libre: l.texte_libre,
+    dents: l.dents,
+  }));
+  const previewView = buildInvoicePrintView({
+    items: previewItems,
+    columns: resolveInvoiceColumns(previewSettings),
+    invoiceId: "apercu",
+    invoiceSubtotal: subtotal,
+    mode: "detailed",
+  });
+  const previewContext = {
+    patientName: patientName || "—",
+    documentDate: new Date().toLocaleDateString("fr-FR"),
+  };
+  const extraRows = ((previewSettings.extra_rows as string[] | undefined) ?? []).filter(Boolean);
 
   const tpl = {
     title: "Facture",
@@ -389,7 +426,24 @@ export default function FactureForm({
                     </td>
                     <td className="whitespace-nowrap px-2 py-2 text-[12px] font-bold">{fcfa((Number(l.price) || 0) * l.qty)}</td>
                     <td className="px-2 py-2">
-                      <button type="button" onClick={() => removeLine(l.careId)} className="x" style={{ width: 28, height: 28, fontSize: 13 }}>×</button>
+                      <button
+                        type="button"
+                        onClick={() => removeLine(l.careId)}
+                        className="x"
+                        title="Retirer ce soin"
+                        aria-label={`Retirer ${l.name}`}
+                        style={{
+                          width: 30,
+                          height: 30,
+                          fontSize: 18,
+                          fontWeight: 800,
+                          background: "#fee2e2",
+                          color: "#dc2626",
+                          border: "1.5px solid #fca5a5",
+                        }}
+                      >
+                        ×
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -420,7 +474,17 @@ export default function FactureForm({
                 type="button"
                 onClick={() => setAdvance(String(Math.max(0, Math.round(total))))}
                 className="btn-secondary"
-                style={{ height: 30, padding: "0 12px", borderRadius: 10, fontSize: 12, width: "auto" }}
+                style={{
+                  height: 30,
+                  padding: "0 12px",
+                  borderRadius: 10,
+                  fontSize: 12,
+                  width: "auto",
+                  background: "#f97316",
+                  border: "1.5px solid #ea580c",
+                  color: "#fff",
+                  fontWeight: 800,
+                }}
                 title="Remplir l'avance avec le total de la facture"
               >
                 Remplir le total
@@ -489,6 +553,7 @@ export default function FactureForm({
               <p className="font-bold text-lg leading-tight">{structure?.name || "Nom de la structure"}</p>
               {structure?.address && <p className="text-xs leading-tight">{structure.address}</p>}
               {structure?.phone && <p className="text-xs leading-tight">Tél. {structure.phone}</p>}
+              {structure?.header_text && <p className="text-xs leading-tight mt-1">{structure.header_text}</p>}
               {template?.header_text?.trim() && <p className="text-xs leading-tight mt-1">{template.header_text}</p>}
               {tpl.doctor_name?.trim() && <p className="text-xs leading-tight mt-1 font-bold">{tpl.doctor_name}</p>}
               {tpl.practice_line?.trim() && <p className="text-xs leading-tight">{tpl.practice_line}</p>}
@@ -502,30 +567,12 @@ export default function FactureForm({
             <div className="border-t border-dashed border-gray-400 my-2" />
             <p className="text-sm"><span className="font-bold">Patient :</span> {patientName || "—"}</p>
             <div className="border-t border-dashed border-gray-400 my-2" />
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="border-b border-gray-400">
-                  <th className="text-left py-1">Soin</th>
-                  {tpl.show_date && <th className="text-center py-1">Date</th>}
-                  {tpl.show_indice && <th className="text-center py-1">Cotation</th>}
-                  {tpl.show_quantity && <th className="text-right py-1">Qté</th>}
-                  {tpl.show_unit_price && <th className="text-right py-1">Prix unit.</th>}
-                  <th className="text-right py-1">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((l) => (
-                  <tr key={l.careId} className="border-b border-gray-200">
-                    <td className="py-1">{l.name}</td>
-                    {tpl.show_date && <td className="text-center py-1">{new Date().toLocaleDateString("fr-FR")}</td>}
-                    {tpl.show_indice && <td className="text-center py-1 font-semibold">{l.cotation || "—"}</td>}
-                    {tpl.show_quantity && <td className="text-right py-1">{l.qty}</td>}
-                    {tpl.show_unit_price && <td className="text-right py-1">{fcfa(Number(l.price) || 0)}</td>}
-                    <td className="text-right py-1">{fcfa((Number(l.price) || 0) * l.qty)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <InvoicePrintTable
+              columns={previewView.columns}
+              items={previewView.items}
+              context={previewContext}
+              mergeRows={Boolean(previewSettings.merge_rows)}
+            />
             <div className="border-t border-dashed border-gray-400 my-2" />
             <div className="text-sm space-y-1">
               <div className="flex justify-between"><span>Sous-total</span><span>{fcfa(subtotal)}</span></div>
@@ -534,9 +581,12 @@ export default function FactureForm({
               {tpl.show_advance && <div className="flex justify-between"><span>Avance</span><span>{fcfa(advanceValue)}</span></div>}
               <div className="flex justify-between font-bold"><span>Reste à payer</span><span>{fcfa(reste)}</span></div>
             </div>
+            {extraRows.map((line, i) => (
+              <p key={i} className="mt-2 text-xs italic"><AmountInWordsText text={line} amount={total} /></p>
+            ))}
             {tpl.legal_footer?.trim() && (
               <div className="mt-4 border-t border-dashed border-gray-400 pt-2 text-center text-[10px] leading-relaxed whitespace-pre-line">
-                {tpl.legal_footer}
+                <AmountInWordsText text={tpl.legal_footer} amount={total} />
               </div>
             )}
             <div className="border-t border-dashed border-gray-400 my-2" />

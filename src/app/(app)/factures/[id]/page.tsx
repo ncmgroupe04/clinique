@@ -1,20 +1,35 @@
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { formatCfa, formatDateTime } from "@/lib/format";
 import PrintButton from "./print-button";
 import Link from "next/link";
 import EncaisserButton from "@/app/(app)/encaisser-button";
 import CancelInvoiceButton from "./cancel-button";
+import {
+  buildInvoicePrintView,
+  resolveInvoiceColumns,
+  type InvoicePrintSettings,
+  type InvoicePrintSourceItem,
+} from "@/lib/invoice-print";
+import InvoicePrintTable from "@/components/invoice-table";
+import AmountInWordsText from "@/components/amount-in-words-text";
 
-export default async function FactureDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function FactureDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ print?: string | string[] }>;
+}) {
   await connection();
   const user = await requireUser();
   if (user.role !== "structure_admin" && user.role !== "cashier" && user.role !== "platform_admin") {
     redirect("/tableau");
   }
   const { id } = await params;
+  const printMode = (await searchParams).print === "detailed" ? "detailed" : "grouped";
 
   const supabase = await createClient();
   const { data: invoice } = await supabase
@@ -95,32 +110,52 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
   };
   const numberLabel = `${tpl.number_prefix}${invoice.year}-${String(invoice.number).padStart(4, "0")}`;
 
-  type InvoiceColumn = { key?: string; label: string; source: string; visible: boolean; span: number };
-  const columns = (((invoiceSettings.columns as InvoiceColumn[] | undefined) ?? [
-    { label: "Soin", source: "label", visible: true, span: 1 },
-    { label: "Date", source: "date", visible: true, span: 1 },
-    { label: "Cotation", source: "cotation", visible: true, span: 1 },
-    { label: "Qté", source: "quantite", visible: true, span: 1 },
-    { label: "Prix unit.", source: "prix_unitaire", visible: true, span: 1 },
-    { label: "Total", source: "total", visible: true, span: 1 },
-  ]) as InvoiceColumn[]).filter((c) => c.visible);
+  // La catégorie n'est pas stockée sur invoice_items : on la résout depuis le
+  // catalogue de la structure, ce qui fonctionne aussi pour les factures déjà
+  // enregistrées. Le caissier peut lire care_categories (migration 0057), mais
+  // on garde le client service filtré par structure pour être indépendant de
+  // l'ordre d'application des migrations.
+  const admin = createServiceClient();
+  const [{ data: cares }, { data: categories }] = await Promise.all([
+    supabase
+      .from("cares")
+      .select("name, category")
+      .eq("structure_id", invoice.structure_id),
+    admin
+      .from("care_categories")
+      .select("slug, name")
+      .eq("structure_id", invoice.structure_id),
+  ]);
 
-  const columnValue = (source: string, it: { care_name: string; quantity: number; unit_price: number; line_total: number; cotation: string | null; indice: string | null; texte_libre: string | null; dents: string | null }) => {
-    switch (source) {
-      case "patient": return invoice.patient_name;
-      case "date": return new Date(invoice.created_at).toLocaleDateString("fr-FR");
-      case "dents": return it.dents || "—";
-      case "label": return it.care_name;
-      // « Texte libre » = champ alphanumérique saisi sur la ligne de facture.
-      case "texte": return it.texte_libre || "—";
-      case "cotation": return it.cotation || "—";
-      case "indice": return it.indice || "—";
-      case "quantite": return it.quantity;
-      case "prix_unitaire": return formatCfa(it.unit_price);
-      case "total": return formatCfa(it.line_total);
-      default: return "";
-    }
-  };
+  const categoryLabelBySlug = new Map<string, string>();
+  for (const category of categories ?? []) {
+    categoryLabelBySlug.set(category.slug, category.name);
+  }
+  const categoryByCareName = new Map<string, string>();
+  for (const care of cares ?? []) {
+    const slug = care.category?.trim();
+    if (!slug) continue;
+    const label = categoryLabelBySlug.get(slug) ?? slug;
+    const key = care.name.trim().toLocaleLowerCase("fr");
+    if (!categoryByCareName.has(key)) categoryByCareName.set(key, label);
+  }
+
+  const rawItems: InvoicePrintSourceItem[] = (items ?? []).map((item) => ({
+    ...item,
+    category: categoryByCareName.get((item.care_name ?? "").trim().toLocaleLowerCase("fr")) ?? null,
+  }));
+  const printSettings = {
+    ...(template?.settings ?? {}),
+    ...invoiceSettings,
+  } as InvoicePrintSettings;
+  const columns = resolveInvoiceColumns(printSettings);
+  const printView = buildInvoicePrintView({
+    items: rawItems,
+    columns,
+    invoiceId: invoice.id,
+    invoiceSubtotal: invoice.subtotal,
+    mode: printMode,
+  });
 
   const logoUrl = structure?.logo_path
     ? `/api/logo?path=${encodeURIComponent(structure.logo_path)}`
@@ -167,30 +202,21 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
         <div className="border-t border-dashed border-gray-400 my-2" />
         <p className="text-sm"><span className="font-bold">Patient :</span> {invoice.patient_name}</p>
         <div className="border-t border-dashed border-gray-400 my-2" />
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-gray-400">
-              {columns.map((c, i) => (
-                <th key={`${c.key ?? c.source}-${i}`} className="text-center py-1" colSpan={c.span}>{c.label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(items ?? []).map((it, rowIndex) => (
-              <tr key={it.id} className="border-b border-gray-200">
-                {columns.map((c, i) => {
-                  const merge = Boolean((invoiceSettings.merge_rows as boolean | undefined) && (c.source === "patient" || c.source === "date"));
-                  if (merge && rowIndex > 0) return null;
-                  return (
-                    <td key={`${c.key ?? c.source}-${i}`} className="py-1 text-center" colSpan={c.span} rowSpan={merge ? (items ?? []).length : 1}>
-                      {columnValue(c.source, it)}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {printMode === "grouped" && (
+          <p className="mb-1 text-[11px] uppercase tracking-wide text-gray-600">
+            Montants regroupés par catégorie de soins
+          </p>
+        )}
+        <InvoicePrintTable
+          columns={printView.columns}
+          items={printView.items}
+          context={{
+            patientName: invoice.patient_name,
+            documentDate: new Date(invoice.created_at).toLocaleDateString("fr-FR"),
+          }}
+          mergeRows={printMode === "detailed" && Boolean((printSettings as { merge_rows?: boolean }).merge_rows)}
+          emphasizeLabels={printMode === "grouped"}
+        />
         <div className="border-t border-dashed border-gray-400 my-2" />
         <div className="text-sm space-y-1">
           <div className="flex justify-between"><span>Sous-total</span><span>{formatCfa(invoice.subtotal)}</span></div>
@@ -200,11 +226,11 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
           <div className="flex justify-between font-bold" style={{ fontSize: "16px" }}><span>Reste à payer</span><span>{formatCfa(invoice.remaining)}</span></div>
         </div>
         {((invoiceSettings.extra_rows as string[] | undefined) ?? []).filter(Boolean).map((line, i) => (
-          <p key={i} className="mt-2 text-xs italic">{line}</p>
+          <p key={i} className="mt-2 text-xs italic"><AmountInWordsText text={line} amount={invoice.total} /></p>
         ))}
         {tpl.legal_footer?.trim() && (
           <div className="mt-4 border-t border-dashed border-gray-400 pt-2 text-center text-[10px] leading-relaxed whitespace-pre-line">
-            {tpl.legal_footer}
+            <AmountInWordsText text={tpl.legal_footer} amount={invoice.total} />
           </div>
         )}
         <div className="border-t border-dashed border-gray-400 my-2" />
@@ -216,14 +242,31 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      <div className="no-print space-y-2">
-        <PrintButton invoiceId={invoice.id} />
-        {invoice.status === "actif" &&
-          (user.role === "structure_admin" || invoice.created_by === user.id) && (
-            <CancelInvoiceButton invoiceId={invoice.id} />
-          )}
+      <div className="no-print mx-auto w-full max-w-[210mm] space-y-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-center">
+          <div className="flex justify-center sm:justify-start">
+            {invoice.status === "actif" &&
+              (user.role === "structure_admin" || invoice.created_by === user.id) && (
+                <CancelInvoiceButton invoiceId={invoice.id} />
+              )}
+          </div>
+          <div className="flex justify-center">
+            {printMode === "detailed" ? (
+              <Link href="?print=grouped" className="btn-secondary w-full" style={{ height: 52, borderRadius: 14, fontSize: 15 }}>
+                Revenir à la facture simplifiée
+              </Link>
+            ) : (
+              <Link href="?print=detailed" className="btn-secondary w-full" style={{ height: 52, borderRadius: 14, fontSize: 15 }}>
+                Facture interne détaillée
+              </Link>
+            )}
+          </div>
+          <div className="flex justify-center sm:justify-end">
+            <PrintButton invoiceId={invoice.id} />
+          </div>
+        </div>
         {invoice.status === "actif" && invoice.remaining > 0 && (
-          <div className="flex justify-start">
+          <div className="flex justify-center">
             <EncaisserButton documentType="facture" documentId={invoice.id} remaining={invoice.remaining} />
           </div>
         )}

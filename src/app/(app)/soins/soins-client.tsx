@@ -57,6 +57,18 @@ export default function SoinsClient({
     return active.length ? active : source;
   })();
 
+  // Catégorie mémorisée entre deux ajouts : on garde la dernière pastille
+  // cochée pour ne pas avoir à rouvrir une liste à chaque soin.
+  const [createCategory, setCreateCategory] = useState(
+    () =>
+      activeCategories.find((cat) => cat.slug === "intervention")?.slug ??
+      activeCategories[0]?.slug ??
+      "intervention",
+  );
+  const selectedCategory = activeCategories.some((cat) => cat.slug === createCategory)
+    ? createCategory
+    : activeCategories[0]?.slug ?? createCategory;
+
   const cleanCares = (list: Care[]) =>
     list.filter((c) => c.name.trim().toLowerCase() !== "extraction");
   const effectiveCares = cleanCares(cares);
@@ -70,6 +82,10 @@ export default function SoinsClient({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (editState?.success) setEditingId(null);
   }, [editState]);
+  useEffect(() => {
+    // Après un ajout réussi, on remet le curseur sur le nom pour enchaîner.
+    if (createState?.success) nameRef.current?.focus();
+  }, [createState]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (catEditState?.success) setEditingCategoryId(null);
@@ -104,15 +120,52 @@ export default function SoinsClient({
                     <option value="séance">Séance</option>
                   </select>
                 </div>
-                <div>
-                  <label className="lbl" htmlFor="care-category">Catégorie</label>
-                  <select id="care-category" name="category" className="input" defaultValue="intervention" style={{ height: 44 }}>
-                    {activeCategories.map((cat) => (
-                      <option key={cat.id} value={cat.slug}>{cat.name}</option>
-                    ))}
-                  </select>
+                <div className="col-span-2">
+                  <span className="lbl" id="care-category-label">Catégorie</span>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="care-category-label"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {activeCategories.map((cat) => {
+                      const selected = selectedCategory === cat.slug;
+                      return (
+                        <label
+                          key={cat.id}
+                          className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-bold transition-colors focus-within:ring-2 focus-within:ring-accent/40"
+                          style={{
+                            borderColor: selected ? "#0b7a6b" : "#d5e0e6",
+                            background: selected ? "#0b7a6b" : "#fff",
+                            color: selected ? "#fff" : "#4b5f6b",
+                            boxShadow: selected ? "0 2px 8px rgba(11,122,107,.18)" : "none",
+                          }}
+                        >
+                          <input
+                            type="radio"
+                            name="category"
+                            value={cat.slug}
+                            checked={selected}
+                            onChange={() => setCreateCategory(cat.slug)}
+                            className="sr-only"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="flex h-4 w-4 items-center justify-center rounded-full border text-[10px] leading-none"
+                            style={{
+                              borderColor: selected ? "#fff" : "#b9c8d0",
+                              background: selected ? "#fff" : "transparent",
+                              color: "#0b7a6b",
+                            }}
+                          >
+                            {selected ? "✓" : ""}
+                          </span>
+                          {cat.name}
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div>
+                <div className="col-span-2">
                   <label className="lbl" htmlFor="care-cotation">Cotation</label>
                   <input id="care-cotation" name="cotation" maxLength={50} placeholder="Ex. D5" className="input" style={{ height: 44 }} />
                 </div>

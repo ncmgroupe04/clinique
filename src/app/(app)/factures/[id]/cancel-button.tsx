@@ -26,7 +26,7 @@ export default function CancelInvoiceButton({ invoiceId }: { invoiceId: string }
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="btn-danger-solid" style={{ height: 44, padding: "0 16px", borderRadius: 12, fontSize: 14, width: "auto" }}>
+      <button type="button" onClick={() => setOpen(true)} className="btn-danger-solid w-full" style={{ height: 52, padding: "0 12px", borderRadius: 14, fontSize: 15, textAlign: "center" }}>
         Annuler la facture
       </button>
     );

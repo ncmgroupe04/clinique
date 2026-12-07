@@ -8,6 +8,7 @@ const PAGE_SIZE = 20;
 
 const ACTION_LABELS: Record<string, string> = {
   signup: "Création de compte",
+  signup_blocked: "Inscription refusée (e-mail déjà utilisé)",
   login: "Connexion",
   login_failed: "Échec de connexion",
   logout: "Déconnexion",
@@ -173,8 +174,8 @@ export default async function JournalPage({
             </select>
           </div>
         )}
-        <button type="submit" className="btn-primary" style={{ height: 40, padding: "0 16px" }}>Filtrer</button>
-        <Link href="/journal" className="btn-secondary" style={{ height: 40, padding: "0 16px" }}>Réinitialiser</Link>
+        <button type="submit" className="btn-primary" style={{ height: 52, padding: "0 20px", borderRadius: 14 }}>Filtrer</button>
+        <Link href="/journal" className="btn-secondary" style={{ height: 52, padding: "0 20px", borderRadius: 14 }}>Réinitialiser</Link>
       </form>
 
       <section className="card overflow-x-auto">

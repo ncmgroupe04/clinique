@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import AmountInWordsText from "@/components/amount-in-words-text";
 
 type Kind = "ticket" | "facture" | "ordonnance";
 type InvoiceColumn = { key: string; label: string; source: string; visible: boolean; span: number };
@@ -323,39 +324,42 @@ export default function ImpressionClient({
             </p>
           </div>
 
-          <div>
-            <label className="lbl" htmlFor="header_text">
-              Texte du haut (en-tête)
-            </label>
-            <textarea
-              id="header_text"
-              className="in"
-              maxLength={500}
-              value={current.header_text}
-              onChange={(e) => setField("header_text", e.target.value)}
-              style={{ height: 110, padding: "12px 16px", resize: "vertical", lineHeight: 1.5 }}
-            />
-            <p className="mt-1 text-xs text-muted">{current.header_text.length}/500 caractères</p>
-          </div>
-
-          <div>
-            <label className="lbl" htmlFor="footer_text">
-              Texte du bas (pied de page)
-            </label>
-            <textarea
-              id="footer_text"
-              className="in"
-              maxLength={500}
-              value={current.footer_text}
-              onChange={(e) => setField("footer_text", e.target.value)}
-              style={{ height: 110, padding: "12px 16px", resize: "vertical", lineHeight: 1.5 }}
-            />
-            <p className="mt-1 text-xs text-muted">{current.footer_text.length}/500 caractères</p>
-          </div>
+          {active !== "facture" && (
+            <>
+              <div>
+                <label className="lbl" htmlFor="header_text">
+                  Texte du haut (en-tête)
+                </label>
+                <textarea
+                  id="header_text"
+                  className="in"
+                  maxLength={500}
+                  value={current.header_text}
+                  onChange={(e) => setField("header_text", e.target.value)}
+                  style={{ height: 110, padding: "12px 16px", resize: "vertical", lineHeight: 1.5 }}
+                />
+                <p className="mt-1 text-xs text-muted">{current.header_text.length}/500 caractères</p>
+              </div>
+              <div>
+                <label className="lbl" htmlFor="footer_text">
+                  Texte du bas (pied de page)
+                </label>
+                <textarea
+                  id="footer_text"
+                  className="in"
+                  maxLength={500}
+                  value={current.footer_text}
+                  onChange={(e) => setField("footer_text", e.target.value)}
+                  style={{ height: 110, padding: "12px 16px", resize: "vertical", lineHeight: 1.5 }}
+                />
+                <p className="mt-1 text-xs text-muted">{current.footer_text.length}/500 caractères</p>
+              </div>
+            </>
+          )}
 
           {active === "facture" && (
             <div className="rounded-[14px] border border-border bg-white p-4">
-              <h3 className="text-sm font-extrabold">Modèle de facture</h3>
+              <h3 className="text-sm font-extrabold">Modèles de facture</h3>
               <p className="mt-1 text-xs text-muted">Créez plusieurs modèles et choisissez celui utilisé par défaut.</p>
               <div className="mt-3 flex flex-wrap items-end gap-2">
                 <div className="min-w-[200px] flex-1">
@@ -379,7 +383,7 @@ export default function ImpressionClient({
                       .catch(() => setMessage({ ok: false, text: "Enregistrement impossible." }));
                   }}
                   className="btn-secondary"
-                  style={{ height: 44, padding: "0 16px", borderRadius: 12, fontSize: 13 }}
+                  style={{ height: 52, padding: "0 18px", borderRadius: 14, fontSize: 14 }}
                 >
                   Enregistrer le modèle
                 </button>
@@ -387,7 +391,7 @@ export default function ImpressionClient({
                   type="button"
                   onClick={() => { if (activeTemplateId) void deleteTemplate(activeTemplateId); }}
                   className="btn-danger-solid"
-                  style={{ height: 44, padding: "0 16px", borderRadius: 12, fontSize: 13, background: "#dc2626", color: "#fff" }}
+                  style={{ height: 52, padding: "0 18px", borderRadius: 14, fontSize: 14, background: "#dc2626", color: "#fff" }}
                 >
                   Supprimer le modèle
                 </button>
@@ -411,7 +415,7 @@ export default function ImpressionClient({
                   placeholder="Nom du nouveau modèle"
                   style={{ flex: 1, minWidth: 180 }}
                 />
-                <button type="button" onClick={() => void createTemplate()} className="btn-secondary" style={{ height: 44, padding: "0 16px", borderRadius: 12, fontSize: 13 }}>
+                <button type="button" onClick={() => void createTemplate()} className="btn-secondary" style={{ height: 52, padding: "0 18px", borderRadius: 14, fontSize: 14 }}>
                   + Nouveau modèle
                 </button>
               </div>
@@ -420,7 +424,101 @@ export default function ImpressionClient({
 
           {active === "facture" && (
             <div className="rounded-[14px] border border-border bg-white p-4">
-              <h3 className="text-sm font-extrabold">Colonnes du tableau</h3>
+              <h3 className="text-sm font-extrabold">Haut de page</h3>
+              <p className="mt-1 text-xs text-muted">
+                Ces informations apparaissent en tête de la facture imprimée, dans l’ordre ci-dessous.
+              </p>
+              <div className="mt-3 space-y-3">
+                <div>
+                  <label className="lbl" htmlFor="invoice-header-text">
+                    Texte du haut (sous l’en-tête de la structure)
+                  </label>
+                  <textarea
+                    id="invoice-header-text"
+                    className="in"
+                    maxLength={500}
+                    value={current.header_text}
+                    onChange={(e) => setField("header_text", e.target.value)}
+                    style={{ height: 90, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
+                  />
+                  <p className="mt-1 text-xs text-muted">{current.header_text.length}/500 caractères</p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="lbl" htmlFor="invoice-doctor">Docteur / praticien</label>
+                    <input
+                      id="invoice-doctor"
+                      className="in"
+                      maxLength={120}
+                      value={invoiceSettings.doctor_name}
+                      onChange={(e) => setInvoiceSettings((s) => ({ ...s, doctor_name: e.target.value }))}
+                      placeholder="Dr Exemple Test - Chirurgien-Dentiste"
+                    />
+                  </div>
+                  <div>
+                    <label className="lbl" htmlFor="invoice-practice">Complément cabinet</label>
+                    <input
+                      id="invoice-practice"
+                      className="in"
+                      maxLength={120}
+                      value={invoiceSettings.practice_line}
+                      onChange={(e) => setInvoiceSettings((s) => ({ ...s, practice_line: e.target.value }))}
+                      placeholder="Quartier Fictif, Ville Exemple"
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="lbl" htmlFor="invoice-title">Titre du document</label>
+                    <input
+                      id="invoice-title"
+                      className="in"
+                      maxLength={80}
+                      value={invoiceSettings.title}
+                      onChange={(e) => setInvoiceSettings((s) => ({ ...s, title: e.target.value }))}
+                      placeholder="Facture"
+                    />
+                  </div>
+                  <div>
+                    <label className="lbl" htmlFor="invoice-prefix">Préfixe du numéro</label>
+                    <input
+                      id="invoice-prefix"
+                      className="in"
+                      maxLength={20}
+                      value={invoiceSettings.number_prefix}
+                      onChange={(e) => setInvoiceSettings((s) => ({ ...s, number_prefix: e.target.value }))}
+                      placeholder="Ex. F-"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="lbl" htmlFor="invoice-intro">Texte d’introduction (au-dessus du tableau)</label>
+                  <textarea
+                    id="invoice-intro"
+                    className="in"
+                    maxLength={500}
+                    value={invoiceSettings.intro_text}
+                    onChange={(e) => setInvoiceSettings((s) => ({ ...s, intro_text: e.target.value }))}
+                    placeholder="Le Cabinet Exemple vous présente ses compliments…"
+                    style={{ height: 78, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
+                  />
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    checked={invoiceSettings.show_logo}
+                    onChange={(e) => setInvoiceSettings((s) => ({ ...s, show_logo: e.target.checked }))}
+                    className="h-4 w-4 accent-accent"
+                  />
+                  Afficher le logo
+                </label>
+              </div>
+            </div>
+          )}
+
+          {active === "facture" && (
+            <div className="rounded-[14px] border border-border bg-white p-4">
+              <h3 className="text-sm font-extrabold">Corps de la facture · Colonnes du tableau</h3>
               <p className="mt-1 text-xs text-muted">Ordre, libellé, source et fusion des colonnes de la facture.</p>
               <div className="mt-3 flex flex-wrap gap-2 px-6">
                 <span className="w-[120px] text-[11px] font-extrabold uppercase tracking-wide text-muted">Titre affiché</span>
@@ -451,6 +549,7 @@ export default function ImpressionClient({
                       <option value="date">Date</option>
                       <option value="dents">Dents</option>
                       <option value="label">Acte / soin</option>
+                      <option value="designation">Désignation</option>
                       <option value="cotation">Cotation</option>
                       <option value="indice">Indice</option>
                       <option value="quantite">Quantité</option>
@@ -498,90 +597,54 @@ export default function ImpressionClient({
                 />
                 Fusionner les cellules identiques (patient / date sur plusieurs actes)
               </label>
-              <div className="mt-3">
-                <label className="lbl" htmlFor="invoice-extra-rows">Lignes de texte supplémentaires (une par ligne)</label>
-                <textarea
-                  id="invoice-extra-rows"
-                  className="in"
-                  value={invoiceSettings.extra_rows.join("\n")}
-                  onChange={(e) => setInvoiceSettings((s) => ({ ...s, extra_rows: e.target.value.split("\n") }))}
-                  style={{ height: 80, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
-                />
-                <p className="mt-1 text-[11px] text-muted">
-                  Une ligne saisie = une ligne imprimée après le tableau (mentions, signature…).
-                  Cela ne remplace pas la colonne « Texte libre », qui affiche la désignation de chaque acte.
-                </p>
+              <div className="mt-4 border-t border-border pt-3">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-muted">Éléments du tableau</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {([
+                    ["show_date", "Colonne Date"],
+                    ["show_indice", "Colonne Indice / Cotation"],
+                    ["show_quantity", "Colonne Quantité"],
+                    ["show_unit_price", "Colonne Prix unitaire"],
+                    ["show_discount", "Ligne Remise"],
+                    ["show_advance", "Ligne Avance"],
+                  ] as const).map(([key, label]) => (
+                    <label key={key} className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                      <input
+                        type="checkbox"
+                        checked={invoiceSettings[key]}
+                        onChange={(e) => setInvoiceSettings((s) => ({ ...s, [key]: e.target.checked }))}
+                        className="h-4 w-4 accent-accent"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
               </div>
             </div>
           )}
 
           {active === "facture" && (
             <div className="rounded-[14px] border border-border bg-white p-4">
-              <h3 className="text-sm font-extrabold">Personnalisation de la facture</h3>
+              <h3 className="text-sm font-extrabold">Bas de page</h3>
               <p className="mt-1 text-xs text-muted">
-                Numérotation et éléments affichés sur les factures imprimées.
+                Ce qui apparaît en pied de facture, dans l’ordre ci-dessous.
               </p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 space-y-3">
                 <div>
-                  <label className="lbl" htmlFor="invoice-title">Titre du document</label>
-                  <input
-                    id="invoice-title"
+                  <label className="lbl" htmlFor="invoice-footer-text">Texte du bas (pied de page)</label>
+                  <textarea
+                    id="invoice-footer-text"
                     className="in"
-                    maxLength={80}
-                    value={invoiceSettings.title}
-                    onChange={(e) => setInvoiceSettings((s) => ({ ...s, title: e.target.value }))}
-                    placeholder="Facture"
+                    maxLength={500}
+                    value={current.footer_text}
+                    onChange={(e) => setField("footer_text", e.target.value)}
+                    placeholder="Merci de votre confiance"
+                    style={{ height: 78, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
                   />
+                  <p className="mt-1 text-xs text-muted">{current.footer_text.length}/500 caractères</p>
                 </div>
-                <div>
-                  <label className="lbl" htmlFor="invoice-prefix">Préfixe du numéro</label>
-                  <input
-                    id="invoice-prefix"
-                    className="in"
-                    maxLength={20}
-                    value={invoiceSettings.number_prefix}
-                    onChange={(e) => setInvoiceSettings((s) => ({ ...s, number_prefix: e.target.value }))}
-                    placeholder="Ex. F-"
-                  />
-                </div>
-              </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="lbl" htmlFor="invoice-doctor">Docteur / praticien</label>
-                  <input
-                    id="invoice-doctor"
-                    className="in"
-                    maxLength={120}
-                    value={invoiceSettings.doctor_name}
-                    onChange={(e) => setInvoiceSettings((s) => ({ ...s, doctor_name: e.target.value }))}
-                    placeholder="Dr Exemple Test - Chirurgien-Dentiste"
-                  />
-                </div>
-                <div>
-                  <label className="lbl" htmlFor="invoice-practice">Complément cabinet</label>
-                  <input
-                    id="invoice-practice"
-                    className="in"
-                    maxLength={120}
-                    value={invoiceSettings.practice_line}
-                    onChange={(e) => setInvoiceSettings((s) => ({ ...s, practice_line: e.target.value }))}
-                    placeholder="Quartier Fictif, Ville Exemple"
-                  />
-                </div>
-              </div>
-              <div className="mt-3">
-                <label className="lbl" htmlFor="invoice-intro">Texte d’introduction</label>
-                <textarea
-                  id="invoice-intro"
-                  className="in"
-                  maxLength={500}
-                  value={invoiceSettings.intro_text}
-                  onChange={(e) => setInvoiceSettings((s) => ({ ...s, intro_text: e.target.value }))}
-                  placeholder="Le Cabinet Exemple vous présente ses compliments…"
-                  style={{ height: 78, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
-                />
-              </div>
-              <div className="mt-3">
+
+              <div>
                 <label className="lbl" htmlFor="invoice-legal">Bas de page propre à la facture</label>
                 <textarea
                   id="invoice-legal"
@@ -593,27 +656,31 @@ export default function ImpressionClient({
                   style={{ height: 90, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
                 />
               </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {([
-                  ["show_logo", "Afficher le logo"],
-                  ["show_date", "Colonne Date"],
-                  ["show_indice", "Colonne Indice / Cotation"],
-                  ["show_quantity", "Colonne Quantité"],
-                  ["show_unit_price", "Colonne Prix unitaire"],
-                  ["show_discount", "Ligne Remise"],
-                  ["show_advance", "Ligne Avance"],
-                  ["show_stamp", "Cachet / Signature"],
-                ] as const).map(([key, label]) => (
-                  <label key={key} className="flex cursor-pointer items-center gap-2 text-sm text-ink">
-                    <input
-                      type="checkbox"
-                      checked={invoiceSettings[key]}
-                      onChange={(e) => setInvoiceSettings((s) => ({ ...s, [key]: e.target.checked }))}
-                      className="h-4 w-4 accent-accent"
-                    />
-                    {label}
-                  </label>
-                ))}
+              <div>
+                <label className="lbl" htmlFor="invoice-extra-rows">Lignes de texte supplémentaires (une par ligne)</label>
+                <textarea
+                  id="invoice-extra-rows"
+                  className="in"
+                  value={invoiceSettings.extra_rows.join("\n")}
+                  onChange={(e) => setInvoiceSettings((s) => ({ ...s, extra_rows: e.target.value.split("\n") }))}
+                  style={{ height: 80, padding: "10px 12px", resize: "vertical", lineHeight: 1.4 }}
+                />
+                <p className="mt-1 text-[11px] text-muted">
+                  Une ligne saisie = une ligne imprimée après le tableau (mentions, signature…).
+                  Le total en lettres est ajouté automatiquement à une ligne terminée par « somme de : »,
+                  ou via le jeton <code>{"{{montant_en_lettres}}"}</code>.
+                  Cela ne remplace pas les colonnes « Désignation » / « Texte libre », qui affichent la désignation de chaque acte.
+                </p>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={invoiceSettings.show_stamp}
+                  onChange={(e) => setInvoiceSettings((s) => ({ ...s, show_stamp: e.target.checked }))}
+                  className="h-4 w-4 accent-accent"
+                />
+                Cachet / Signature
+              </label>
               </div>
             </div>
           )}
@@ -799,12 +866,12 @@ export default function ImpressionClient({
                     </tbody>
                   </table>
                   {invoiceSettings.extra_rows.filter(Boolean).map((line, i) => (
-                    <p key={i} className="mt-2 text-xs italic">{line}</p>
+                    <p key={i} className="mt-2 text-xs italic"><AmountInWordsText text={line} amount={108000} /></p>
                   ))}
                   <div className="mt-3 flex justify-between font-bold"><span>TOTAL</span><span>108 000 F</span></div>
                   {invoiceSettings.legal_footer?.trim() && (
                     <div className="mt-4 border-t border-dashed border-gray-400 pt-2 text-center text-[10px] leading-relaxed whitespace-pre-line">
-                      {invoiceSettings.legal_footer}
+                      <AmountInWordsText text={invoiceSettings.legal_footer} amount={108000} />
                     </div>
                   )}
                 </>
