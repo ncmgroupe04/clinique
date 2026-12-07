@@ -121,6 +121,26 @@ export async function signup(
   const email = normalizeEmail(parsed.data.email);
   const admin = createServiceClient();
 
+  // Formule choisie : la valider AVANT `supabase.auth.signUp`, pour qu'une
+  // `planId` syntaxiquement valide mais inexistante ne crée jamais un compte
+  // e-mail orphelin. Vide = essai gratuit 7 jours (aucune formule restreignant).
+  let chosenPlanId: string | null = null;
+  let chosenPlanName: string | null = null;
+  if (planId) {
+    const { data: chosenPlan } = await admin
+      .from("subscription_plans")
+      .select("id, name")
+      .eq("id", planId)
+      .eq("active", true)
+      .eq("is_public", true)
+      .maybeSingle();
+    if (!chosenPlan) {
+      return { message: "Formule d'abonnement indisponible. Choisissez une autre formule ou l'essai gratuit." };
+    }
+    chosenPlanId = chosenPlan.id;
+    chosenPlanName = chosenPlan.name;
+  }
+
   // Un e-mail = une structure. On rejette explicitement l'adresse déjà
   // enregistrée : la contrainte d'unicité en base reste la garantie finale
   // (y compris en cas d'inscriptions simultanées).
@@ -221,25 +241,6 @@ export async function signup(
   }
 
   // Create structure + profile using service role (bypasses RLS for bootstrap).
-  // Formule choisie : vérifier qu'elle existe et qu'elle est proposée ;
-  // vide = essai gratuit 7 jours (aucune formule restreignant).
-  let chosenPlanId: string | null = null;
-  let chosenPlanName: string | null = null;
-  if (planId) {
-    const { data: chosenPlan } = await admin
-      .from("subscription_plans")
-      .select("id, name")
-      .eq("id", planId)
-      .eq("active", true)
-      .eq("is_public", true)
-      .maybeSingle();
-    if (!chosenPlan) {
-      return { message: "Formule d'abonnement indisponible. Choisissez une autre formule ou l'essai gratuit." };
-    }
-    chosenPlanId = chosenPlan.id;
-    chosenPlanName = chosenPlan.name;
-  }
-
   let partialStructureId: string | null = null;
   try {
     const trialEnds = new Date();

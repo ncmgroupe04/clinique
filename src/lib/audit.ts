@@ -22,11 +22,16 @@ export async function logAudit(entry: AuditEntry): Promise<void> {
   }
 
   const supabase = createServiceClient();
-  await supabase.from("audit_log").insert({
+  const { error } = await supabase.from("audit_log").insert({
     structure_id: entry.structureId ?? null,
     user_id: entry.userId ?? null,
     action: entry.action,
     ticket_id: entry.ticketId ?? null,
     details,
   });
+  // Ne jamais faire échouer le métier sur l'audit, mais rendre la perte
+  // visible sans journaliser les données insérées ni les erreurs brutes.
+  if (error) {
+    console.error("[audit] insertion impossible", { action: entry.action, code: error.code ?? "unknown" });
+  }
 }
