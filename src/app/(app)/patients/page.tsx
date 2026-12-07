@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { assertPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
 import PatientsClient, { type PatientDocument, type PatientRow } from "./patients-client";
@@ -84,6 +85,11 @@ export default async function PatientsPage() {
   const user = await requireUser();
   if (user.role === "platform_admin" || user.role === "cashier") redirect("/tableau");
   if (!user.structureId) redirect("/tableau");
+  try {
+    await assertPlanFeature(user.structureId, "patients");
+  } catch {
+    redirect("/tableau");
+  }
 
   const supabase = await createClient();
   const [ticketsRes, invoicesRes, prescriptionsRes, patientsRes] = await Promise.all([

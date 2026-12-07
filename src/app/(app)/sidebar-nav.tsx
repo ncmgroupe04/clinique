@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { filterCashierItems, type CashierTarifsAccess } from "@/lib/cashier-access";
+import { planIncludesFeature } from "@/lib/plan-features";
 
 type Role = "platform_admin" | "structure_admin" | "cashier" | "docteur";
 
@@ -157,13 +158,17 @@ type Group = {
 export default function SidebarNav({
   role,
   cashierTarifs = { soins: false, tickets: false },
+  planFeatures = null,
 }: {
   role: Role;
   cashierTarifs?: CashierTarifsAccess;
+  /** null = aucune restriction de formule. */
+  planFeatures?: string[] | null;
 }) {
   const pathname = usePathname();
   const ticketAccess = role === "structure_admin" || role === "cashier" || role === "platform_admin";
   const adminAccess = role === "structure_admin" || role === "platform_admin";
+  const hasFeature = (feature: string) => planIncludesFeature(planFeatures, feature);
 
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const containerRef = useRef<HTMLElement>(null);
@@ -246,8 +251,12 @@ export default function SidebarNav({
         icon: "history",
       });
     }
-    cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users" });
-    cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar" });
+    if (hasFeature("patients")) {
+      cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users" });
+    }
+    if (hasFeature("agenda")) {
+      cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar" });
+    }
     // Chez le caissier, les notifications passent dans l'en-tête.
     if (role !== "cashier") {
       cliniqueItems.push({ href: "/notifications", label: "Notifications", icon: "bell" });

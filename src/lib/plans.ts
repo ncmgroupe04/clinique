@@ -1,16 +1,22 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import { planIncludesFeature } from "@/lib/plan-features";
+
+/** Vrai si la fonctionnalité est incluse dans la formule de la structure. */
+export async function hasPlanFeature(structureId: string, feature: string): Promise<boolean> {
+  const admin = createServiceClient();
+  const { data: structure } = await admin.from("structures").select("plan_id").eq("id", structureId).maybeSingle();
+  if (!structure?.plan_id) return true; // période d'essai / formule ami
+  const { data: plan } = await admin.from("subscription_plans").select("features, is_unlimited").eq("id", structure.plan_id).maybeSingle();
+  if (!plan) return false; // échec fermé
+  if (plan.is_unlimited) return true;
+  const features = Array.isArray(plan.features) ? (plan.features as string[]) : [];
+  // Une liste vide n'autorise rien.
+  return planIncludesFeature(features, feature);
+}
 
 /** Vérifie qu'une fonctionnalité est incluse dans la formule de la structure. */
 export async function assertPlanFeature(structureId: string, feature: string): Promise<void> {
-  const admin = createServiceClient();
-  const { data: structure } = await admin.from("structures").select("plan_id").eq("id", structureId).maybeSingle();
-  if (!structure?.plan_id) return; // période d'essai / formule ami
-  const { data: plan } = await admin.from("subscription_plans").select("features, is_unlimited").eq("id", structure.plan_id).maybeSingle();
-  if (!plan) throw new Error("Formule introuvable."); // échec fermé
-  if (plan.is_unlimited) return;
-  const features = Array.isArray(plan.features) ? (plan.features as string[]) : [];
-  // Une liste vide n'autorise plus tout : elle n'autorise rien.
-  if (!features.includes(feature)) {
+  if (!(await hasPlanFeature(structureId, feature))) {
     throw new Error(`La fonctionnalité « ${feature} » n'est pas incluse dans votre formule.`);
   }
 }

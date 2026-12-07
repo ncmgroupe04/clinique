@@ -55,6 +55,8 @@ export default async function AppLayout({
   let renewalAlert: string | null = null;
   let unreadNotifications = 0;
   let cashierTarifs = { soins: false, tickets: false };
+  // null = aucune restriction de formule (essai, formule illimitée).
+  let planFeatures: string[] | null = null;
   const maintenanceMode = await isFeatureEnabled("maintenance_mode", false);
 
   const nowMs = Date.now();
@@ -83,7 +85,7 @@ export default async function AppLayout({
     const supabase = createServiceClient();
     const { data: structure } = await supabase
       .from("structures")
-      .select("active, suspended, subscription_ends_at, cashier_can_manage_tarifs_soins, cashier_can_manage_tarifs_tickets")
+      .select("active, suspended, subscription_ends_at, plan_id, cashier_can_manage_tarifs_soins, cashier_can_manage_tarifs_tickets")
       .eq("id", user.structureId)
       .maybeSingle();
     const now = new Date();
@@ -97,6 +99,18 @@ export default async function AppLayout({
       soins: structure?.cashier_can_manage_tarifs_soins === true,
       tickets: structure?.cashier_can_manage_tarifs_tickets === true,
     };
+    if (structure?.plan_id) {
+      const { data: plan } = await supabase
+        .from("subscription_plans")
+        .select("features, is_unlimited")
+        .eq("id", structure.plan_id)
+        .maybeSingle();
+      planFeatures = plan?.is_unlimited
+        ? null
+        : Array.isArray(plan?.features)
+          ? (plan.features as string[])
+          : [];
+    }
     if (structure?.subscription_ends_at && (user.role === "cashier" || user.role === "docteur")) {
       const days = Math.ceil(
         (new Date(structure.subscription_ends_at).getTime() - now.getTime()) / 86_400_000,
@@ -112,7 +126,7 @@ export default async function AppLayout({
       enabled={user.role === "cashier"}
     >
     <div className="flex min-h-screen bg-bg print:min-h-0 print:bg-white">
-      <SidebarNav role={user.role} cashierTarifs={cashierTarifs} />
+      <SidebarNav role={user.role} cashierTarifs={cashierTarifs} planFeatures={planFeatures} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="print:hidden flex items-center justify-end gap-3 px-6 py-3 lg:px-10 lg:py-4">
           {(user.role === "platform_admin" || user.role === "cashier") && (

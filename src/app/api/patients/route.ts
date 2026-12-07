@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 
@@ -18,6 +19,12 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
   if (!user.structureId || !ALLOWED.includes(user.role)) {
     return NextResponse.json({ error: "Accès refusé." }, { status: 403 });
+  }
+  if (!(await hasPlanFeature(user.structureId, "patients"))) {
+    return NextResponse.json(
+      { error: "Les dossiers patients sont disponibles à partir de la formule Standard." },
+      { status: 403 },
+    );
   }
 
   const body = await request.json().catch(() => null);

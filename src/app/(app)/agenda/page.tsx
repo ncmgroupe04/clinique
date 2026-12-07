@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import * as z from "zod";
 import { requireUser } from "@/lib/auth";
+import { assertPlanFeature } from "@/lib/plans";
 import { logAudit } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
@@ -40,6 +41,11 @@ export default async function AgendaPage() {
   const user = await requireUser();
   if (user.role === "platform_admin") redirect("/tableau");
   if (!user.structureId || !allowedRoles.includes(user.role)) redirect("/tableau");
+  try {
+    await assertPlanFeature(user.structureId, "agenda");
+  } catch {
+    redirect("/tableau");
+  }
 
   const supabase = await createClient();
   const { data: rows } = await supabase
@@ -90,6 +96,11 @@ export default async function AgendaPage() {
       !allowedRoles.includes(current.role)
     ) {
       return { message: "Accès refusé." };
+    }
+    try {
+      await assertPlanFeature(current.structureId, "agenda");
+    } catch {
+      return { message: "L’agenda est disponible à partir de la formule Standard." };
     }
 
     const op = formData.get("op");
