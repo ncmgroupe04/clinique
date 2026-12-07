@@ -63,7 +63,7 @@ export default async function FormulesPubliquesPage() {
                   </li>
                 ))}
               </ul>
-              <Link href="/inscription" className="btn-primary mt-auto text-center">
+              <Link href={`/inscription?planId=${p.id}`} className="btn-primary mt-auto text-center">
                 Choisir {p.name}
               </Link>
             </section>

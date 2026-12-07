@@ -197,6 +197,19 @@ input:-webkit-autofill:focus { -webkit-text-fill-color: #0b1f2a; -webkit-box-sha
 .btn-primary { height: 60px; border: none; border-radius: 18px; background: #0b7a6b; color: #fff; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-secondary { background: #fff; color: #0b7a6b; border: 1.5px solid #0b7a6b; border-radius: 14px; padding: 0 1.5rem; height: 48px; font: 600 16px "Plus Jakarta Sans", Inter, sans-serif; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* Délai de verrouillage (en-tête caissier) : flèche personnalisée,
+   légèrement reculée du bord droit pour ne pas coller à la limite. */
+select.lock-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-left: 10px;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230b7a6b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+}
 .btn-danger { background: #fff; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 14px; padding: 0.5rem 1rem; font: 500 14px "Plus Jakarta Sans", Inter, sans-serif; cursor: pointer; }
 .btn-danger-solid { background: #dc2626; color: #fff; border: none; border-radius: 18px; height: 60px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
 .btn-danger-solid:disabled { opacity: 0.6; cursor: not-allowed; }

@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useActionState, useTransition } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { unlockSession, type UnlockState } from "@/app/actions/auth";
+import { unlockSession } from "@/app/actions/auth";
 import { setMyLockTimeout } from "@/app/actions/platform";
 import { LOCK_CHOICES } from "@/lib/lock-options";
 
@@ -35,8 +35,8 @@ export function LockControls({ initialMinutes }: { initialMinutes: number }) {
         disabled={pending}
         aria-label="Délai avant verrouillage automatique"
         title="Délai avant verrouillage automatique"
-        className="btn-secondary"
-        style={{ height: 48, padding: "0 10px", borderRadius: 14, fontSize: 13, width: "auto" }}
+        className="btn-secondary lock-select"
+        style={{ height: 48, borderRadius: 14, fontSize: 13, width: "auto" }}
       >
         {LOCK_CHOICES.map((m) => (
           <option key={m} value={m}>
@@ -75,13 +75,27 @@ export default function SessionLockProvider({
   const [locked, setLocked] = useState(false);
   const [mode, setMode] = useState<"code" | "password">(hasMfa ? "code" : "password");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [state, action, pending] = useActionState<UnlockState, FormData>(unlockSession, undefined);
+  const [unlockMessage, setUnlockMessage] = useState<string | null>(null);
+  const [unlockPending, startUnlockTransition] = useTransition();
 
-  const lock = () => {
+  const lock = useCallback(() => {
     if (!enabled) return;
     if (timer.current) clearTimeout(timer.current);
     setLocked(true);
-  };
+  }, [enabled]);
+
+  function submitUnlock(formData: FormData) {
+    startUnlockTransition(async () => {
+      const result = await unlockSession(undefined, formData);
+      if (result?.success) {
+        setUnlockMessage(null);
+        setLocked(false);
+        router.refresh();
+      } else {
+        setUnlockMessage(result?.message ?? null);
+      }
+    });
+  }
 
   useEffect(() => {
     if (!enabled || locked) return;
@@ -98,14 +112,7 @@ export default function SessionLockProvider({
       events.forEach((e) => window.removeEventListener(e, reset));
       document.removeEventListener("visibilitychange", reset);
     };
-  }, [enabled, locked, timeoutMinutes]);
-
-  useEffect(() => {
-    if (locked && state?.success) {
-      setLocked(false);
-      router.refresh();
-    }
-  }, [locked, state, router]);
+  }, [enabled, locked, timeoutMinutes, lock]);
 
   return (
     <LockContext.Provider value={lock}>
@@ -136,7 +143,7 @@ export default function SessionLockProvider({
                 </button>
               </div>
             )}
-            <form action={action} className="space-y-3">
+            <form action={submitUnlock} className="space-y-3">
               <input type="hidden" name="mode" value={mode} />
               {mode === "code" ? (
                 <input
@@ -158,10 +165,10 @@ export default function SessionLockProvider({
                   className="input w-full"
                 />
               )}
-              <button className="btn-primary w-full" disabled={pending}>
-                {pending ? "Vérification…" : "Reprendre la session"}
+              <button className="btn-primary w-full" disabled={unlockPending}>
+                {unlockPending ? "Vérification…" : "Reprendre la session"}
               </button>
-              {state?.message && <p className="text-sm text-danger">{state.message}</p>}
+              {unlockMessage && <p className="text-sm text-danger">{unlockMessage}</p>}
             </form>
             <a className="btn-secondary block w-full text-center" href="/connexion">
               Retour à la page de connexion

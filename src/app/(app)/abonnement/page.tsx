@@ -44,12 +44,14 @@ export default async function AbonnementPage() {
           <div className="mt-4 grid grid-cols-2 gap-4">
             <div>
               <p className="text-[13px] font-semibold text-muted">Formule</p>
-              <p className="mt-1 text-xl font-extrabold text-ink">{plan?.name ?? "Standard"}</p>
+              <p className="mt-1 text-xl font-extrabold text-ink">{plan?.name ?? (structure?.plan_id ? "Formule indisponible" : "Essai gratuit 7 jours")}</p>
             </div>
             <div>
-              <p className="text-[13px] font-semibold text-muted">Prix mensuel</p>
+              <p className="text-[13px] font-semibold text-muted">{structure?.plan_id ? "Prix mensuel" : "Prix"}</p>
               <p className="mt-1 text-xl font-extrabold text-accent">
-                {(plan?.monthly_price ?? 25000).toLocaleString("fr-FR")} F CFA
+                {structure?.plan_id
+                  ? `${(plan?.monthly_price ?? 25000).toLocaleString("fr-FR")} F CFA`
+                  : "0 F CFA (essai gratuit)"}
               </p>
             </div>
             <div>

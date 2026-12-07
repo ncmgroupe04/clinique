@@ -6,7 +6,12 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { getCurrentUser } from "@/lib/auth";
 import { STANDARD_INVOICE_SETTINGS } from "@/lib/invoice-defaults";
-import { describeAuthError } from "@/lib/auth-errors";
+import { describeAuthError, isEmailTaken } from "@/lib/auth-errors";
+import {
+  DUPLICATE_EMAIL_MESSAGE,
+  isContactEmailConflict,
+  normalizeEmail,
+} from "@/lib/signup-identity";
 import {
   signupSchema,
   loginSchema,
@@ -49,6 +54,51 @@ export async function requestPasswordReset(
   };
 }
 
+/**
+ * Compte `auth.users` orphelin d'une inscription en échec (e-mail enregistré
+ * mais aucun profil ni structure rattachés) : le supprime pour débloquer une
+ * nouvelle tentative. Renvoie `true` si le compte a pu être retiré.
+ * Un compte réellement utilisé n'est jamais touché : renvoie `false`.
+ */
+async function removeOrphanAuthUser(
+  admin: ReturnType<typeof createServiceClient>,
+  email: string,
+): Promise<boolean> {
+  let existingUser: { id: string; email?: string | null } | undefined;
+  const perPage = 200;
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) return false;
+    const users = data?.users ?? [];
+    existingUser = users.find((u) => (u.email ?? "").toLowerCase() === email);
+    if (existingUser) break;
+    if (users.length < perPage) return false;
+  }
+  if (!existingUser) return false;
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", existingUser.id)
+    .maybeSingle();
+  if (profile) return false;
+
+  const { data: structure } = await admin
+    .from("structures")
+    .select("id")
+    .eq("contact_email", email)
+    .limit(1)
+    .maybeSingle();
+  if (structure) return false;
+
+  const removed = await admin.auth.admin.deleteUser(existingUser.id);
+  if (removed.error) {
+    console.error("[signup] suppression du compte orphelin impossible:", removed.error.message);
+    return false;
+  }
+  return true;
+}
+
 export async function signup(
   _prev: SignupState,
   formData: FormData,
@@ -67,8 +117,38 @@ export async function signup(
   if (!parsed.success) {
     return { errors: parsed.error.flatten().fieldErrors };
   }
-  const { email, password, structureName, fullName, address, phone, headerText, planId } = parsed.data;
+  const { password, structureName, fullName, address, phone, headerText, planId } = parsed.data;
+  const email = normalizeEmail(parsed.data.email);
   const admin = createServiceClient();
+
+  // Un e-mail = une structure. On rejette explicitement l'adresse déjà
+  // enregistrée : la contrainte d'unicité en base reste la garantie finale
+  // (y compris en cas d'inscriptions simultanées).
+  const { data: emailOwner } = await admin
+    .from("structures")
+    .select("id, profiles(id)")
+    .eq("contact_email", email)
+    .limit(1)
+    .maybeSingle();
+  if (emailOwner) {
+    const hasProfile = Array.isArray(emailOwner.profiles) && emailOwner.profiles.length > 0;
+    if (hasProfile) {
+      await logAudit({
+        action: "signup_blocked",
+        details: { email, reason: "email_already_registered" },
+      });
+      return { message: DUPLICATE_EMAIL_MESSAGE };
+    }
+    // Structure orpheline d'une inscription en échec (aucun profil rattaché) :
+    // retirer son squelette + ses modèles pour débloquer une nouvelle tentative.
+    await admin.from("print_templates").delete().eq("structure_id", emailOwner.id);
+    await admin.from("invoice_templates").delete().eq("structure_id", emailOwner.id);
+    const orphanRemoved = await admin.from("structures").delete().eq("id", emailOwner.id);
+    if (orphanRemoved.error) {
+      console.error("[signup] structure orpheline non supprimée:", orphanRemoved.error.message);
+      return { message: DUPLICATE_EMAIL_MESSAGE };
+    }
+  }
 
   // Même nom ET même téléphone = même structure : une inscription répétée
   // créerait une fiche en double. On ignore les structures sans profil
@@ -92,13 +172,35 @@ export async function signup(
     };
   }
 
-  // Ne pas révéler si une adresse est déjà enregistrée : on laisse Supabase
-  // gérer le cas (identités vides) et on renvoie un message générique.
+  // Adresse e-mail : une inscription avec la même adresse est rejetée.
+  // Contrôle explicite + contrainte d'unicité en base pour empêcher les
+  // doublons (même en cas d'inscriptions simultanées).
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ticketordonnance.vercel.app";
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl}/connexion` } });
-  if (!error && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    return { message: "Si cette adresse est éligible, un lien de confirmation a été envoyé." };
+  const attempt = () =>
+    supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${siteUrl}/connexion` },
+    });
+
+  let { data, error } = await attempt();
+
+  const identitiesEmpty = (u: NonNullable<typeof data.user> | null) =>
+    !!u && Array.isArray(u.identities) && u.identities.length === 0;
+
+  if ((!error && identitiesEmpty(data.user)) || (error && isEmailTaken(error))) {
+    // Compte orphelin d'une inscription échouée (e-mail enregistré mais aucun
+    // profil ni structure rattachés) ? On le retire pour permettre de réessayer.
+    // Un compte réellement utilisé reste intact : on refuse le doublon.
+    if (await removeOrphanAuthUser(admin, email)) {
+      ({ data, error } = await attempt());
+    } else {
+      return { message: DUPLICATE_EMAIL_MESSAGE };
+    }
+  }
+  if (!error && identitiesEmpty(data.user)) {
+    return { message: DUPLICATE_EMAIL_MESSAGE };
   }
   if (error || !data.user) {
     return { message: describeAuthError(error) ?? "Inscription impossible. Réessayez dans un instant." };
@@ -107,7 +209,7 @@ export async function signup(
   const userId = data.user.id;
 
   // Une inscription répétée avec une adresse déjà utilisée renvoie l'utilisateur
-  // existant. Sans ce contrôle, on créait une deuxième structure sans profil :
+  // existant. Sans ce contrôle, on créerait une deuxième structure sans profil :
   // un doublon vide, impossible à utiliser et visible dans l'administration.
   const { data: existingProfile } = await admin
     .from("profiles")
@@ -115,13 +217,29 @@ export async function signup(
     .eq("id", userId)
     .maybeSingle();
   if (existingProfile) {
-    return {
-      message:
-        "Si cette adresse est déjà enregistrée, utilisez « Connexion » ou « Mot de passe oublié ».",
-    };
+    return { message: DUPLICATE_EMAIL_MESSAGE };
   }
 
   // Create structure + profile using service role (bypasses RLS for bootstrap).
+  // Formule choisie : vérifier qu'elle existe et qu'elle est proposée ;
+  // vide = essai gratuit 7 jours (aucune formule restreignant).
+  let chosenPlanId: string | null = null;
+  let chosenPlanName: string | null = null;
+  if (planId) {
+    const { data: chosenPlan } = await admin
+      .from("subscription_plans")
+      .select("id, name")
+      .eq("id", planId)
+      .eq("active", true)
+      .eq("is_public", true)
+      .maybeSingle();
+    if (!chosenPlan) {
+      return { message: "Formule d'abonnement indisponible. Choisissez une autre formule ou l'essai gratuit." };
+    }
+    chosenPlanId = chosenPlan.id;
+    chosenPlanName = chosenPlan.name;
+  }
+
   let partialStructureId: string | null = null;
   try {
     const trialEnds = new Date();
@@ -132,13 +250,16 @@ export async function signup(
         name: structureName,
         address: address || null,
         phone: phone || null,
+        contact_email: email,
         header_text: headerText || null,
         active: true,
         registration_fee_paid: false,
         subscription_ends_at: trialEnds.toISOString(),
-        // Essai gratuit : toutes les fonctionnalités sont débloquées (pas de plan
-        // limitant, pas de quota) pendant les 7 jours d'essai.
-        plan_id: null,
+        // Essai gratuit 7 jours (aucune formule limitante) si aucune formule
+        // n'est choisie ; sinon formule pré-sélectionnée, payable depuis
+        // l'espace Abonnement. Les 7 premiers jours sont offerts.
+        plan_id: chosenPlanId,
+        plan: chosenPlanName ?? "essai",
       })
       .select("id")
       .single();
@@ -174,13 +295,29 @@ export async function signup(
 
     const invoiceTemplate = await admin
       .from("invoice_templates")
-      .insert({
-        structure_id: structure.id,
+      .update({
         name: "Modèle par défaut",
         settings: standardSettings,
         is_default: true,
-      });
-    if (invoiceTemplate.error) console.warn("Modèle de facture standard non enregistré", invoiceTemplate.error.message);
+      })
+      .eq("structure_id", structure.id)
+      .eq("is_default", true)
+      .select("id")
+      .maybeSingle();
+    let invoiceTemplateError = invoiceTemplate.error;
+    if (!invoiceTemplateError && !invoiceTemplate.data) {
+      // Base sans le trigger `init_structure_invoice_table` : créer le modèle.
+      const inserted = await admin
+        .from("invoice_templates")
+        .insert({
+          structure_id: structure.id,
+          name: "Modèle par défaut",
+          settings: standardSettings,
+          is_default: true,
+        });
+      invoiceTemplateError = inserted.error;
+    }
+    if (invoiceTemplateError) console.warn("Modèle de facture standard non enregistré", invoiceTemplateError.message);
 
     await logAudit({
       structureId: structure.id,
@@ -191,11 +328,33 @@ export async function signup(
 
     // Tout a réussi : la structure ne doit pas être nettoyée.
     partialStructureId = null;
-  } catch {
-    // Supprime la structure partielle pour ne pas laisser un doublon vide
-    // dans l'administration. Les modèles créés sont supprimés en cascade.
-    if (partialStructureId) {
-      await admin.from("structures").delete().eq("id", partialStructureId);
+  } catch (error) {
+    // Annule TOUT le bootstrap partiel : profil + structure + modèles, puis le
+    // compte e-mail créé par cette tentative, pour ne laisser aucun « compte
+    // utilisateur en échec » qui bloquerait une nouvelle inscription. Les
+    // modèles créés sont supprimés en cascade ; `print_templates` n'a pas
+    // ON DELETE CASCADE et doit être retiré explicitement. Si le compte auth
+    // existait déjà, on n'y touche pas (on n'arrive ici qu'après contrôle).
+    try {
+      const profilesRemoved = await admin.from("profiles").delete().eq("id", userId);
+      if (profilesRemoved.error) console.error("[signup] profil partiel non supprimé:", profilesRemoved.error.message);
+      if (partialStructureId) {
+        const printsRemoved = await admin.from("print_templates").delete().eq("structure_id", partialStructureId);
+        if (printsRemoved.error) console.error("[signup] modèle d'impression partiel non supprimé:", printsRemoved.error.message);
+        const invoicesRemoved = await admin.from("invoice_templates").delete().eq("structure_id", partialStructureId);
+        if (invoicesRemoved.error) console.error("[signup] modèle de facture partiel non supprimé:", invoicesRemoved.error.message);
+        const structureRemoved = await admin.from("structures").delete().eq("id", partialStructureId);
+        if (structureRemoved.error) console.error("[signup] structure partielle non supprimée:", structureRemoved.error.message);
+      }
+      const removed = await admin.auth.admin.deleteUser(userId);
+      if (removed.error) console.error("[signup] suppression du compte partiel impossible:", removed.error.message);
+    } catch (cleanupError) {
+      console.error("[signup] nettoyage après inscription en échec impossible:", cleanupError);
+    }
+    // Deux inscriptions simultanées avec la même adresse : l'index unique
+    // `structures_contact_email_unique` rejette la seconde.
+    if (isContactEmailConflict(error as { code?: string; message?: string; details?: string })) {
+      return { message: DUPLICATE_EMAIL_MESSAGE };
     }
     return {
       message:

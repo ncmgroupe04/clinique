@@ -38,9 +38,12 @@ type PlanOption = {
 export default function AuthScreen({
   initialMode,
   plans = [],
+  initialPlanId = "",
 }: {
   initialMode: "login" | "signup";
   plans?: PlanOption[];
+  /** Formule pré-sélectionnée (?planId=) ; vide = essai gratuit. */
+  initialPlanId?: string;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "reset">(initialMode);
   const [showPassword, setShowPassword] = useState(false);
@@ -273,7 +276,7 @@ export default function AuthScreen({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border-2 border-border bg-white has-[:checked]:border-accent has-[:checked]:bg-accent-light">
                     <label className="flex cursor-pointer items-center gap-3 p-4">
-                      <input type="radio" name="planId" value="" defaultChecked className="accent-accent" />
+                      <input type="radio" name="planId" value="" defaultChecked={!initialPlanId} className="accent-accent" />
                       <span className="min-w-0 flex-1 text-sm font-extrabold text-ink">Essai gratuit 7 jours</span>
                     </label>
                     <Link href="/formules#essai-gratuit" className="flex w-full items-center justify-center rounded-b-xl border-t border-accent px-4 py-2.5 text-sm font-semibold text-accent hover:bg-accent-light">
@@ -283,7 +286,7 @@ export default function AuthScreen({
                   {plans.map((p) => (
                     <div key={p.id} className="rounded-xl border-2 border-border bg-white has-[:checked]:border-accent has-[:checked]:bg-accent-light">
                       <label className="flex cursor-pointer items-center gap-3 p-4">
-                        <input type="radio" name="planId" value={p.id} className="accent-accent" />
+                        <input type="radio" name="planId" value={p.id} defaultChecked={p.id === initialPlanId} className="accent-accent" />
                         <span className="min-w-0 flex-1 text-sm font-extrabold text-ink">
                           {p.name} · {p.monthly_price.toLocaleString("fr-FR")} F/mois
                         </span>
