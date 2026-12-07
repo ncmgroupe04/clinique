@@ -7,6 +7,7 @@ import { getNextReceipt } from "@/lib/receipts";
 import ScreenHeader from "../screen-header";
 import ReglagesForm from "./reglages-form";
 import CashierTarifsToggles from "./cashier-tarifs-toggles";
+import ResetTestData from "./reset-test-data";
 import { updateCashierTarifsAccess } from "@/app/actions/cashier-tarifs";
 
 export default async function ReglagesPage() {
@@ -28,6 +29,17 @@ export default async function ReglagesPage() {
 
   const nextReceipt = await getNextReceipt(supabase, user.structureId);
   const dateLabel = new Date().toLocaleDateString("fr-FR");
+
+  const [{ count: ticketCount }, { count: invoiceCount }] = await Promise.all([
+    supabase
+      .from("tickets")
+      .select("id", { count: "exact", head: true })
+      .eq("structure_id", user.structureId),
+    supabase
+      .from("invoices")
+      .select("id", { count: "exact", head: true })
+      .eq("structure_id", user.structureId),
+  ]);
 
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
@@ -60,6 +72,12 @@ export default async function ReglagesPage() {
         tarifsSoins={structure.cashier_can_manage_tarifs_soins === true}
         tarifsTickets={structure.cashier_can_manage_tarifs_tickets === true}
       />
+      {user.role === "structure_admin" && (
+        <ResetTestData
+          ticketCount={ticketCount ?? 0}
+          invoiceCount={invoiceCount ?? 0}
+        />
+      )}
     </div>
   );
 }
