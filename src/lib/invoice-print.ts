@@ -119,9 +119,11 @@ export function invoiceColumnValue(
       return item.dents || "—";
     case "label":
       return item.care_name || "—";
-    // « Désignation » : le texte libre saisi a priorité, sinon le nom du soin.
+    // « Désignation » : la catégorie du soin (résolue depuis care_categories),
+    // sinon le nom du soin. Le texte libre a sa propre colonne « Texte libre ».
     case "designation":
-    // « Texte libre » reste un alias historique de la désignation.
+      return item.category?.trim() || item.care_name || "—";
+    // « Texte libre » : la note saisie sur la ligne, sinon le nom du soin.
     case "texte":
       return item.texte_libre?.trim() || item.care_name || "—";
     case "cotation":

@@ -178,9 +178,10 @@ describe("invoiceColumnValue", () => {
     expect(invoiceColumnValue("label", items[1], context)).toBe("r(ty");
   });
 
-  it("affiche la désignation du soin pour la source Désignation", () => {
-    expect(invoiceColumnValue("designation", items[0], context)).toBe("àç_uy");
-    expect(invoiceColumnValue("designation", { ...items[0], texte_libre: "Note" }, context)).toBe("Note");
+  it("affiche la catégorie du soin pour la source Désignation", () => {
+    expect(invoiceColumnValue("designation", items[0], context)).toBe("Diagnostic");
+    expect(invoiceColumnValue("designation", { ...items[0], texte_libre: "Note" }, context)).toBe("Diagnostic");
+    expect(invoiceColumnValue("designation", { ...items[0], category: null }, context)).toBe("àç_uy");
   });
 
   it("affiche une valeur de repli pour un champ vide", () => {

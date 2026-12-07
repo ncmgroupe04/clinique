@@ -148,16 +148,22 @@ export default function FactureForm({
     ...(template?.settings ?? {}),
     ...(invoiceTemplate?.settings ?? {}),
   };
-  const previewItems: InvoicePrintSourceItem[] = lines.map((l) => ({
-    id: l.careId,
-    care_name: l.name,
-    quantity: l.qty,
-    unit_price: Number(l.price) || 0,
-    line_total: (Number(l.price) || 0) * l.qty,
-    cotation: l.cotation,
-    texte_libre: l.texte_libre,
-    dents: l.dents,
-  }));
+  const categoryLabelBySlug = new Map(effectiveCategories.map((c) => [c.slug, c.name]));
+  const previewItems: InvoicePrintSourceItem[] = lines.map((l) => {
+    const care = effectiveCares.find((c) => c.id === l.careId);
+    const category = care?.category?.trim();
+    return {
+      id: l.careId,
+      care_name: l.name,
+      quantity: l.qty,
+      unit_price: Number(l.price) || 0,
+      line_total: (Number(l.price) || 0) * l.qty,
+      category: category ? (categoryLabelBySlug.get(category) ?? category) : null,
+      cotation: l.cotation,
+      texte_libre: l.texte_libre,
+      dents: l.dents,
+    };
+  });
   const previewView = buildInvoicePrintView({
     items: previewItems,
     columns: resolveInvoiceColumns(previewSettings),
