@@ -19,6 +19,20 @@ export type CareState =
   | { errors?: Record<string, string[]>; message?: string; success?: boolean }
   | undefined;
 
+async function categoryExists(structureId: string, slug: string): Promise<boolean> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from("care_categories")
+    .select("slug")
+    .eq("structure_id", structureId)
+    .eq("slug", slug)
+    .eq("active", true)
+    .maybeSingle();
+  // Table/colonne indisponible = refus sûr, pas d'échec ouvert.
+  if (error) return false;
+  return Boolean(data);
+}
+
 export async function createCare(
   _prev: CareState,
   formData: FormData,
@@ -52,6 +66,10 @@ export async function createCare(
   });
   if (!parsed.success) {
     return { errors: parsed.error.flatten().fieldErrors };
+  }
+
+  if (!(await categoryExists(user.structureId, parsed.data.category))) {
+    return { message: "Catégorie invalide ou inactive." };
   }
 
   // Insertion via service_role : la RLS réserve normalement l'écriture à
@@ -120,6 +138,10 @@ export async function updateCare(
   });
   if (!parsed.success) {
     return { errors: parsed.error.flatten().fieldErrors };
+  }
+
+  if (!(await categoryExists(user.structureId, parsed.data.category))) {
+    return { message: "Catégorie invalide ou inactive." };
   }
 
   // Un soin déjà facturé ne peut pas être renommé : les lignes de facture

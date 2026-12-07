@@ -865,7 +865,7 @@ export default function ImpressionClient({
                       ))}
                     </tbody>
                   </table>
-                  {invoiceSettings.extra_rows.filter(Boolean).map((line, i) => (
+                  {invoiceSettings.extra_rows.filter((line): line is string => typeof line === "string" && line.trim().length > 0).map((line, i) => (
                     <p key={i} className="mt-2 text-xs italic"><AmountInWordsText text={line} amount={108000} /></p>
                   ))}
                   <div className="mt-3 flex justify-between font-bold"><span>TOTAL</span><span>108 000 F</span></div>

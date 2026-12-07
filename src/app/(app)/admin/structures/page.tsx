@@ -12,7 +12,7 @@ export default async function StructuresPage() {
 
   const supabase = createServiceClient();
   const [{ data: structures, error: structuresError }, { data: plans }] = await Promise.all([
-    supabase.from("structures").select("id, name, active, created_at, plan, subscription_ends_at, suspended, registration_fee_paid, plan_id, phone, address"),
+    supabase.from("structures").select("id, name, active, created_at, plan, subscription_ends_at, suspended, registration_fee_paid, plan_id, phone, address, contact_email, internal_notes, last_activity_at, trial_ends_at, billing_name, billing_address, discount_percent"),
     supabase.from("subscription_plans").select("id, name, is_unlimited, max_cashiers, max_docteurs"),
   ]);
   if (structuresError) throw new Error(`Impossible de charger les structures : ${structuresError.message}`);
@@ -41,7 +41,7 @@ export default async function StructuresPage() {
             suspended: s.suspended,
             registration_fee_paid: s.registration_fee_paid,
             plan_id: s.plan_id,
-            contact_email: null,
+            contact_email: s.contact_email ?? null,
             phone: s.phone,
             address: s.address,
           }))}

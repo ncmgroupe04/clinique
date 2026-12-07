@@ -39,11 +39,13 @@ export default function AuthScreen({
   initialMode,
   plans = [],
   initialPlanId = "",
+  platformName = "Tickets de caisse",
 }: {
   initialMode: "login" | "signup";
   plans?: PlanOption[];
   /** Formule pré-sélectionnée (?planId=) ; vide = essai gratuit. */
   initialPlanId?: string;
+  platformName?: string;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "reset">(initialMode);
   const [showPassword, setShowPassword] = useState(false);
@@ -100,6 +102,7 @@ export default function AuthScreen({
         </svg>
       </div>
       <div className={`card relative z-10 w-full ${mode === "signup" ? "max-w-2xl" : "max-w-md"}`}>
+        <p className="mb-4 text-center text-sm font-extrabold text-accent">{platformName}</p>
         <div className="mb-6 grid grid-cols-2 gap-2">
           <button
             type="button"

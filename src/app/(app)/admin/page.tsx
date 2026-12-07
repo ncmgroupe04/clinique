@@ -4,12 +4,14 @@ import { requireUser } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
 import BarChart, { type ChartDatum } from "./chart";
+import { getCurrency, getPlatformName } from "@/lib/platform-settings";
 
 export default async function AdminPage() {
   await connection();
   const user = await requireUser();
   if (user.role !== "platform_admin") redirect("/tableau");
 
+  const [currency, platformName] = await Promise.all([getCurrency(), getPlatformName()]);
   const supabase = createServiceClient();
   const { data: structures } = await supabase
     .from("structures")
@@ -40,16 +42,16 @@ export default async function AdminPage() {
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
       <ScreenHeader
-        title="Tableau de bord · Super Admin"
-        subtitle="Abonnés, MRR/ARR, prévisions et formules — formule unique : 25 000 F CFA / mois."
+        title={`Tableau de bord · Super Admin · ${platformName}`}
+        subtitle="Abonnés, MRR/ARR, prévisions, formules et pilotage plateforme."
       />
 
       {/* KPIs */}
       <div className="card grid grid-cols-2 gap-4 lg:grid-cols-3">
         {[
           { label: "Abonnés actifs", value: String(activeSubs.length) },
-          { label: "MRR (mensuel)", value: `${mrr.toLocaleString("fr-FR")} F` },
-          { label: "ARR (annuel)", value: `${arr.toLocaleString("fr-FR")} F` },
+          { label: "MRR (mensuel)", value: `${mrr.toLocaleString("fr-FR")} ${currency}` },
+          { label: "ARR (annuel)", value: `${arr.toLocaleString("fr-FR")} ${currency}` },
         ].map((k) => (
           <div key={k.label} className="text-center">
             <p className="text-[13px] font-semibold text-muted">{k.label}</p>
@@ -59,10 +61,10 @@ export default async function AdminPage() {
       </div>
       <div className="card grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { label: "Prévision / jour", value: `${daily.toLocaleString("fr-FR")} F` },
-          { label: "Prévision / semaine", value: `${weekly.toLocaleString("fr-FR")} F` },
-          { label: "Prévision / mois", value: `${monthly.toLocaleString("fr-FR")} F` },
-          { label: "Prévision / an", value: `${arr.toLocaleString("fr-FR")} F` },
+          { label: "Prévision / jour", value: `${daily.toLocaleString("fr-FR")} ${currency}` },
+          { label: "Prévision / semaine", value: `${weekly.toLocaleString("fr-FR")} ${currency}` },
+          { label: "Prévision / mois", value: `${monthly.toLocaleString("fr-FR")} ${currency}` },
+          { label: "Prévision / an", value: `${arr.toLocaleString("fr-FR")} ${currency}` },
         ].map((k) => (
           <div key={k.label} className="text-center">
             <p className="text-[13px] font-semibold text-muted">{k.label}</p>

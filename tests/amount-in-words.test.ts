@@ -88,6 +88,15 @@ describe("applyAmountInWords", () => {
     const line = "Cette présente facture est arrêtée à la somme de : cent huit mille francs CFA";
     expect(applyAmountInWords(line, 108000)).toBe(line);
   });
+
+  it("reste linéaire / sans ReDoS sur entrées longues", () => {
+    const evil1 = `somme de${" ".repeat(50_000)}x`;
+    const evil2 = `{{${" ".repeat(50_000)}x`;
+    const started = Date.now();
+    expect(applyAmountInWords(evil1, 108000)).toBe(evil1);
+    expect(applyAmountInWords(evil2, 108000)).toBe(evil2);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
 });
 
 describe("splitAmountInWords", () => {

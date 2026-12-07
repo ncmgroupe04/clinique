@@ -9,7 +9,7 @@ const SETTINGS = [
   { key: "currency", label: "Devise", placeholder: "F CFA" },
   { key: "vat_rate", label: "Taux de TVA (%)", placeholder: "0" },
   { key: "support_email", label: "E-mail du support", placeholder: "support@exemple.sn" },
-  { key: "default_plan", label: "Formule par défaut (id)", placeholder: "—" },
+  { key: "default_plan", label: "Formule par défaut", placeholder: "—" },
   { key: "lock_timeout_minutes", label: "Verrouillage auto (minutes)", placeholder: "10" },
 ];
 
@@ -22,7 +22,10 @@ export default async function ParametresPage({
   const { saved } = await searchParams;
   await requireRole("platform_admin");
   const supabase = createServiceClient();
-  const { data } = await supabase.from("platform_settings").select("key, value");
+  const [{ data }, { data: plans }] = await Promise.all([
+    supabase.from("platform_settings").select("key, value"),
+    supabase.from("subscription_plans").select("id, name").order("name"),
+  ]);
   const values = new Map((data ?? []).map((s) => [s.key, s.value]));
 
   return (
@@ -33,6 +36,12 @@ export default async function ParametresPage({
         <p className="rounded-[12px] bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
           Durée invalide : choisissez entre 1 et 60 minutes.
         </p>
+      ) : saved === "invalid_vat" ? (
+        <p className="rounded-[12px] bg-red-50 px-4 py-3 text-sm font-semibold text-danger">Taux de TVA invalide (0 à 100).</p>
+      ) : saved === "invalid_support_email" ? (
+        <p className="rounded-[12px] bg-red-50 px-4 py-3 text-sm font-semibold text-danger">E-mail support invalide.</p>
+      ) : saved === "invalid_default_plan" ? (
+        <p className="rounded-[12px] bg-red-50 px-4 py-3 text-sm font-semibold text-danger">Formule introuvable.</p>
       ) : saved ? (
         <p className="rounded-[12px] bg-accent/10 px-4 py-3 text-sm font-semibold text-accent">
           Paramètre « {SETTINGS.find((s) => s.key === saved)?.label ?? saved} » enregistré.
@@ -45,7 +54,14 @@ export default async function ParametresPage({
             <input type="hidden" name="key" value={s.key} />
             <div className="min-w-[260px] flex-1">
               <label className="lbl" htmlFor={`set-${s.key}`}>{s.label}</label>
-              <input id={`set-${s.key}`} name="value" defaultValue={values.get(s.key) ?? ""} placeholder={s.placeholder} className="input" />
+              {s.key === "default_plan" ? (
+                <select id={`set-${s.key}`} name="value" defaultValue={values.get(s.key) ?? ""} className="input">
+                  <option value="">Aucune formule par défaut</option>
+                  {(plans ?? []).map((p) => <option key={p.id as string} value={p.id as string}>{p.name as string}</option>)}
+                </select>
+              ) : (
+                <input id={`set-${s.key}`} name="value" defaultValue={values.get(s.key) ?? ""} placeholder={s.placeholder} className="input" type={s.key === "support_email" ? "email" : s.key === "vat_rate" ? "number" : "text"} min={s.key === "vat_rate" ? 0 : undefined} max={s.key === "vat_rate" ? 100 : undefined} />
+              )}
             </div>
             <button type="submit" className="btn-secondary" style={{ height: 42, padding: "0 16px", borderRadius: 12, fontSize: 13, width: "auto" }}>Enregistrer</button>
           </form>

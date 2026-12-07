@@ -46,6 +46,11 @@ export async function POST(request: Request) {
           .update({ status: "failed", completed_at: new Date().toISOString() })
           .eq("client_reference", reference)
           .eq("status", "pending");
+        await supabase
+          .from("platform_payments")
+          .update({ status: "failed", completed_at: new Date().toISOString() })
+          .eq("client_reference", reference)
+          .eq("status", "pending");
       }
       return NextResponse.json({ received: true });
     }
@@ -69,9 +74,32 @@ export async function POST(request: Request) {
       .select("id, structure_id, plan_id, amount, status")
       .eq("client_reference", reference)
       .maybeSingle();
-    if (!payment || payment.status !== "pending") {
+    if (!payment) {
+      // Factures plateforme : paiement Wave créé par Super Admin, marquage
+      // serveur uniquement après signature + montant + idempotence vérifiés.
+      const { data: platformPayment } = await supabase
+        .from("platform_payments")
+        .select("id, invoice_id, amount, status")
+        .eq("client_reference", reference)
+        .maybeSingle();
+      if (platformPayment?.status === "pending") {
+        if (Number(data.amount) !== platformPayment.amount) {
+          await supabase.from("platform_payments").update({ status: "failed", completed_at: new Date().toISOString() }).eq("id", platformPayment.id);
+          await logAudit({ action: "platform_wave_amount_mismatch", details: { client_reference: reference, expected: platformPayment.amount, received: Number(data.amount) } });
+          return NextResponse.json({ received: true });
+        }
+        const now = new Date().toISOString();
+        const { error: invoiceError } = await supabase
+          .from("platform_invoices")
+          .update({ status: "payee", paid_at: now, payment_method: "wave", provider: "wave", provider_reference: data.id })
+          .eq("id", platformPayment.invoice_id);
+        if (invoiceError) throw invoiceError;
+        await supabase.from("platform_payments").update({ status: "succeeded", session_id: data.id, completed_at: now }).eq("id", platformPayment.id);
+        await logAudit({ action: "platform_wave_payment_verified", details: { invoice_id: platformPayment.invoice_id, client_reference: reference, amount: platformPayment.amount } });
+      }
       return NextResponse.json({ received: true });
     }
+    if (payment.status !== "pending") return NextResponse.json({ received: true });
     if (Number(data.amount) !== payment.amount) {
       await supabase
         .from("wave_payments")

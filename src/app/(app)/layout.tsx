@@ -8,6 +8,7 @@ import LogoutButton from "./logout-button";
 import { ensurePlatformNotifications } from "@/app/actions/platform";
 import { LOCK_CHOICES } from "@/lib/lock-options";
 import SessionLockProvider, { LockControls } from "@/components/session-lock";
+import { isFeatureEnabled } from "@/lib/platform-settings";
 
 export default async function AppLayout({
   children,
@@ -19,7 +20,7 @@ export default async function AppLayout({
 
   // Le caissier choisit son délai ; la valeur globale sert de repli.
   const settingsClient = createServiceClient();
-  const [{ data: personalSetting }, { data: globalSetting }] = await Promise.all([
+  const [{ data: personalSetting }, { data: globalSetting }, { data: announcementRows }] = await Promise.all([
     settingsClient
       .from("platform_settings")
       .select("value")
@@ -30,6 +31,12 @@ export default async function AppLayout({
       .select("value")
       .eq("key", "lock_timeout_minutes")
       .maybeSingle(),
+    settingsClient
+      .from("platform_announcements")
+      .select("id, title, body, audience, structure_id, starts_at, ends_at, active")
+      .eq("active", true)
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
   const personal = Number(personalSetting?.value);
   const global = Number(globalSetting?.value);
@@ -48,6 +55,18 @@ export default async function AppLayout({
   let renewalAlert: string | null = null;
   let unreadNotifications = 0;
   let cashierTarifs = { soins: false, tickets: false };
+  const maintenanceMode = await isFeatureEnabled("maintenance_mode", false);
+
+  const nowMs = Date.now();
+  const visibleAnnouncements = (announcementRows ?? []).filter((a) => {
+    const startsAt = a.starts_at ? new Date(a.starts_at as string).getTime() : 0;
+    const endsAt = a.ends_at ? new Date(a.ends_at as string).getTime() : Number.POSITIVE_INFINITY;
+    if (startsAt > nowMs || endsAt <= nowMs) return false;
+    const audience = (a.audience as string | null) ?? "all";
+    if (audience !== "all" && audience !== user.role) return false;
+    if (a.structure_id && a.structure_id !== user.structureId) return false;
+    return true;
+  });
   if (user.role === "platform_admin") {
     await ensurePlatformNotifications();
   }
@@ -125,6 +144,12 @@ export default async function AppLayout({
           <LogoutButton />
         </header>
         <main className="flex min-w-0 flex-1 flex-col px-6 pb-6 lg:px-10 lg:pb-9 print:p-0">
+          {!maintenanceMode || user.role === "platform_admin" ? visibleAnnouncements.map((a) => (
+            <div key={a.id as string} className="mb-4 rounded-xl border border-accent-light bg-accent-light px-4 py-3 text-sm print:hidden">
+              <p className="font-extrabold text-ink">{a.title as string}</p>
+              {a.body && <p className="mt-1 text-muted">{a.body as string}</p>}
+            </div>
+          )) : null}
           {renewalAlert && (
             <div className="mb-5 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">
               <span className="text-lg">⚠</span>
@@ -136,7 +161,12 @@ export default async function AppLayout({
               <span>Prévenez l&apos;administrateur pour le renouveler.</span>
             </div>
           )}
-          {children}
+          {maintenanceMode && user.role !== "platform_admin" ? (
+            <div className="card mx-auto max-w-xl space-y-3 py-12 text-center">
+              <h1 className="text-2xl font-extrabold">Maintenance</h1>
+              <p className="text-sm text-muted">La plateforme est temporairement en maintenance. Réessayez plus tard.</p>
+            </div>
+          ) : children}
         </main>
       </div>
     </div>

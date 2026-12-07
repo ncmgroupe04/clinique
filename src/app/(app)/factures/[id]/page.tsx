@@ -63,6 +63,7 @@ export default async function FactureDetailPage({
       .from("invoice_templates")
       .select("settings")
       .eq("id", invoice.template_id)
+      .eq("structure_id", invoice.structure_id)
       .maybeSingle();
     invoiceSettings = (t?.settings as Record<string, unknown>) ?? {};
   } else {
@@ -225,7 +226,7 @@ export default async function FactureDetailPage({
           {tpl.show_advance && <div className="flex justify-between"><span>Avance</span><span>{formatCfa(invoice.advance)}</span></div>}
           <div className="flex justify-between font-bold" style={{ fontSize: "16px" }}><span>Reste à payer</span><span>{formatCfa(invoice.remaining)}</span></div>
         </div>
-        {((invoiceSettings.extra_rows as string[] | undefined) ?? []).filter(Boolean).map((line, i) => (
+        {(((invoiceSettings.extra_rows as unknown[] | undefined) ?? []).filter((line): line is string => typeof line === "string" && line.trim().length > 0)).map((line, i) => (
           <p key={i} className="mt-2 text-xs italic"><AmountInWordsText text={line} amount={invoice.total} /></p>
         ))}
         {tpl.legal_footer?.trim() && (

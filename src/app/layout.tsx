@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { getPlatformName } from "@/lib/platform-settings";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -8,10 +9,13 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Tickets de caisse",
-  description: "Plateforme de tickets pour structures de santé",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const platformName = await getPlatformName();
+  return {
+    title: platformName,
+    description: "Plateforme de tickets pour structures de santé",
+  };
+}
 
 export default function RootLayout({
   children,

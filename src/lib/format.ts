@@ -1,5 +1,9 @@
-export function formatCfa(value: number): string {
-  return `${value.toLocaleString("fr-FR")} F CFA`;
+export function formatCfa(value: number, currency = "F CFA"): string {
+  return `${value.toLocaleString("fr-FR")} ${currency}`;
+}
+
+export function formatMoney(value: number, currency = "F CFA"): string {
+  return formatCfa(value, currency);
 }
 
 export function formatReceipt(year: number, number: number): string {

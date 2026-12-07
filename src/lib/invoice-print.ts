@@ -56,15 +56,43 @@ export const GROUPED_INVOICE_COLUMNS: InvoicePrintColumn[] = [
   { key: "total", label: "Montant", source: "total", visible: true, span: 1 },
 ];
 
+const INVOICE_COLUMN_SOURCES = new Set([
+  "patient",
+  "date",
+  "dents",
+  "label",
+  "designation",
+  "texte",
+  "cotation",
+  "indice",
+  "quantite",
+  "prix_unitaire",
+  "total",
+]);
+
+function safeInvoiceColumn(column: unknown): InvoicePrintColumn | null {
+  if (!column || typeof column !== "object") return null;
+  const raw = column as Partial<InvoicePrintColumn>;
+  if (raw.visible !== true) return null;
+  const source = typeof raw.source === "string" && INVOICE_COLUMN_SOURCES.has(raw.source) ? raw.source : "";
+  return {
+    key: typeof raw.key === "string" ? raw.key.slice(0, 40) : source,
+    label: typeof raw.label === "string" ? raw.label.slice(0, 60) : "",
+    source,
+    visible: true,
+    span: raw.span === 2 ? 2 : 1,
+  };
+}
+
 export function resolveInvoiceColumns(settings: InvoicePrintSettings | null | undefined): InvoicePrintColumn[] {
   const configured = settings?.columns;
   const base =
     Array.isArray(configured) && configured.length > 0
-      ? configured
+      ? configured.map(safeInvoiceColumn).filter((column): column is InvoicePrintColumn => Boolean(column))
       : DEFAULT_INVOICE_COLUMNS;
 
   return base
-    .filter((column) => column.visible)
+    .filter((column) => column.visible && column.source !== "")
     .filter((column) => {
       // Les interrupteurs historiques restent actifs : masquer « Date »,
       // « Indice / Cotation », « Quantité » ou « Prix unitaire » retire la

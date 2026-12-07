@@ -170,11 +170,12 @@ export async function restoreTicket(formData: FormData): Promise<void> {
     .maybeSingle();
   if (!ticket || ticket.status !== "annule") return;
 
-  await supabase
+  const { error } = await supabase
     .from("tickets")
     .update({ status: "actif" })
     .eq("id", ticketId)
     .eq("structure_id", user.structureId);
+  if (error) return;
 
   await logAudit({
     structureId: user.structureId,

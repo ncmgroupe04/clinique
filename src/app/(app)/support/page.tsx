@@ -19,7 +19,7 @@ export default async function SupportStructurePage() {
   const { data: tickets } = await query;
   const ids = (tickets ?? []).map((t) => t.id as string);
   const { data: messages } = ids.length
-    ? await supabase.from("support_messages").select("id, ticket_id, body, created_at").in("ticket_id", ids).order("created_at", { ascending: true })
+    ? await supabase.from("support_messages").select("id, ticket_id, body, created_at").in("ticket_id", ids).eq("kind", "reply").order("created_at", { ascending: true })
     : { data: [] as { id: string; ticket_id: string; body: string; created_at: string }[] };
 
   return (

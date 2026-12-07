@@ -169,7 +169,7 @@ export default function FactureForm({
     patientName: patientName || "—",
     documentDate: new Date().toLocaleDateString("fr-FR"),
   };
-  const extraRows = ((previewSettings.extra_rows as string[] | undefined) ?? []).filter(Boolean);
+  const extraRows = ((previewSettings.extra_rows as unknown[] | undefined) ?? []).filter((line): line is string => typeof line === "string" && line.trim().length > 0);
 
   const tpl = {
     title: "Facture",

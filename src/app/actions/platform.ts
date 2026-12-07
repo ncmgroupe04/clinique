@@ -13,21 +13,56 @@ function currentPeriod(): string {
   return new Date().toISOString().slice(0, 7);
 }
 
+function validPeriod(period: string): boolean {
+  if (!/^\d{4}-\d{2}$/.test(period)) return false;
+  const [year, month] = period.split("-").map(Number);
+  return year >= 1900 && year <= 9999 && month >= 1 && month <= 12;
+}
+
 export async function generatePlatformInvoices(formData: FormData): Promise<void> {
   await requireRole("platform_admin");
   const period = String(formData.get("period") || currentPeriod());
+  if (!validPeriod(period)) return;
   const admin = createServiceClient();
+  const { getVatRate } = await import("@/lib/platform-settings");
+  const vatRate = await getVatRate();
+
   const [{ data: structures }, { data: plans }] = await Promise.all([
-    admin.from("structures").select("id, plan_id, active, suspended").eq("active", true).eq("suspended", false),
-    admin.from("subscription_plans").select("id, monthly_price"),
+    admin.from("structures").select("id, plan_id, active, suspended, discount_percent, billing_name, billing_address, name").eq("active", true).eq("suspended", false).is("deleted_at", null),
+    admin.from("subscription_plans").select("id, monthly_price").eq("active", true),
   ]);
-  const prices = new Map((plans ?? []).map((p) => [p.id, p.monthly_price ?? 25000]));
+  const prices = new Map((plans ?? []).map((p) => [p.id, p.monthly_price]));
+  const [year, month] = period.split("-").map(Number);
+  const dueAt = new Date(Date.UTC(year, month, 14)).toISOString(); // le 14 du mois suivant
+  const monthKey = period.replace("-", "");
+
   for (const s of structures ?? []) {
-    const amount = s.plan_id ? prices.get(s.plan_id) ?? 25000 : 25000;
+    if (!s.plan_id) continue; // aucune formule = aucune facture implicite
+    const planPrice = prices.get(s.plan_id);
+    if (planPrice === undefined || planPrice === null || !Number.isInteger(planPrice) || planPrice < 0) continue;
+    const originalAmount = planPrice;
+    const discountPercent = Math.min(100, Math.max(0, Number(s.discount_percent ?? 0)));
+    const discountAmount = Math.round(originalAmount * (discountPercent / 100));
+    const base = Math.max(0, originalAmount - discountAmount);
+    const vatAmount = Math.round(base * (vatRate / 100));
+    const amount = base + vatAmount;
     await admin
       .from("platform_invoices")
       .upsert(
-        { structure_id: s.id, period, amount, status: "en_attente" },
+        {
+          structure_id: s.id,
+          period,
+          amount,
+          original_amount: originalAmount,
+          discount_amount: discountAmount,
+          vat_rate: vatRate,
+          vat_amount: vatAmount,
+          status: "en_attente",
+          invoice_number: `INV-${monthKey}-${String(s.id).slice(0, 8)}`,
+          due_at: dueAt,
+          billing_name: s.billing_name ?? s.name ?? null,
+          billing_address: s.billing_address ?? null,
+        },
         { onConflict: "structure_id,period", ignoreDuplicates: true },
       );
   }
@@ -35,14 +70,25 @@ export async function generatePlatformInvoices(formData: FormData): Promise<void
 }
 
 export async function markInvoicePaid(formData: FormData): Promise<void> {
-  await requireRole("platform_admin");
-  const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  const user = await requireRole("platform_admin");
+  const id = String(formData.get("id") ?? "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
+  // Confirmation explicite serveur : impossible de marquer payée sur simple clic.
+  if (formData.get("payment_verified") !== "true") return;
+  const paymentMethod = String(formData.get("payment_method") ?? "wave").slice(0, 60);
+  const provider = String(formData.get("provider") ?? paymentMethod).slice(0, 60);
+  const providerReference = String(formData.get("provider_reference") ?? "").trim().slice(0, 120) || null;
   const admin = createServiceClient();
-  await admin
+  const paidAt = new Date().toISOString();
+  const { data: updated, error } = await admin
     .from("platform_invoices")
-    .update({ status: "payee", paid_at: new Date().toISOString() })
-    .eq("id", id);
+    .update({ status: "payee", paid_at: paidAt, payment_method: paymentMethod, provider, provider_reference: providerReference })
+    .eq("id", id)
+    .eq("status", "en_attente")
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) return;
+  await logAudit({ userId: user.id, action: "platform_invoice_marked_paid", details: { invoice_id: id, payment_method: paymentMethod, provider, provider_reference: providerReference } });
   revalidatePath("/admin/facturation");
 }
 
@@ -71,35 +117,85 @@ export async function createSupportTicket(_prev: State, formData: FormData): Pro
 }
 
 export async function replySupportTicket(_prev: State, formData: FormData): Promise<State> {
-  await requireRole("platform_admin", "structure_admin");
-  const ticketId = String(formData.get("ticket_id") ?? "");
+  const user = await requireRole("platform_admin", "structure_admin");
+  const ticketId = String(formData.get("ticket_id") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
   if (!ticketId || body.length < 2) return { message: "Réponse trop courte." };
+  const kind = formData.get("kind") === "internal_note" ? "internal_note" : "reply";
+  if (kind === "internal_note" && user.role !== "platform_admin") return { message: "Note interne réservée." };
+
+  const attachmentsRaw = String(formData.get("attachments") ?? "").trim();
+  const attachments: { name: string; url: string }[] = [];
+  for (const part of attachmentsRaw.split(";").map((p) => p.trim()).filter(Boolean).slice(0, 10)) {
+    const [name, url] = part.split("|").map((p) => p.trim());
+    if (!name || !url) continue;
+    if (!/^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(url)) continue;
+    attachments.push({ name: name.slice(0, 120), url });
+  }
+
   const supabase = await createClient();
-  const { error } = await supabase.from("support_messages").insert({ ticket_id: ticketId, body: body.slice(0, 5000) });
+  const { data: ticket } = await supabase.from("support_tickets").select("id, structure_id, first_response_at").eq("id", ticketId).maybeSingle();
+  if (!ticket) return { message: "Demande introuvable." };
+  if (user.role !== "platform_admin" && user.structureId !== ticket.structure_id) return { message: "Accès refusé." };
+
+  const { error } = await supabase
+    .from("support_messages")
+    .insert({ ticket_id: ticketId, body: body.slice(0, 5000), kind, attachments });
   if (error) {
     console.error("support_reply", error.message);
     return { message: "Réponse impossible." };
   }
+
+  const now = new Date().toISOString();
   await supabase
     .from("support_tickets")
-    .update({ status: "en_cours", updated_at: new Date().toISOString() })
+    .update({
+      status: "en_cours",
+      updated_at: now,
+      ...(kind === "reply" && !ticket.first_response_at ? { first_response_at: now } : {}),
+    })
     .eq("id", ticketId);
+
+  if (kind === "reply") {
+    const admin = createServiceClient();
+    const { data: recipients } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("structure_id", ticket.structure_id)
+      .eq("role", "structure_admin")
+      .eq("active", true);
+    for (const recipient of recipients ?? []) {
+      await admin.from("notifications").insert({ user_id: recipient.id, title: "Réponse support", body: body.slice(0, 300), type: "info" });
+    }
+  }
+
   revalidatePath("/admin/support");
+  revalidatePath("/support");
   return { success: true };
 }
 
 export async function updateSupportStatus(formData: FormData): Promise<void> {
   const user = await requireRole("platform_admin", "structure_admin");
-  const id = String(formData.get("id") ?? "");
+  const id = String(formData.get("id") ?? "").trim();
   const status = String(formData.get("status") ?? "");
   if (!id || !["ouvert", "en_cours", "resolu", "ferme"].includes(status)) return;
+
   const supabase = await createClient();
-  await supabase
+  const { data: current } = await supabase.from("support_tickets").select("id, structure_id, status").eq("id", id).maybeSingle();
+  if (!current) return;
+  if (user.role !== "platform_admin" && user.structureId !== current.structure_id) return;
+
+  const now = new Date().toISOString();
+  const wasClosed = current.status === "resolu" || current.status === "ferme";
+  const willClose = status === "resolu" || status === "ferme";
+  const patch: Record<string, unknown> = { status, updated_at: now, resolved_at: willClose ? now : null };
+  if (wasClosed && status === "ouvert") patch.reopened_at = now;
+  const { error } = await supabase
     .from("support_tickets")
-    .update({ status, updated_at: new Date().toISOString() })
+    .update(patch)
     .eq("id", id);
-  await logAudit({ structureId: user.structureId, userId: user.id, action: "support_status_updated", details: { ticket_id: id, status } });
+  if (error) return;
+  await logAudit({ structureId: current.structure_id as string, userId: user.id, action: status === "ouvert" && wasClosed ? "support_ticket_reopened" : "support_status_updated", details: { ticket_id: id, status } });
   revalidatePath("/admin/support");
 }
 
@@ -201,6 +297,13 @@ export async function updatePlatformSetting(formData: FormData): Promise<void> {
   const key = String(formData.get("key") ?? "").trim();
   let value = String(formData.get("value") ?? "").trim();
   if (!key) return;
+
+  const allowedKeys = new Set([
+    "platform_name", "currency", "vat_rate", "support_email", "default_plan",
+    "lock_timeout_minutes", "maintenance_mode", "read_only_mode",
+  ]);
+  if (!allowedKeys.has(key)) return;
+
   if (key === "lock_timeout_minutes") {
     const minutes = Number(value);
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
@@ -208,9 +311,29 @@ export async function updatePlatformSetting(formData: FormData): Promise<void> {
     }
     value = String(minutes);
   }
+  if (key === "vat_rate") {
+    const rate = Number(value.replace(",", "."));
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) redirect("/admin/parametres?saved=invalid_vat");
+    value = String(rate);
+  }
+  if (key === "maintenance_mode" || key === "read_only_mode") {
+    value = value === "true" ? "true" : "false";
+  }
+  if (key === "platform_name") value = value.slice(0, 120);
+  if (key === "currency") value = value.slice(0, 30);
+  if (key === "support_email" && value) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) redirect("/admin/parametres?saved=invalid_support_email");
+  }
+  if (key === "default_plan" && value) {
+    const admin = createServiceClient();
+    const { data } = await admin.from("subscription_plans").select("id").eq("id", value).maybeSingle();
+    if (!data) redirect("/admin/parametres?saved=invalid_default_plan");
+  }
+
   const admin = createServiceClient();
   await admin.from("platform_settings").upsert({ key, value, updated_at: new Date().toISOString() });
   await logAudit({ userId: user.id, action: "platform_setting_updated", details: { key } });
   revalidatePath("/admin/parametres");
+  revalidatePath("/admin/communications");
   redirect(`/admin/parametres?saved=${encodeURIComponent(key)}`);
 }

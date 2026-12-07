@@ -35,8 +35,8 @@ export const STATUS_LABELS: Record<SubscriptionStatus, string> = {
   inactif: "Inactif",
 };
 
-export function formatFcfa(v: number): string {
-  return `${v.toLocaleString("fr-FR")} F CFA`;
+export function formatFcfa(v: number, currency = "F CFA"): string {
+  return `${v.toLocaleString("fr-FR")} ${currency}`;
 }
 
 export function csvCell(value: unknown): string {

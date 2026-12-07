@@ -392,6 +392,9 @@ type PlanEdit = {
   id: string;
   name: string;
   monthly_price: number;
+  registration_fee: number;
+  trial_days: number;
+  annual_discount_percent: number;
   duration_days: number;
   max_cashiers: number | null;
   max_docteurs: number | null;
@@ -431,6 +434,9 @@ export function EditPlanButton({ plan }: { plan: PlanEdit }) {
               <input type="hidden" name="id" value={plan.id} />
               <input name="name" defaultValue={plan.name} required className="input" style={{ height: 38, fontSize: 13 }} />
               <input name="monthly_price" type="number" min={0} defaultValue={plan.monthly_price} required className="input" style={{ height: 38, fontSize: 13 }} />
+              <input name="registration_fee" type="number" min={0} defaultValue={plan.registration_fee} required className="input" style={{ height: 38, fontSize: 13 }} placeholder="Frais inscription" />
+              <input name="trial_days" type="number" min={0} defaultValue={plan.trial_days} className="input" style={{ height: 38, fontSize: 13 }} placeholder="Jours essai" />
+              <input name="annual_discount_percent" type="number" min={0} max={100} defaultValue={plan.annual_discount_percent} className="input" style={{ height: 38, fontSize: 13 }} placeholder="Remise annuelle %" />
               <input name="duration_days" type="number" min={1} defaultValue={plan.duration_days} className="input" style={{ height: 38, fontSize: 13 }} />
               <input name="max_cashiers" type="number" min={0} defaultValue={plan.max_cashiers ?? ""} placeholder="Nb caissiers" className="input" style={{ height: 38, fontSize: 13 }} />
               <input name="max_docteurs" type="number" min={0} defaultValue={plan.max_docteurs ?? ""} placeholder="Nb docteurs" className="input" style={{ height: 38, fontSize: 13 }} />

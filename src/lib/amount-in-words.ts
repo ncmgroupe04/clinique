@@ -104,9 +104,29 @@ export function amountToFrenchWords(amount: number, currency = "franc CFA"): str
   return `${words} ${label}`;
 }
 
-const PLACEHOLDER_TEST = /\{\{\s*(?:montant|total)_en_lettres\s*\}\}/i;
 // « ... à la somme de : » ou « ... à la somme de » en fin de ligne.
-const SUMME_DE = /\bsomme\s+de\s*:?\s*$/;
+// Analyse linéaire (sans regex ambiguë) pour éviter ReDoS sur entrée longue.
+function findPlaceholder(line: string): { text: string; index: number } | null {
+  let start = 0;
+  while ((start = line.indexOf("{{", start)) !== -1) {
+    const end = line.indexOf("}}", start + 2);
+    if (end === -1) return null;
+    const inside = line.slice(start + 2, end).trim().toLowerCase();
+    if (inside === "montant_en_lettres" || inside === "total_en_lettres") {
+      return { text: line.slice(start, end + 2), index: start };
+    }
+    start += 2;
+  }
+  return null;
+}
+function hasSummeDeAtEnd(normalizedLine: string): boolean {
+  let value = normalizedLine.trimEnd();
+  if (value.endsWith(":")) value = value.slice(0, -1).trimEnd();
+  const phrase = "somme de";
+  if (!value.endsWith(phrase)) return false;
+  const before = value.slice(0, -phrase.length);
+  return before.length === 0 || !/[a-z0-9_]/i.test(before[before.length - 1]);
+}
 
 function normalize(text: string): string {
   return text
@@ -126,17 +146,17 @@ export type AmountInWordsSplit = {
  * dans un style distinct (gras, surligné), sans perdre le texte autour.
  */
 export function splitAmountInWords(line: string, amount: number): AmountInWordsSplit {
-  if (!line) return { before: line, amountText: null, after: "" };
+  if (typeof line !== "string" || !line) return { before: "", amountText: null, after: "" };
   const words = amountToFrenchWords(amount);
-  const placeholder = line.match(PLACEHOLDER_TEST);
-  if (placeholder && placeholder.index !== undefined) {
+  const placeholder = findPlaceholder(line);
+  if (placeholder) {
     return {
       before: line.slice(0, placeholder.index),
       amountText: words,
-      after: line.slice(placeholder.index + placeholder[0].length),
+      after: line.slice(placeholder.index + placeholder.text.length),
     };
   }
-  if (SUMME_DE.test(normalize(line))) {
+  if (hasSummeDeAtEnd(normalize(line))) {
     return { before: line.trimEnd(), amountText: words, after: "" };
   }
   return { before: line, amountText: null, after: "" };
@@ -150,7 +170,7 @@ export function splitAmountInWords(line: string, amount: number): AmountInWordsS
  * - automatiquement, une ligne qui se termine par « somme de : » ou « somme de ».
  */
 export function applyAmountInWords(line: string, amount: number): string {
-  if (!line) return line;
+  if (typeof line !== "string" || !line) return "";
   const { before, amountText, after } = splitAmountInWords(line, amount);
   if (!amountText) return line;
   const separator = before && !before.endsWith(" ") ? " " : "";

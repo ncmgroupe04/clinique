@@ -126,10 +126,11 @@ export async function signup(
   // e-mail orphelin. Vide = essai gratuit 7 jours (aucune formule restreignant).
   let chosenPlanId: string | null = null;
   let chosenPlanName: string | null = null;
+  let chosenTrialDays = 7;
   if (planId) {
     const { data: chosenPlan } = await admin
       .from("subscription_plans")
-      .select("id, name")
+      .select("id, name, trial_days")
       .eq("id", planId)
       .eq("active", true)
       .eq("is_public", true)
@@ -139,6 +140,7 @@ export async function signup(
     }
     chosenPlanId = chosenPlan.id;
     chosenPlanName = chosenPlan.name;
+    chosenTrialDays = Number(chosenPlan.trial_days ?? 7);
   }
 
   // Un e-mail = une structure. On rejette explicitement l'adresse déjà
@@ -244,7 +246,7 @@ export async function signup(
   let partialStructureId: string | null = null;
   try {
     const trialEnds = new Date();
-    trialEnds.setDate(trialEnds.getDate() + 7);
+    trialEnds.setDate(trialEnds.getDate() + (Number.isFinite(chosenTrialDays) && chosenTrialDays >= 0 ? chosenTrialDays : 7));
     const { data: structure, error: structError } = await admin
       .from("structures")
       .insert({
@@ -256,6 +258,7 @@ export async function signup(
         active: true,
         registration_fee_paid: false,
         subscription_ends_at: trialEnds.toISOString(),
+        trial_ends_at: trialEnds.toISOString(),
         // Essai gratuit 7 jours (aucune formule limitante) si aucune formule
         // n'est choisie ; sinon formule pré-sélectionnée, payable depuis
         // l'espace Abonnement. Les 7 premiers jours sont offerts.
