@@ -139,7 +139,13 @@ function Icon({ name }: { name: IconName }) {
   }
 }
 
-type Item = { href: string; label: string; icon: IconName };
+type Item = {
+  href: string;
+  label: string;
+  icon: IconName;
+  /** Libellé sur plusieurs lignes dans la barre étroite (mode icônes). */
+  lines?: readonly string[];
+};
 
 type Group = {
   key: string;
@@ -226,7 +232,12 @@ export default function SidebarNav({
     const cliniqueItems: Item[] = [];
     if (role === "structure_admin" || role === "docteur") {
       cliniqueItems.push({ href: "/ordonnances", label: "Ordonnances", icon: "ordonnance" });
-      cliniqueItems.push({ href: "/ordonnances/historique", label: "Historique ordonnances", icon: "history" });
+      cliniqueItems.push({
+        href: "/ordonnances/historique",
+        label: "Historique ordonnances",
+        lines: ["Historique", "ordonnances"],
+        icon: "history",
+      });
     }
     cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users" });
     cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar" });
@@ -328,7 +339,11 @@ export default function SidebarNav({
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </Link>
-            <div className="mb-2 text-[10px] font-bold text-white">Nouvelle ordonnance</div>
+            <div className="mb-2 w-full text-center text-[10px] font-bold leading-tight text-white">
+              Nouvelle
+              <br />
+              ordonnance
+            </div>
           </>
         )}
 
@@ -344,7 +359,16 @@ export default function SidebarNav({
                   className={`nv ${active ? "on" : ""}`}
                 >
                   <Icon name={it.icon} />
-                  {it.label}
+                  <span className="text-center leading-tight">
+                    {it.lines
+                      ? it.lines.map((line, index) => (
+                          <span key={line}>
+                            {index > 0 ? <br /> : null}
+                            {line}
+                          </span>
+                        ))
+                      : it.label}
+                  </span>
                 </Link>
               );
             })
