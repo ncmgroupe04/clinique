@@ -202,30 +202,75 @@ export async function deleteService(
     return { message: "Service introuvable." };
   }
 
+  // Un service déjà utilisé par un ticket ne peut pas être supprimé
+  // physiquement (clé étrangère) : on l'archive pour qu'il disparaisse des
+  // listes tout en conservant l'historique des tickets.
   const { data: used } = await client
     .from("tickets")
     .select("id")
     .eq("structure_id", user.structureId)
     .eq("service_id", id)
     .limit(1);
-  if (used && used.length > 0) {
-    return { message: "Ce service a déjà été utilisé : désactivez-le plutôt." };
+  const usedByTickets = Boolean(used && used.length > 0);
+
+  let deleted = false;
+  if (!usedByTickets) {
+    // `.select("id")` est indispensable : sans policy DELETE, un delete refusé
+    // par la RLS ne renvoie pas d'erreur mais supprime zéro ligne.
+    const { data, error } = await client
+      .from("services")
+      .delete()
+      .eq("id", id)
+      .eq("structure_id", user.structureId)
+      .select("id");
+    if (!error && data && data.length > 0) {
+      deleted = true;
+    } else {
+      // Repli sur la session utilisateur si la clé service a échoué.
+      const retry = await supabase
+        .from("services")
+        .delete()
+        .eq("id", id)
+        .eq("structure_id", user.structureId)
+        .select("id");
+      deleted = !retry.error && Boolean(retry.data && retry.data.length > 0);
+    }
   }
 
-  let { error } = await client.from("services").delete().eq("id", id);
-  if (error) {
-    // Repli sur la session utilisateur (policy de suppression) si la clé service a échoué.
-    const retry = await supabase.from("services").delete().eq("id", id);
-    error = retry.error;
+  if (!deleted) {
+    const payload = { active: false, deleted_at: new Date().toISOString() };
+    const { data, error } = await client
+      .from("services")
+      .update(payload)
+      .eq("id", id)
+      .eq("structure_id", user.structureId)
+      .select("id");
+    let archived = !error && Boolean(data && data.length > 0);
+    if (!archived) {
+      const retry = await supabase
+        .from("services")
+        .update(payload)
+        .eq("id", id)
+        .eq("structure_id", user.structureId)
+        .select("id");
+      archived = !retry.error && Boolean(retry.data && retry.data.length > 0);
+    }
+    if (!archived) return { message: "Suppression impossible." };
   }
-  if (error) return { message: "Suppression impossible." };
+
   await logAudit({
     structureId: user.structureId,
     userId: user.id,
     action: "service_deleted",
-    details: { service_id: id, name: service.name },
+    details: { service_id: id, name: service.name, archived: usedByTickets },
   });
 
   revalidatePath("/tarifs");
-  return { success: true, message: "Service supprimé." };
+  revalidatePath("/tickets/nouveau");
+  return {
+    success: true,
+    message: usedByTickets
+      ? "Service supprimé. Il reste visible dans l’historique des tickets."
+      : "Service supprimé.",
+  };
 }

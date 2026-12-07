@@ -485,8 +485,8 @@ export default function TarifsClient({
           <div className="card w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-extrabold text-ink">Supprimer ce service ?</h3>
             <p className="mt-2 text-sm text-muted">
-              Cette action est définitive. Un service déjà utilisé dans un ticket ne peut pas
-              être supprimé : désactivez-le plutôt.
+              Le service sera retiré des tarifs et de la création de tickets. Les tickets
+              déjà créés conservent son nom dans l’historique.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button

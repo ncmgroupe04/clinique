@@ -40,6 +40,7 @@ export default async function TarifsPage({
     .from("services")
     .select("id, name, price, active")
     .eq("structure_id", user.structureId)
+    .is("deleted_at", null)
     .order("created_at", { ascending: true });
 
   const { data: structure } = await supabase
