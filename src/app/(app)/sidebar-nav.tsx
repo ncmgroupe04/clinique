@@ -313,11 +313,10 @@ export default function SidebarNav({
 
   const openGroupData = groups.find((g) => g.key === openGroup && g.items.length > 1) ?? null;
 
-  // Le code du tiroir est conservé mais désactivé pour ces rôles : ils ont
-  // peu de modules et tout tient dans la barre latérale. Si leurs modules
-  // se multiplient, il suffit de retirer un rôle de cet ensemble pour
-  // réactiver le tiroir, sans réécrire le code.
-  const DRAWER_ROLES = new Set<Role>(["structure_admin"]);
+  // Le tiroir est utilisé pour les rôles qui ont beaucoup de modules : il
+  // permet de tous les afficher (avec défilement) au lieu de les couper en
+  // bas de la barre latérale.
+  const DRAWER_ROLES = new Set<Role>(["structure_admin", "platform_admin"]);
   const flatMode = !DRAWER_ROLES.has(role);
   const flatItems = flatMode ? groups.flatMap((g) => g.items) : [];
 
