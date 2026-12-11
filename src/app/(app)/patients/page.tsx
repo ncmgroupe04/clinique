@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { localDateIso, type CarnetFields, type CarnetSavedEntry } from "@/lib/carnet";
 import { assertPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
@@ -37,6 +38,27 @@ type RawPrescription = {
   created_at: string;
 };
 
+type RawExamRequest = {
+  id: string;
+  patient_name: string;
+  patient_age: string | null;
+  status: string;
+  created_at: string;
+};
+
+type RawCarnet = {
+  id: string;
+  patient_name: string;
+  prenoms: string | null;
+  nom: string | null;
+  birth_year: string | null;
+  guardian: string | null;
+  relation: string | null;
+  address: string | null;
+  first_visit: string | null;
+  created_at: string;
+};
+
 type RawPatient = {
   id: string;
   full_name: string;
@@ -53,6 +75,7 @@ type PatientAcc = {
   ticketCount: number;
   invoiceCount: number;
   prescriptionCount: number;
+  examCount: number;
   totalBilled: number;
   totalRemaining: number;
   lastDate: string;
@@ -92,7 +115,7 @@ export default async function PatientsPage() {
   }
 
   const supabase = await createClient();
-  const [ticketsRes, invoicesRes, prescriptionsRes, patientsRes] = await Promise.all([
+  const [ticketsRes, invoicesRes, prescriptionsRes, examsRes, carnetsRes, patientsRes, appointmentsRes, structureRes] = await Promise.all([
     supabase
       .from("tickets")
       .select("id, year, number, patient_name, service_name, total, remaining, status, created_at")
@@ -112,10 +135,36 @@ export default async function PatientsPage() {
       .eq("status", "actif")
       .order("created_at", { ascending: false }),
     supabase
+      .from("exam_requests")
+      .select("id, patient_name, patient_age, status, created_at")
+      .eq("structure_id", user.structureId)
+      .eq("status", "actif")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("patient_carnets")
+      .select("id, patient_name, prenoms, nom, birth_year, guardian, relation, address, first_visit, created_at")
+      .eq("structure_id", user.structureId)
+      .order("created_at", { ascending: false })
+      .limit(500),
+    supabase
       .from("patients")
       .select("id, full_name, phone, patient_age, notes, created_at")
       .eq("structure_id", user.structureId)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("appointments")
+      .select("id, patient_name, appointment_date, appointment_time, motif, status")
+      .eq("structure_id", user.structureId)
+      .eq("status", "planifie")
+      .gte("appointment_date", localDateIso())
+      .order("appointment_date", { ascending: true })
+      .order("appointment_time", { ascending: true })
+      .limit(1000),
+    supabase
+      .from("structures")
+      .select("name, address, phone, header_text, logo_path")
+      .eq("id", user.structureId)
+      .maybeSingle(),
   ]);
 
   const accs = new Map<string, PatientAcc>();
@@ -132,6 +181,7 @@ export default async function PatientsPage() {
         ticketCount: 0,
         invoiceCount: 0,
         prescriptionCount: 0,
+        examCount: 0,
         totalBilled: 0,
         totalRemaining: 0,
         lastDate: "",
@@ -206,6 +256,22 @@ export default async function PatientsPage() {
     });
   }
 
+  for (const exam of (examsRes.data ?? []) as RawExamRequest[]) {
+    if (exam.status !== "actif") continue;
+    const acc = getAcc(exam.patient_name, exam.created_at);
+    acc.examCount += 1;
+    acc.documents.push({
+      id: exam.id,
+      type: "examen",
+      reference: "Examen",
+      date: exam.created_at,
+      amount: 0,
+      remaining: 0,
+      status: exam.status,
+      info: exam.patient_age ? `Âge : ${exam.patient_age}` : null,
+    });
+  }
+
   for (const fiche of (patientsRes.data ?? []) as RawPatient[]) {
     const acc = getAcc(fiche.full_name, fiche.created_at);
     acc.hasFiche = true;
@@ -214,13 +280,38 @@ export default async function PatientsPage() {
     if (fiche.notes) acc.notes = fiche.notes;
   }
 
+  // Historique des carnets, regroupé par graphie du nom (le dossier agrège
+  // plusieurs orthographes, on rassemble donc toutes les versions).
+  const carnetsByName = new Map<string, CarnetSavedEntry[]>();
+  for (const carnet of (carnetsRes.data ?? []) as RawCarnet[]) {
+    const key = normalize(carnet.patient_name);
+    const entry: CarnetSavedEntry = {
+      id: carnet.id,
+      createdAt: carnet.created_at,
+      fields: {
+        prenoms: carnet.prenoms ?? "",
+        nom: carnet.nom ?? "",
+        birthYear: carnet.birth_year ?? "",
+        guardian: carnet.guardian ?? "",
+        relation: (carnet.relation ?? "") as CarnetFields["relation"],
+        address: carnet.address ?? "",
+        firstVisit: carnet.first_visit ?? "",
+      },
+    };
+    const list = carnetsByName.get(key);
+    if (list) list.push(entry);
+    else carnetsByName.set(key, [entry]);
+  }
+
   const patients: PatientRow[] = Array.from(accs.values())
     .map((acc) => ({
       key: acc.key,
       name: displayName(acc),
+      aliases: Array.from(acc.spellings.keys()),
       ticketCount: acc.ticketCount,
       invoiceCount: acc.invoiceCount,
       prescriptionCount: acc.prescriptionCount,
+      examCount: acc.examCount,
       lastDate: acc.lastDate,
       totalBilled: acc.totalBilled,
       totalRemaining: acc.totalRemaining,
@@ -228,9 +319,17 @@ export default async function PatientsPage() {
       age: acc.age,
       notes: acc.notes,
       hasFiche: acc.hasFiche,
+      carnetHistory: Array.from(acc.spellings.keys())
+        .flatMap((name) => carnetsByName.get(normalize(name)) ?? [])
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       documents: acc.documents.sort((a, b) => b.date.localeCompare(a.date)),
     }))
     .sort((a, b) => b.lastDate.localeCompare(a.lastDate));
+
+  const structure = structureRes.data ?? null;
+  const logoUrl = structure?.logo_path
+    ? `/api/logo?path=${encodeURIComponent(structure.logo_path)}`
+    : null;
 
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
@@ -238,7 +337,12 @@ export default async function PatientsPage() {
         title="Patients"
         subtitle="Dossiers patients reconstitués à partir des documents de la structure."
       />
-      <PatientsClient patients={patients} />
+      <PatientsClient
+        patients={patients}
+        appointments={appointmentsRes.data ?? []}
+        structure={structure}
+        logoUrl={logoUrl}
+      />
     </div>
   );
 }

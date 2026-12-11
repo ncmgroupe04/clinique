@@ -3,8 +3,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatCfa } from "@/lib/format";
+import type { CarnetAppointment, CarnetSavedEntry } from "@/lib/carnet";
+import CarnetPatient from "./carnet-patient";
+import type { CarnetStructure } from "./carnet-paper";
 
-export type DocType = "ticket" | "facture" | "ordonnance";
+export type DocType = "ticket" | "facture" | "ordonnance" | "examen";
 
 export type PatientDocument = {
   id: string;
@@ -20,9 +23,11 @@ export type PatientDocument = {
 export type PatientRow = {
   key: string;
   name: string;
+  aliases: string[];
   ticketCount: number;
   invoiceCount: number;
   prescriptionCount: number;
+  examCount: number;
   lastDate: string;
   totalBilled: number;
   totalRemaining: number;
@@ -30,6 +35,7 @@ export type PatientRow = {
   age: string | null;
   notes: string | null;
   hasFiche: boolean;
+  carnetHistory: CarnetSavedEntry[];
   documents: PatientDocument[];
 };
 
@@ -38,6 +44,7 @@ const TABS: { value: DocType | "tous"; label: string }[] = [
   { value: "ticket", label: "Tickets" },
   { value: "facture", label: "Factures" },
   { value: "ordonnance", label: "Ordonnances" },
+  { value: "examen", label: "Examens" },
 ];
 
 function normalize(value: string): string {
@@ -55,11 +62,22 @@ function plural(count: number, singular: string): string {
   return `${count} ${singular}${count > 1 ? "s" : ""}`;
 }
 
-export default function PatientsClient({ patients }: { patients: PatientRow[] }) {
+export default function PatientsClient({
+  patients,
+  appointments,
+  structure,
+  logoUrl,
+}: {
+  patients: PatientRow[];
+  appointments: CarnetAppointment[];
+  structure: CarnetStructure | null;
+  logoUrl: string | null;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [tab, setTab] = useState<DocType | "tous">("tous");
+  const [carnetOpen, setCarnetOpen] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState("");
@@ -79,6 +97,7 @@ export default function PatientsClient({ patients }: { patients: PatientRow[] })
   function select(key: string) {
     setSelectedKey(key);
     setTab("tous");
+    setCarnetOpen(false);
   }
 
   function countFor(type: DocType | "tous"): number {
@@ -204,6 +223,9 @@ export default function PatientsClient({ patients }: { patients: PatientRow[] })
                         <span className="rounded-full bg-[#F2F5F7] px-2.5 py-1 text-[11px] font-bold text-muted">
                           {plural(patient.prescriptionCount, "ordonnance")}
                         </span>
+                        <span className="rounded-full bg-[#F2F5F7] px-2.5 py-1 text-[11px] font-bold text-muted">
+                          {plural(patient.examCount, "examen")}
+                        </span>
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
@@ -244,6 +266,14 @@ export default function PatientsClient({ patients }: { patients: PatientRow[] })
                       FICHE PATIENT
                     </span>
                   ) : null}
+                  {selected.carnetHistory.length > 0 ? (
+                    <span
+                      className="mt-2 ml-2 inline-block rounded-full bg-[#EEF3F6] px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-[#4B5F6B]"
+                      title={`Dernier carnet enregistré le ${formatDate(selected.carnetHistory[0].createdAt)}`}
+                    >
+                      CARNET · {formatDate(selected.carnetHistory[0].createdAt)}
+                    </span>
+                  ) : null}
                   {selected.phone || selected.age || selected.notes ? (
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                       {selected.phone ? <span>Tél. {selected.phone}</span> : null}
@@ -252,21 +282,32 @@ export default function PatientsClient({ patients }: { patients: PatientRow[] })
                     </div>
                   ) : null}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey(null)}
-                  className="btn-secondary shrink-0"
-                  style={{ height: 36, padding: "0 14px", borderRadius: 12, fontSize: 12 }}
-                >
-                  Fermer
-                </button>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCarnetOpen(true)}
+                    className="go"
+                    style={{ height: 36, padding: "0 14px", borderRadius: 12, fontSize: 12, width: "auto" }}
+                  >
+                    Carnet patient
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedKey(null)}
+                    className="btn-secondary"
+                    style={{ height: 36, padding: "0 14px", borderRadius: 12, fontSize: 12 }}
+                  >
+                    Fermer
+                  </button>
+                </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {[
                   { label: "Tickets", value: String(selected.ticketCount) },
                   { label: "Factures", value: String(selected.invoiceCount) },
                   { label: "Ordonnances", value: String(selected.prescriptionCount) },
+                  { label: "Examens", value: String(selected.examCount) },
                   { label: "Total facturé", value: formatCfa(selected.totalBilled) },
                   { label: "Reste dû", value: formatCfa(selected.totalRemaining) },
                 ].map((stat) => (
@@ -312,7 +353,7 @@ export default function PatientsClient({ patients }: { patients: PatientRow[] })
                         </div>
                         <div className="shrink-0 text-right">
                           <p className="text-[13px] font-bold text-ink">
-                            {doc.type === "ordonnance" ? "—" : formatCfa(doc.amount)}
+                            {doc.type === "ordonnance" || doc.type === "examen" ? "—" : formatCfa(doc.amount)}
                           </p>
                           {doc.remaining > 0 ? (
                             <p className="mt-0.5 text-[11px] font-bold text-danger">
@@ -329,6 +370,23 @@ export default function PatientsClient({ patients }: { patients: PatientRow[] })
           )}
         </section>
       </div>
+
+      {carnetOpen && selected ? (
+        <CarnetPatient
+          key={selected.key}
+          patient={{
+            name: selected.name,
+            aliases: selected.aliases,
+            age: selected.age,
+            documents: selected.documents,
+          }}
+          appointments={appointments}
+          structure={structure}
+          logoUrl={logoUrl}
+          savedCarnets={selected.carnetHistory}
+          onClose={() => setCarnetOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }
