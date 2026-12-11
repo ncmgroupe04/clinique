@@ -249,7 +249,7 @@ export default function ExamensClient({ structure, logoUrl }: { structure: Struc
               <span className="text-[11px] font-semibold text-[#8CA1AC]">Portrait uniquement</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {(["A4", "A6"] as const).map((value) => (
+              {(["A4", "A5"] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -321,7 +321,7 @@ export default function ExamensClient({ structure, logoUrl }: { structure: Struc
                 <p className="text-[11.5px] text-muted">Relisez le document avant de l&apos;imprimer.</p>
               </div>
               <div className="flex items-center gap-1.5">
-                {(["A4", "A6"] as const).map((value) => (
+                {(["A4", "A5"] as const).map((value) => (
                   <button
                     key={value}
                     type="button"

@@ -3,7 +3,7 @@ export type ExamPaperLine = {
   label: string;
 };
 
-export type ExamPaperFormat = "A4" | "A6";
+export type ExamPaperFormat = "A4" | "A5";
 
 export function splitPatientName(value: string) {
   const parts = value.trim().split(/\s+/).filter(Boolean);
@@ -35,7 +35,7 @@ export default function ExamPaper({
   lines: ExamPaperLine[];
   format?: ExamPaperFormat;
 }) {
-  const a6 = format === "A6";
+  const a5 = format === "A5";
   const clinicName = (structure?.name ?? "Clinique").replace(/\bGroupe\b/gi, "").replace(/\s+/g, " ").trim();
 
   return (
@@ -44,8 +44,8 @@ export default function ExamPaper({
       style={{
         boxShadow: "0 10px 34px rgba(11,31,42,.10)",
         border: "1px solid #E6EDF1",
-        aspectRatio: a6 ? "105 / 148" : "210 / 297",
-        padding: a6 ? "14px 16px 12px" : "22px 24px 18px",
+        aspectRatio: a5 ? "148 / 210" : "210 / 297",
+        padding: a5 ? "16px 18px 14px" : "22px 24px 18px",
         printColorAdjust: "exact",
         WebkitPrintColorAdjust: "exact",
       }}
@@ -58,17 +58,17 @@ export default function ExamPaper({
             <img
               src={logoUrl}
               alt="Logo"
-              style={{ maxHeight: a6 ? 26 : 38, maxWidth: a6 ? 88 : 120, objectFit: "contain", marginBottom: 4 }}
+              style={{ maxHeight: a5 ? 32 : 38, maxWidth: a5 ? 104 : 120, objectFit: "contain", marginBottom: 4 }}
             />
           ) : null}
           <div
-            className={`${a6 ? "text-[11px]" : "text-[15px]"} font-extrabold leading-[1.2] text-[#0B1F2A]`}
+            className={`${a5 ? "text-[13px]" : "text-[15px]"} font-extrabold leading-[1.2] text-[#0B1F2A]`}
             style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}
           >
             {clinicName}
           </div>
           <div
-            className={`mt-1 ${a6 ? "text-[8px]" : "text-[10px]"} font-medium leading-[1.5] text-[#6B818D]`}
+            className={`mt-1 ${a5 ? "text-[9px]" : "text-[10px]"} font-medium leading-[1.5] text-[#6B818D]`}
             style={{ overflowWrap: "anywhere" }}
           >
             {structure?.address ?? "Adresse de la structure"}
@@ -84,7 +84,7 @@ export default function ExamPaper({
         </div>
 
         <div
-          className={`${a6 ? "w-[110px] text-[8px]" : "w-[150px] text-[10px]"} shrink-0 text-right leading-[1.55] text-[#4B5F6B]`}
+          className={`${a5 ? "w-[130px] text-[9px]" : "w-[150px] text-[10px]"} shrink-0 text-right leading-[1.55] text-[#4B5F6B]`}
         >
           <div className="font-semibold">{today}</div>
           <div className="font-bold text-[#0B1F2A]">N° {number}</div>
@@ -97,20 +97,20 @@ export default function ExamPaper({
       </div>
 
       {/* Titre du document */}
-      <div className={`${a6 ? "mt-3 py-1.5" : "mt-4 py-2"} border-y border-[#E2EAEF] text-center`}>
-        <div className={`${a6 ? "text-[12px] tracking-[3px]" : "text-[16px] tracking-[4px]"} font-extrabold text-[#0B1F2A]`}>
+      <div className={`${a5 ? "mt-3.5 py-2" : "mt-4 py-2"} border-y border-[#E2EAEF] text-center`}>
+        <div className={`${a5 ? "text-[14px] tracking-[3.5px]" : "text-[16px] tracking-[4px]"} font-extrabold text-[#0B1F2A]`}>
           EXAMEN
         </div>
-        <div className={`mt-0.5 ${a6 ? "text-[7.5px]" : "text-[9.5px]"} font-semibold tracking-[1.5px] text-[#8CA1AC]`}>
+        <div className={`mt-0.5 ${a5 ? "text-[8.5px]" : "text-[9.5px]"} font-semibold tracking-[1.5px] text-[#8CA1AC]`}>
           EXAMENS DEMANDÉS
         </div>
       </div>
 
       {/* Lignes d'examens */}
-      <div className={`${a6 ? "mt-2" : "mt-3"} flex flex-1 flex-col overflow-hidden`}>
+      <div className={`${a5 ? "mt-2.5" : "mt-3"} flex flex-1 flex-col overflow-hidden`}>
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <p className={`${a6 ? "text-[9px]" : "text-[11px]"} font-semibold text-[#A9BAC3]`}>
+            <p className={`${a5 ? "text-[10px]" : "text-[11px]"} font-semibold text-[#A9BAC3]`}>
               Les examens demandés apparaîtront ici.
             </p>
           </div>
@@ -119,16 +119,16 @@ export default function ExamPaper({
             {lines.map((line, i) => (
               <div
                 key={line.id || i}
-                className={`border-b border-[#F1F5F7] last:border-b-0 ${a6 ? "py-[5px]" : "py-[7px]"}`}
+                className={`border-b border-[#F1F5F7] last:border-b-0 ${a5 ? "py-[6px]" : "py-[7px]"}`}
               >
-                <div className={`flex items-start gap-2 ${a6 ? "text-[9.5px]" : "text-[11.5px]"} leading-[1.35]`}>
-                  <span className={`${a6 ? "w-[12px]" : "w-[14px]"} shrink-0 font-extrabold text-[#0B5F54]`}>{i + 1}.</span>
+                <div className={`flex items-start gap-2 ${a5 ? "text-[10.5px]" : "text-[11.5px]"} leading-[1.35]`}>
+                  <span className={`${a5 ? "w-[13px]" : "w-[14px]"} shrink-0 font-extrabold text-[#0B5F54]`}>{i + 1}.</span>
                   <div className="min-w-0 flex-1 font-bold text-[#0B1F2A]" style={{ overflowWrap: "anywhere" }}>
                     {line.label}
                   </div>
                 </div>
                 <div
-                  className={`ml-[22px] mt-[2px] ${a6 ? "text-[7px]" : "text-[8.5px]"} font-semibold uppercase tracking-[1.2px] text-[#8CA1AC]`}
+                  className={`ml-[22px] mt-[2px] ${a5 ? "text-[8px]" : "text-[8.5px]"} font-semibold uppercase tracking-[1.2px] text-[#8CA1AC]`}
                 >
                   Examen demandé
                 </div>
@@ -141,13 +141,13 @@ export default function ExamPaper({
       {/* Signature */}
       <div className="mt-2 flex justify-end">
         <div
-          className={`${a6 ? "w-[120px] text-[7.5px]" : "w-[170px] text-[9.5px]"} max-w-[60%] border-t border-[#C7D6DE] pt-1 text-right font-semibold text-[#6B818D]`}
+          className={`${a5 ? "w-[145px] text-[8.5px]" : "w-[170px] text-[9.5px]"} max-w-[60%] border-t border-[#C7D6DE] pt-1 text-right font-semibold text-[#6B818D]`}
         >
           Signature et cachet
         </div>
       </div>
 
-      <div className={`mt-2 text-center ${a6 ? "text-[7.5px]" : "text-[9.5px]"} font-bold leading-[1.4] text-[#1A4FA0]`}>
+      <div className={`mt-2 text-center ${a5 ? "text-[8.5px]" : "text-[9.5px]"} font-bold leading-[1.4] text-[#1A4FA0]`}>
         Présentez ce document au laboratoire ou au service d&apos;imagerie.
       </div>
     </section>
@@ -155,8 +155,8 @@ export default function ExamPaper({
 }
 
 export function ExamPrintStyles({ format }: { format: ExamPaperFormat }) {
-  const margin = format === "A6" ? "6mm" : "12mm";
-  const minHeight = format === "A6" ? "136mm" : "273mm";
+  const margin = format === "A5" ? "8mm" : "12mm";
+  const minHeight = format === "A5" ? "194mm" : "273mm";
   return (
     <style>{`@media print {
       @page { size: ${format} portrait; margin: ${margin}; }

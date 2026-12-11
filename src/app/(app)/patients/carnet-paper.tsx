@@ -132,7 +132,7 @@ function Relations({ value }: { value: CarnetFields["relation"] }) {
 }
 
 /**
- * Carnet patient — document imprimable A6 portrait (105 × 148 mm).
+ * Carnet patient — document imprimable A5 portrait (148 × 210 mm).
  * En-tête complet de la structure, identité en champs à compléter, puis un
  * registre à une colonne : neuf lignes de rendez-vous, remplies dans l'ordre
  * de l'agenda et laissées libres pour l'écriture à la main.

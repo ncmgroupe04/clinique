@@ -25,7 +25,7 @@ export default async function ExamensPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
-      <ScreenHeader title="Examens" subtitle="Saisissez ou dictez les examens demandés, puis imprimez en A4 ou A6.">
+      <ScreenHeader title="Examens" subtitle="Saisissez ou dictez les examens demandés, puis imprimez en A4 ou A5.">
         <Link
           href="/examens/historique"
           className="btn-secondary"

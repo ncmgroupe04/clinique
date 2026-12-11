@@ -1,14 +1,14 @@
 /**
- * Le carnet tient sur une feuille A6 en portrait : 105 × 148 mm.
+ * Le carnet tient sur une feuille A5 en portrait : 148 × 210 mm.
  * C'est un format standard, présent sur toutes les imprimantes, qui ne
  * demande ni papier personnalisé ni découpe après impression.
  */
-export const CARNET_WIDTH_MM = 105;
-export const CARNET_HEIGHT_MM = 148;
-export const CARNET_PAGE_SIZE = "A6 portrait";
+export const CARNET_WIDTH_MM = 148;
+export const CARNET_HEIGHT_MM = 210;
+export const CARNET_PAGE_SIZE = "A5 portrait";
 
 /** Nombre de lignes du registre de rendez-vous et maximum imprimé. */
-export const CARNET_APPOINTMENT_ROWS = 9;
+export const CARNET_APPOINTMENT_ROWS = 18;
 export const CARNET_MAX_APPOINTMENTS = CARNET_APPOINTMENT_ROWS;
 
 /** Champs saisis sur le carnet, tels qu'enregistrés dans l'historique. */

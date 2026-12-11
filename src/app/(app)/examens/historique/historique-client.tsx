@@ -129,7 +129,7 @@ export default function HistoriqueExamensClient({
             <div className="mb-3 flex items-center justify-between gap-2">
               <span className="text-sm font-extrabold text-ink">Aperçu de l&apos;examen</span>
               <div className="flex items-center gap-2">
-                {(["A4", "A6"] as const).map((value) => (
+                {(["A4", "A5"] as const).map((value) => (
                   <button
                     key={value}
                     type="button"

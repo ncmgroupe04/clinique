@@ -33,12 +33,12 @@ function appointment(patch: Partial<CarnetAppointment>): CarnetAppointment {
 }
 
 describe("carnet patient", () => {
-  it("tient sur une feuille A6 portrait (105 × 148 mm)", () => {
-    expect(CARNET_WIDTH_MM).toBe(105);
-    expect(CARNET_HEIGHT_MM).toBe(148);
-    expect(CARNET_PAGE_SIZE).toBe("A6 portrait");
-    expect(CARNET_MAX_APPOINTMENTS).toBe(9);
-    expect(CARNET_APPOINTMENT_ROWS).toBe(9);
+  it("tient sur une feuille A5 portrait (148 × 210 mm)", () => {
+    expect(CARNET_WIDTH_MM).toBe(148);
+    expect(CARNET_HEIGHT_MM).toBe(210);
+    expect(CARNET_PAGE_SIZE).toBe("A5 portrait");
+    expect(CARNET_MAX_APPOINTMENTS).toBe(18);
+    expect(CARNET_APPOINTMENT_ROWS).toBe(18);
   });
 
   it("détecte une modification du carnet sans dépendre de l'ordre des clés", () => {

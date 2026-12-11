@@ -198,7 +198,7 @@ export default function CarnetPatient({
             </div>
             <div className="flex items-center gap-2">
               <span className="whitespace-nowrap rounded-full bg-[#DFF3EF] px-3 py-1 text-[10px] font-extrabold tracking-[0.8px] text-[#0B5F54]">
-                A6 portrait · 105 × 148 mm
+                A5 portrait · 148 × 210 mm
               </span>
               <button
                 type="button"
@@ -245,7 +245,7 @@ export default function CarnetPatient({
                 </div>
               </div>
               <p className="mt-2 px-1 text-[11.5px] leading-relaxed text-[#7B909C]">
-                Le carnet tient exactement sur une feuille A6 portrait. Chaque impression enregistre une
+                Le carnet tient exactement sur une feuille A5 portrait. Chaque impression enregistre une
                 version dans le dossier, même si le patient perd son papier.
                 {upcoming.length === 0
                   ? " Aucun rendez-vous à venir : les lignes du registre resteront libres."
@@ -262,12 +262,12 @@ export default function CarnetPatient({
                   Réglages d&apos;impression
                 </p>
                 <ul className="mt-2 space-y-1 text-[12.5px] leading-relaxed text-[#4B5F6B]">
-                  <li className="flex gap-2"><span className="text-[#0B7A6B]">•</span><span>Papier <b className="text-ink">A6</b>, orientation <b className="text-ink">portrait</b></span></li>
+                  <li className="flex gap-2"><span className="text-[#0B7A6B]">•</span><span>Papier <b className="text-ink">A5</b>, orientation <b className="text-ink">portrait</b></span></li>
                   <li className="flex gap-2"><span className="text-[#0B7A6B]">•</span><span>Échelle <b className="text-ink">100 %</b> (taille réelle)</span></li>
                   <li className="flex gap-2"><span className="text-[#0B7A6B]">•</span><span>Marges <b className="text-ink">aucune</b></span></li>
                 </ul>
                 <p className="mt-2 text-[11px] leading-relaxed text-[#8CA1AC]">
-                  C&apos;est un vrai A6 portrait : rien n&apos;est agrandi ni recadré.
+                  C&apos;est un vrai A5 portrait : rien n&apos;est agrandi ni recadré.
                 </p>
               </div>
 
