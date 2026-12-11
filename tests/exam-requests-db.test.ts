@@ -15,6 +15,7 @@ beforeAll(async () => {
     "0007_subscriptions.sql",
     "0021_audit_details.sql",
     "0081_exam_requests.sql",
+    "0085_exam_reference_numbering.sql",
   ]);
   f = await seed(db);
   docteurA = "00000000-0000-4000-8000-00000000d0c1";
@@ -98,5 +99,25 @@ describe("module Examens (0081)", () => {
     await asSuperuser(db);
     await expect(db.query("delete from public.exam_request_items where exam_request_id = $1", [requestA])).rejects.toThrow();
     await expect(db.query("delete from public.exam_requests where id = $1", [requestA])).rejects.toThrow();
+  });
+
+  it("attribue un numéro unique et croissant par jour", async () => {
+    await asUser(db, docteurA);
+    const year = new Date().getFullYear();
+    const first = await db.query<{ reference: string }>(
+      "select reference from public.exam_requests where id = $1",
+      [requestA],
+    );
+    expect(first.rows[0].reference).toBe(`001/${year}`);
+
+    const created = await db.query<{ id: string }>(
+      "select public.create_exam_request('Autre patient', null, $1::jsonb) as id",
+      [ITEMS],
+    );
+    const second = await db.query<{ reference: string }>(
+      "select reference from public.exam_requests where id = $1",
+      [created.rows[0].id],
+    );
+    expect(second.rows[0].reference).toBe(`002/${year}`);
   });
 });

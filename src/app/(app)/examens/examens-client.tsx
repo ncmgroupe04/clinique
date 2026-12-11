@@ -172,6 +172,11 @@ export default function ExamensClient({ structure, logoUrl }: { structure: Struc
           </div>
 
           {micError ? <p className="text-sm font-semibold text-danger">{micError}</p> : null}
+          <p className="text-[11.5px] leading-relaxed text-[#8CA1AC]">
+            La dictée utilise la reconnaissance vocale de votre navigateur : l&apos;audio peut être
+            traité par son fournisseur (Google, Microsoft). Évitez d&apos;y dicter des données
+            d&apos;identité du patient.
+          </p>
           {interim ? <p className="text-sm italic text-muted">« {interim} »</p> : null}
           {listening ? (
             <p className="text-sm font-semibold text-[#0B5F54]">

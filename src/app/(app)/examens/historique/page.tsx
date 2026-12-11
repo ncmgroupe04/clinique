@@ -7,7 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../../screen-header";
 import HistoriqueExamensClient, { type ExamenRow } from "./historique-client";
 
-type SearchParams = { q?: string; date?: string; status?: string };
+type SearchParams = { q?: string | string[]; date?: string | string[]; status?: string | string[] };
+
+/** Next peut renvoyer un tableau quand un paramètre est répété : on garde la 1re valeur. */
+function first(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+}
 
 export default async function HistoriqueExamensPage({
   searchParams,
@@ -25,44 +30,33 @@ export default async function HistoriqueExamensPage({
   }
 
   const sp = await searchParams;
+  const q = first(sp.q).slice(0, 100);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(first(sp.date)) ? first(sp.date) : "";
+  const status = ["actif", "annule"].includes(first(sp.status)) ? first(sp.status) : "";
   const supabase = await createClient();
 
   let query = supabase
     .from("exam_requests")
     .select(
-      "id, patient_name, patient_age, created_at, status, cancel_reason, print_count, items:exam_request_items(label, sort_order)",
+      "id, reference, patient_name, patient_age, created_at, status, cancel_reason, print_count, items:exam_request_items(label, sort_order)",
     )
     .eq("structure_id", user.structureId);
 
-  if (sp.status === "actif" || sp.status === "annule") {
-    query = query.eq("status", sp.status);
+  if (status) {
+    query = query.eq("status", status);
   }
-  if (sp.date) {
-    query = query.gte("created_at", `${sp.date}T00:00:00`).lte("created_at", `${sp.date}T23:59:59`);
+  if (date) {
+    query = query.gte("created_at", `${date}T00:00:00`).lte("created_at", `${date}T23:59:59`);
   }
-  if (sp.q?.trim()) {
-    const safe = sp.q.trim().replace(/[%,()\\]/g, " ").slice(0, 100);
+  if (q) {
+    const safe = q.replace(/[%,()\\]/g, " ").trim();
     if (safe) query = query.ilike("patient_name", `%${safe}%`);
   }
 
   const { data } = await query.order("created_at", { ascending: false }).limit(200);
 
-  // Numéro affiché à la création : rang dans la journée + année.
-  const { data: allRequests } = await supabase
-    .from("exam_requests")
-    .select("id, created_at")
-    .eq("structure_id", user.structureId)
-    .order("created_at", { ascending: true });
-
-  const counters = new Map<string, number>();
-  const references = new Map<string, string>();
-  for (const request of allRequests ?? []) {
-    const day = String(request.created_at).slice(0, 10);
-    const n = (counters.get(day) ?? 0) + 1;
-    counters.set(day, n);
-    references.set(request.id, `${String(n).padStart(3, "0")}/${new Date(request.created_at).getFullYear()}`);
-  }
-  const rows = (data ?? []).map((row) => ({ ...row, number: references.get(row.id) ?? "—" })) as ExamenRow[];
+  // Numéro attribué en base à la création : plus aucun recalcul à l'affichage.
+  const rows = (data ?? []).map((row) => ({ ...row, number: row.reference ?? "—" })) as ExamenRow[];
 
   const { data: structure } = await supabase
     .from("structures")
@@ -83,10 +77,10 @@ export default async function HistoriqueExamensPage({
       </ScreenHeader>
 
       <form method="GET" className="card grid grid-cols-1 gap-4 sm:grid-cols-[1.5fr_1fr_1fr_auto]">
-        <input name="q" defaultValue={sp.q ?? ""} placeholder="Rechercher un patient" className="input" />
-        <input name="date" type="date" defaultValue={sp.date ?? ""} className="input" />
+        <input name="q" defaultValue={q} placeholder="Rechercher un patient" className="input" />
+        <input name="date" type="date" defaultValue={date} className="input" />
         <div className="relative min-w-0">
-          <select name="status" defaultValue={sp.status ?? ""} className="in">
+          <select name="status" defaultValue={status} className="in">
             <option value="">Tous les statuts</option>
             <option value="actif">Valide</option>
             <option value="annule">Annulée</option>

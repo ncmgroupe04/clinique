@@ -1,5 +1,6 @@
 "use server";
 
+import * as z from "zod";
 import { requireRole } from "@/lib/auth";
 import { hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
@@ -7,6 +8,15 @@ import { createClient } from "@/lib/supabase/server";
 export type ExamLine = {
   label: string;
 };
+
+const requestSchema = z.object({
+  patientName: z.string().trim().min(1, "Nom requis").max(200),
+  patientAge: z.string().trim().max(40),
+  lines: z
+    .array(z.object({ label: z.string().trim().min(1).max(300) }))
+    .min(1, "Au moins un examen")
+    .max(100),
+});
 
 /** Création d'une demande d'examen côté serveur, via la RPC contrôlée. */
 export async function createExamRequestAction(
@@ -19,37 +29,29 @@ export async function createExamRequestAction(
   if (!(await hasPlanFeature(user.structureId, "examens"))) {
     throw new Error("Le module Examens n'est pas inclus dans votre formule.");
   }
-  if (!Array.isArray(lines) || lines.length === 0 || lines.length > 100) {
-    throw new Error("Demande d'examen invalide.");
-  }
 
-  const patient = patientName.trim().slice(0, 200);
-  const age = patientAge.trim().slice(0, 40);
-  if (!patient) throw new Error("Le nom et prénom du patient sont requis.");
-
-  const cleanLines = lines
-    .map((line) => ({ label: String(line.label ?? "").trim().slice(0, 300) }))
-    .filter((line) => line.label.length > 0);
-  if (cleanLines.length === 0) throw new Error("Ajoutez au moins un examen.");
+  const parsed = requestSchema.safeParse({ patientName, patientAge, lines });
+  if (!parsed.success) throw new Error("Demande d'examen invalide.");
+  const { patientName: patient, patientAge: age, lines: cleanLines } = parsed.data;
 
   const supabase = await createClient();
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-  const { count } = await supabase
-    .from("exam_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("structure_id", user.structureId)
-    .gte("created_at", startOfDay.toISOString());
-  const reference = `${String((count ?? 0) + 1).padStart(3, "0")}/${new Date().getFullYear()}`;
-
-  const { error } = await supabase.rpc("create_exam_request", {
+  const { data: requestId, error } = await supabase.rpc("create_exam_request", {
     p_patient_name: patient,
     p_patient_age: age || null,
     p_items: cleanLines.map((line, i) => ({ label: line.label, sort_order: i + 1 })),
   });
-  if (error) {
-    console.error("create_exam_request", error.message);
+  if (error || !requestId) {
+    console.error("create_exam_request", error?.message ?? "no id");
     throw new Error("Création impossible.");
   }
-  return { reference };
+
+  // Le numéro est attribué atomiquement en base (trigger) : on relit celui de
+  // la demande qui vient d'être créée, jamais un comptage côté application.
+  const { data: row } = await supabase
+    .from("exam_requests")
+    .select("reference")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  return { reference: row?.reference ?? "—" };
 }

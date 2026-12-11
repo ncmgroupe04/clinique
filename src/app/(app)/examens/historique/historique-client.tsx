@@ -10,6 +10,7 @@ import ExamPaper, {
 
 export type ExamenRow = {
   id: string;
+  reference?: string | null;
   patient_name: string;
   patient_age: string | null;
   created_at: string;
