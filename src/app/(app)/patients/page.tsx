@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { localDateIso, type CarnetFields, type CarnetSavedEntry } from "@/lib/carnet";
-import { assertPlanFeature } from "@/lib/plans";
+import { assertPlanFeature, hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
 import PatientsClient, { type PatientDocument, type PatientRow } from "./patients-client";
@@ -113,6 +113,7 @@ export default async function PatientsPage() {
   } catch {
     redirect("/tableau");
   }
+  const carnetEnabled = await hasPlanFeature(user.structureId, "carnet");
 
   const supabase = await createClient();
   const [ticketsRes, invoicesRes, prescriptionsRes, examsRes, carnetsRes, patientsRes, appointmentsRes, structureRes] = await Promise.all([
@@ -342,6 +343,7 @@ export default async function PatientsPage() {
         appointments={appointmentsRes.data ?? []}
         structure={structure}
         logoUrl={logoUrl}
+        carnetEnabled={carnetEnabled}
       />
     </div>
   );

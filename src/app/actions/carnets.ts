@@ -2,6 +2,7 @@
 
 import type { CarnetFields } from "@/lib/carnet";
 import { requireRole } from "@/lib/auth";
+import { hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 
 export type SavedCarnet = {
@@ -20,6 +21,9 @@ export async function saveCarnetAction(
 ): Promise<SavedCarnet> {
   const user = await requireRole("structure_admin", "docteur");
   if (!user.structureId) throw new Error("Aucune structure associée.");
+  if (!(await hasPlanFeature(user.structureId, "carnet"))) {
+    throw new Error("Le carnet patient n'est pas inclus dans votre formule.");
+  }
 
   const patient = patientName.trim().slice(0, 200);
   if (!patient) throw new Error("Patient introuvable.");

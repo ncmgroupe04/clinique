@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { assertPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../../screen-header";
 import HistoriqueExamensClient, { type ExamenRow } from "./historique-client";
@@ -17,6 +18,11 @@ export default async function HistoriqueExamensPage({
   const user = await requireUser();
   if (user.role !== "structure_admin" && user.role !== "docteur") redirect("/tableau");
   if (!user.structureId) redirect("/tableau");
+  try {
+    await assertPlanFeature(user.structureId, "examens");
+  } catch {
+    redirect("/tableau");
+  }
 
   const sp = await searchParams;
   const supabase = await createClient();

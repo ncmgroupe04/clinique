@@ -4,6 +4,8 @@ export const PLAN_FEATURES = [
   { value: "soins", label: "Catalogue des soins" },
   { value: "patients", label: "Dossiers patients" },
   { value: "agenda", label: "Agenda / rendez-vous" },
+  { value: "examens", label: "Examens médicaux" },
+  { value: "carnet", label: "Carnet patient" },
   { value: "tarifs", label: "Modification des tarifs" },
   { value: "historique", label: "Historique et caisse" },
   { value: "impression_thermique", label: "Impression thermique 80/58 mm" },

@@ -67,11 +67,13 @@ export default function PatientsClient({
   appointments,
   structure,
   logoUrl,
+  carnetEnabled,
 }: {
   patients: PatientRow[];
   appointments: CarnetAppointment[];
   structure: CarnetStructure | null;
   logoUrl: string | null;
+  carnetEnabled: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -283,14 +285,16 @@ export default function PatientsClient({
                   ) : null}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCarnetOpen(true)}
-                    className="go"
-                    style={{ height: 36, padding: "0 14px", borderRadius: 12, fontSize: 12, width: "auto" }}
-                  >
-                    Carnet patient
-                  </button>
+                  {carnetEnabled ? (
+                    <button
+                      type="button"
+                      onClick={() => setCarnetOpen(true)}
+                      className="go"
+                      style={{ height: 36, padding: "0 14px", borderRadius: 12, fontSize: 12, width: "auto" }}
+                    >
+                      Carnet patient
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => setSelectedKey(null)}

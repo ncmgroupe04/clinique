@@ -1,6 +1,7 @@
 "use server";
 
 import { requireRole } from "@/lib/auth";
+import { hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 
 export type ExamLine = {
@@ -15,6 +16,9 @@ export async function createExamRequestAction(
 ): Promise<{ reference: string }> {
   const user = await requireRole("structure_admin", "docteur");
   if (!user.structureId) throw new Error("Aucune structure associée.");
+  if (!(await hasPlanFeature(user.structureId, "examens"))) {
+    throw new Error("Le module Examens n'est pas inclus dans votre formule.");
+  }
   if (!Array.isArray(lines) || lines.length === 0 || lines.length > 100) {
     throw new Error("Demande d'examen invalide.");
   }

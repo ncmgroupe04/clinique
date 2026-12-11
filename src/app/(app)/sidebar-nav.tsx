@@ -250,13 +250,15 @@ export default function SidebarNav({
         lines: ["Historique", "ordonnances"],
         icon: "history",
       });
-      cliniqueItems.push({ href: "/examens", label: "Examens", icon: "ordonnance" });
-      cliniqueItems.push({
-        href: "/examens/historique",
-        label: "Historique examens",
-        lines: ["Historique", "examens"],
-        icon: "history",
-      });
+      if (hasFeature("examens")) {
+        cliniqueItems.push({ href: "/examens", label: "Examens", icon: "ordonnance" });
+        cliniqueItems.push({
+          href: "/examens/historique",
+          label: "Historique examens",
+          lines: ["Historique", "examens"],
+          icon: "history",
+        });
+      }
     }
     if (hasFeature("patients")) {
       cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users" });
