@@ -9,6 +9,7 @@ import ReglagesForm from "./reglages-form";
 import CashierTarifsToggles from "./cashier-tarifs-toggles";
 import ResetTestData from "./reset-test-data";
 import { updateCashierTarifsAccess } from "@/app/actions/cashier-tarifs";
+import { APP_VERSION } from "@/lib/version";
 
 export default async function ReglagesPage() {
   await connection();
@@ -54,6 +55,9 @@ export default async function ReglagesPage() {
         title="Réglages · En-tête"
         subtitle="À configurer en premier : l’en-tête s’imprime sur chaque ordonnance et chaque ticket."
       >
+        <span className="rounded-full bg-[#DFF3EF] px-3 py-2 text-[11px] font-extrabold tracking-[1px] text-[#0B5F54]">
+          Version {APP_VERSION}
+        </span>
         <Link
           href="/aide-impression"
           className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-4 py-2.5 text-sm font-semibold text-accent"

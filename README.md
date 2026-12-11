@@ -53,7 +53,7 @@ npx supabase migration up
 
 # 5. Lancer l'application
 npm run dev
-# → http://localhost:3000
+# → http://localhost:4000
 ```
 
 ### Variables d'environnement
