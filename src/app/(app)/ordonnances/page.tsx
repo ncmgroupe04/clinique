@@ -36,7 +36,7 @@ export default async function OrdonnancesPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
-      <ScreenHeader title="Ordonnances" subtitle="Tapez les premières lettres, choisissez, imprimez.">
+      <ScreenHeader title="Ordonnances" subtitle="Tapez les premières lettres ou dictez un médicament, puis imprimez.">
         <Link href="/ordonnances/historique" className="btn-secondary" style={{ height: 48, padding: "0 20px", borderRadius: 14, fontSize: 14, width: "auto" }}>
           Historique des ordonnances
         </Link>

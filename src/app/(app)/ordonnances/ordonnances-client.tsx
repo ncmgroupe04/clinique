@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createPrescriptionAction } from "@/app/actions/prescriptions";
+import { groupDictatedMedications, medicationSearchTerm, parseDictatedMedication, pickBestMedication } from "@/lib/medication-dictation";
+import { useDictation } from "@/lib/use-dictation";
 import PrescriptionPaper, { PrescriptionPrintStyles, splitPatientName } from "./prescription-paper";
 
 type Med = { id: string; dci: string; brand: string | null; class: string; form: string; dosage: string | null };
@@ -124,7 +126,50 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   }
 
+  /**
+   * Médicaments dictés : un médicament par segment (« paracétamol, amoxicilline »).
+   * Le nom est rapproché de la base locale ; la posologie, la durée et la
+   * quantité dictées sont reprises, sinon les valeurs choisies à l'écran.
+   */
+  async function addDictated(text: string) {
+    for (const segment of groupDictatedMedications(text)) {
+      const parsed = parseDictatedMedication(segment);
+      if (!parsed.name) continue;
+
+      let match: Med | null = null;
+      const searchTerms = Array.from(new Set([medicationSearchTerm(parsed.name), parsed.name.split(/\s+/)[0]]));
+      for (const term of searchTerms) {
+        if (match) break;
+        try {
+          const res = await fetch(`/api/medicaments?q=${encodeURIComponent(term)}`, { cache: "no-store" });
+          if (res.ok) {
+            const json = await res.json();
+            match = pickBestMedication(parsed.name, (json.medications ?? []) as Med[]);
+          }
+        } catch {
+          // Base injoignable : la ligne est ajoutée librement, modifiable ensuite.
+        }
+      }
+
+      const label = match ? medLabel(match) : parsed.name;
+      const line: Line = {
+        key: crypto.randomUUID(),
+        label,
+        dose: parsed.dose ?? (posology.trim() || "Posologie à préciser"),
+        duration: parsed.duration ?? `${duration} jours`,
+        quantity: parsed.quantity ?? quantity,
+        medicationId: match?.id ?? null,
+      };
+      setLines((prev) =>
+        prev.some((l) => l.label.toLocaleLowerCase("fr") === label.toLocaleLowerCase("fr")) ? prev : [...prev, line],
+      );
+    }
+  }
+
+  const { listening, interim, micError, toggle: toggleDictation, stop: stopDictation } = useDictation(addDictated);
+
   function reset() {
+    stopDictation();
     setPatient(""); setAge(""); setQuery(""); setCategory(""); setPosology("1×3/jour");
     setDuration("5"); setQuantity(""); setLines([]); setNumber("—"); setError("");
   }
@@ -221,7 +266,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_auto_96px_auto]">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_auto_96px_auto_auto]">
             <div className="min-w-0">
               <label className="lbl" htmlFor="ordo-med">Médicament</label>
               <input
@@ -282,7 +327,43 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
                 Ajouter à l&apos;ordonnance
               </button>
             </div>
+
+            <div className="flex items-end">
+              <button
+                type="button"
+                onClick={toggleDictation}
+                aria-pressed={listening}
+                title="Dicter le médicament et sa posologie"
+                className="flex h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-[14px] border-[1.5px] px-4 text-[13.5px] font-bold transition-colors"
+                style={{
+                  borderColor: listening ? "#B42318" : "#D5E0E6",
+                  background: listening ? "#FDE8E8" : "#fff",
+                  color: listening ? "#B42318" : "#0B1F2A",
+                }}
+              >
+                {listening ? (
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B42318] opacity-60" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#B42318]" />
+                  </span>
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <rect x="9" y="2" width="6" height="12" rx="3" />
+                    <path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" />
+                  </svg>
+                )}
+                {listening ? "Arrêter" : "Dicter"}
+              </button>
+            </div>
           </div>
+
+          {micError ? <p className="text-sm font-semibold text-danger">{micError}</p> : null}
+          {interim ? <p className="text-sm italic text-muted">« {interim} »</p> : null}
+          {listening ? (
+            <p className="text-sm font-semibold text-[#0B5F54]">
+              Micro actif : dictez les médicaments, chacun sera ajouté comme ligne avec sa posologie. Dites « virgule » entre deux médicaments.
+            </p>
+          ) : null}
 
           {(suggestions.length > 0 || loading || (query.trim() && !loading)) && (
             <div className="overflow-hidden rounded-[14px] border border-[#E2EAEF] bg-white text-[14px]">
@@ -338,7 +419,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
               {lines.length === 0 ? (
                 <div className="px-4 py-6 text-center">
                   <p className="text-sm font-semibold text-[#8CA1AC]">Aucune ligne ajoutée.</p>
-                  <p className="mt-1 text-[12px] text-[#A9BAC3]">Choisissez une catégorie ou tapez le nom d&apos;un médicament.</p>
+                  <p className="mt-1 text-[12px] text-[#A9BAC3]">Choisissez une catégorie, tapez ou dictez le nom d&apos;un médicament.</p>
                 </div>
               ) : (
                 <div>
@@ -346,7 +427,12 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
                     <div key={l.key} className="flex items-center gap-3 border-b border-[#EEF3F6] px-4 py-2.5 last:border-b-0">
                       <span className="w-4 shrink-0 text-[13px] font-bold text-[#A0B2BC]">{i + 1}.</span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13.5px] font-bold text-[#0B1F2A]">{l.label}</p>
+                        <input
+                          value={l.label}
+                          onChange={(e) => updateLine(l.key, { label: e.target.value })}
+                          className="w-full truncate rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[13.5px] font-bold text-[#0B1F2A] outline-none focus:border-[#0B7A6B] focus:bg-white"
+                          aria-label={`Médicament ligne ${i + 1}`}
+                        />
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           {l.dose === "" ? (
                             <input
@@ -385,9 +471,17 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
                               <option value={l.duration}>{l.duration}</option>
                             ) : null}
                           </select>
-                          {l.quantity ? (
-                            <span className="rounded-md bg-[#DFF3EF] px-1.5 py-0.5 text-[11.5px] font-bold text-[#0B5F54]">Qté {l.quantity}</span>
-                          ) : null}
+                          <label className="flex items-center gap-1 rounded-md bg-[#DFF3EF] px-1.5 py-0.5 text-[11.5px] font-bold text-[#0B5F54]">
+                            Qté
+                            <input
+                              value={l.quantity}
+                              onChange={(e) => updateLine(l.key, { quantity: e.target.value })}
+                              placeholder="—"
+                              inputMode="numeric"
+                              className="w-10 bg-transparent text-[11.5px] font-bold text-[#0B5F54] outline-none placeholder:text-[#0B5F54]/50"
+                              aria-label={`Quantité ligne ${i + 1}`}
+                            />
+                          </label>
                         </div>
                       </div>
                       <button
@@ -510,7 +604,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
             style={{ maxHeight: "90vh" }}
           >
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm font-extrabold text-ink">Aperçu de l'ordonnance</span>
+              <span className="text-sm font-extrabold text-ink">Aperçu de l&apos;ordonnance</span>
               <button
                 type="button"
                 onClick={() => setPreviewOpen(false)}
