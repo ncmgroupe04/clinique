@@ -15,14 +15,14 @@ export default async function TableauPage() {
   const user = await requireUser();
   if (user.role === "platform_admin") redirect("/admin");
 
-  let tickets: { created_at: string; advance: number; total: number; status: string }[] = [];
-  let invoices: { created_at: string; advance: number; total: number; status: string }[] = [];
+  let tickets: { created_at: string; advance: number; total: number; remaining: number | null; status: string }[] = [];
+  let invoices: { created_at: string; advance: number; total: number; remaining: number | null; status: string }[] = [];
 
   if (user.structureId) {
     const supabase = await createClient();
     const [{ data: t }, { data: i }] = await Promise.all([
-      supabase.from("tickets").select("created_at, advance, total, status").eq("structure_id", user.structureId),
-      supabase.from("invoices").select("created_at, advance, total, status").eq("structure_id", user.structureId),
+      supabase.from("tickets").select("created_at, advance, total, remaining, status").eq("structure_id", user.structureId),
+      supabase.from("invoices").select("created_at, advance, total, remaining, status").eq("structure_id", user.structureId),
     ]);
     tickets = t ?? [];
     invoices = i ?? [];
@@ -35,6 +35,16 @@ export default async function TableauPage() {
   const combined = ticketCollected + invoiceCollected;
   const ticketTotal = activeT.reduce((s, x) => s + (x.total ?? 0), 0);
   const invoiceTotal = activeI.reduce((s, x) => s + (x.total ?? 0), 0);
+
+  // Restes à recouvrer : documents actifs dont une partie reste à payer.
+  const remainingOf = (x: { total: number; advance: number; remaining: number | null }) =>
+    x.remaining ?? Math.max(0, (x.total ?? 0) - (x.advance ?? 0));
+  const ticketOutstanding = activeT.reduce((s, x) => s + remainingOf(x), 0);
+  const invoiceOutstanding = activeI.reduce((s, x) => s + remainingOf(x), 0);
+  const outstandingTotal = ticketOutstanding + invoiceOutstanding;
+  const outstandingCount =
+    activeT.filter((x) => remainingOf(x) > 0).length + activeI.filter((x) => remainingOf(x) > 0).length;
+  const canSeeCaisse = user.role === "structure_admin" || user.role === "cashier";
 
   const today = new Date().toISOString().slice(0, 10);
   const todayT = activeT.filter((x) => x.created_at.slice(0, 10) === today).reduce((s, x) => s + (x.advance ?? 0), 0);
@@ -109,6 +119,36 @@ export default async function TableauPage() {
             <p className={`mt-1 text-xl font-extrabold ${k.accent ? "text-accent" : "text-ink"}`}>{k.value}</p>
           </div>
         ))}
+      </div>
+
+      {/* Restes à recouvrer — mêmes colonnes que les KPIs pour un alignement vertical */}
+      <div className="card grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="text-center">
+          <p className="text-[13px] font-semibold text-muted">Reste à recouvrer</p>
+          <p className="mt-1 text-xl font-extrabold text-danger">{fcfa(outstandingTotal)}</p>
+        </div>
+        <div className="text-center">
+          <p className="text-[13px] font-semibold text-muted">Restes tickets</p>
+          <p className="mt-1 text-xl font-extrabold">{fcfa(ticketOutstanding)}</p>
+        </div>
+        <div className="text-center">
+          <p className="text-[13px] font-semibold text-muted">Restes factures</p>
+          <p className="mt-1 text-xl font-extrabold">{fcfa(invoiceOutstanding)}</p>
+        </div>
+        <div className="flex flex-col items-center justify-center gap-2">
+          <span className="text-[11px] font-semibold text-muted">
+            {outstandingCount} document{outstandingCount > 1 ? "s" : ""} en attente
+          </span>
+          {canSeeCaisse && (
+            <Link
+              href="/caisse"
+              className="btn-secondary"
+              style={{ height: 40, padding: "0 14px", borderRadius: 12, fontSize: 13, width: "auto" }}
+            >
+              Recouvrer dans la caisse
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="card grid grid-cols-1 gap-4 sm:grid-cols-3">
