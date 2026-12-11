@@ -47,11 +47,13 @@ function Field({
   label,
   value,
   full,
+  wrap,
   children,
 }: {
   label: string;
   value?: string;
   full?: boolean;
+  wrap?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -74,12 +76,18 @@ function Field({
             minWidth: 0,
             fontSize: "7.2pt",
             fontWeight: 700,
-            lineHeight: 1.1,
+            lineHeight: 1.15,
             color: INK,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
             borderBottom: value ? "none" : "0.2mm dotted #B9C8D0",
+            ...(wrap
+              ? {
+                  overflowWrap: "anywhere",
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                }
+              : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }),
           }}
         >
           {value || "\u00A0"}
@@ -321,7 +329,7 @@ export default function CarnetPaper({
           <Field label="Lien de parenté" full>
             <Relations value={fields.relation} />
           </Field>
-          <Field label="Adresse" value={fields.address} full />
+          <Field label="Adresse" value={fields.address} full wrap />
           <Field
             label="1ère consultation"
             value={fields.firstVisit ? formatCarnetDate(fields.firstVisit) : ""}

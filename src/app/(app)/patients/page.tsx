@@ -141,12 +141,14 @@ export default async function PatientsPage() {
       .eq("structure_id", user.structureId)
       .eq("status", "actif")
       .order("created_at", { ascending: false }),
-    supabase
-      .from("patient_carnets")
-      .select("id, patient_name, prenoms, nom, birth_year, guardian, relation, address, first_visit, created_at")
-      .eq("structure_id", user.structureId)
-      .order("created_at", { ascending: false })
-      .limit(500),
+    carnetEnabled
+      ? supabase
+          .from("patient_carnets")
+          .select("id, patient_name, prenoms, nom, birth_year, guardian, relation, address, first_visit, created_at")
+          .eq("structure_id", user.structureId)
+          .order("created_at", { ascending: false })
+          .limit(500)
+      : Promise.resolve({ data: [] as RawCarnet[] }),
     supabase
       .from("patients")
       .select("id, full_name, phone, patient_age, notes, created_at")

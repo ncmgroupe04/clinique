@@ -1,5 +1,6 @@
 "use server";
 
+import * as z from "zod";
 import type { CarnetFields } from "@/lib/carnet";
 import { requireRole } from "@/lib/auth";
 import { hasPlanFeature } from "@/lib/plans";
@@ -9,6 +10,16 @@ export type SavedCarnet = {
   id: string;
   createdAt: string;
 };
+
+const fieldsSchema = z.object({
+  prenoms: z.string().trim().max(120),
+  nom: z.string().trim().max(120),
+  birthYear: z.string().trim().max(4),
+  guardian: z.string().trim().max(120),
+  relation: z.enum(["", "pere", "mere", "autre"]),
+  address: z.string().trim().max(160),
+  firstVisit: z.string().trim().max(10),
+});
 
 /**
  * Enregistre une version du carnet dans le dossier du patient.
@@ -25,26 +36,33 @@ export async function saveCarnetAction(
     throw new Error("Le carnet patient n'est pas inclus dans votre formule.");
   }
 
-  const patient = patientName.trim().slice(0, 200);
-  if (!patient) throw new Error("Patient introuvable.");
+  const patient = z.string().trim().min(1).max(200).safeParse(patientName);
+  if (!patient.success) throw new Error("Patient introuvable.");
 
-  const text = (value: string | null | undefined, max: number) =>
-    String(value ?? "").trim().slice(0, max);
+  const parsed = fieldsSchema.safeParse(fields);
+  if (!parsed.success) throw new Error("Informations du carnet invalides.");
+  const data = parsed.data;
 
-  const birthYear = /^\d{4}$/.test(fields.birthYear.trim()) ? fields.birthYear.trim() : null;
-  const relation = ["pere", "mere", "autre"].includes(fields.relation) ? fields.relation : "";
-  const firstVisit = /^\d{4}-\d{2}-\d{2}$/.test(fields.firstVisit) ? fields.firstVisit : null;
+  if (data.birthYear) {
+    if (!/^\d{4}$/.test(data.birthYear)) throw new Error("Année de naissance invalide (4 chiffres).");
+    const year = Number(data.birthYear);
+    const max = new Date().getFullYear() + 1;
+    if (year < 1900 || year > max) throw new Error(`Année de naissance hors limites (1900–${max}).`);
+  }
+  if (data.firstVisit && !/^\d{4}-\d{2}-\d{2}$/.test(data.firstVisit)) {
+    throw new Error("Date de première consultation invalide.");
+  }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_patient_carnet", {
-    p_patient_name: patient,
-    p_prenoms: text(fields.prenoms, 120),
-    p_nom: text(fields.nom, 120),
-    p_birth_year: birthYear,
-    p_guardian: text(fields.guardian, 120),
-    p_relation: relation,
-    p_address: text(fields.address, 160),
-    p_first_visit: firstVisit,
+  const { data: saved, error } = await supabase.rpc("create_patient_carnet", {
+    p_patient_name: patient.data,
+    p_prenoms: data.prenoms,
+    p_nom: data.nom,
+    p_birth_year: data.birthYear || null,
+    p_guardian: data.guardian,
+    p_relation: data.relation,
+    p_address: data.address,
+    p_first_visit: data.firstVisit || null,
   });
 
   if (error) {
@@ -52,11 +70,11 @@ export async function saveCarnetAction(
     throw new Error("Enregistrement du carnet impossible.");
   }
 
-  const saved = data as { id?: string; created_at?: string } | null;
-  if (!saved?.id) throw new Error("Enregistrement du carnet impossible.");
+  const row = saved as { id?: string; created_at?: string } | null;
+  if (!row?.id) throw new Error("Enregistrement du carnet impossible.");
 
   return {
-    id: saved.id,
-    createdAt: saved.created_at ?? new Date().toISOString(),
+    id: row.id,
+    createdAt: row.created_at ?? new Date().toISOString(),
   };
 }

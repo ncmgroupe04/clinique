@@ -107,6 +107,7 @@ export default function CarnetPatient({
   const [info, setInfo] = useState("");
   const [printNonce, setPrintNonce] = useState(0);
   const lastKeyRef = useRef(latestSaved ? carnetFieldsKey(latestSaved.fields) : "");
+  const inFlightRef = useRef(false);
 
   const upcoming = upcomingAppointmentsFor(appointments, [patient.name, ...patient.aliases]);
   const { ref: stageRef, scale } = useFitScale(CARNET_WIDTH_MM);
@@ -116,6 +117,17 @@ export default function CarnetPatient({
     for (const entry of [...sessionEntries, ...savedCarnets]) merged.set(entry.id, entry);
     return Array.from(merged.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [sessionEntries, savedCarnets]);
+
+  // Deux personnes homonymes partagent la même clé de dossier (le nom) :
+  // on avertit si les versions enregistrées portent des identités différentes.
+  const identityVariants = useMemo(() => {
+    const seen = new Set<string>();
+    for (const entry of history) {
+      const identity = [entry.fields.birthYear, entry.fields.guardian].filter(Boolean).join(" · ");
+      if (identity) seen.add(identity);
+    }
+    return seen.size;
+  }, [history]);
 
   // L'impression part après le rendu, pour que le pied de page affiche la
   // version qui vient d'être enregistrée.
@@ -137,6 +149,10 @@ export default function CarnetPatient({
       setInfo("Cette version est déjà enregistrée dans le dossier du patient.");
       return lastSaved;
     }
+    // Deux clics rapides (ou deux onglets d'un même composant) ne doivent pas
+    // créer deux versions identiques : le verrou est posé avant l'attente.
+    if (inFlightRef.current) return null;
+    inFlightRef.current = true;
 
     setSaving(true);
     setError("");
@@ -158,6 +174,7 @@ export default function CarnetPatient({
       setError(cause instanceof Error ? cause.message : "Enregistrement impossible.");
       return null;
     } finally {
+      inFlightRef.current = false;
       setSaving(false);
     }
   }
@@ -385,6 +402,12 @@ export default function CarnetPatient({
                     Aucune version enregistrée. La première impression créera l&apos;historique.
                   </p>
                 )}
+                {identityVariants > 1 ? (
+                  <p className="mt-1.5 rounded-[10px] bg-[#FFF7E6] px-2.5 py-1.5 text-[11px] font-semibold leading-relaxed text-[#8A5A00]">
+                    Plusieurs identités différentes sont enregistrées sous ce même nom. Vérifiez
+                    l&apos;année de naissance et le responsable avant de reprendre une version.
+                  </p>
+                ) : null}
                 {history.length > 0 ? (
                   <ul className="mt-2 max-h-[168px] space-y-1.5 overflow-y-auto pr-1">
                     {history.slice(0, 8).map((entry) => (

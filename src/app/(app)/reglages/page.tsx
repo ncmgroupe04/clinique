@@ -7,8 +7,10 @@ import { getNextReceipt } from "@/lib/receipts";
 import ScreenHeader from "../screen-header";
 import ReglagesForm from "./reglages-form";
 import CashierTarifsToggles from "./cashier-tarifs-toggles";
+import CashierClinicalAccessToggle from "./cashier-clinical-access-toggle";
 import ResetTestData from "./reset-test-data";
 import { updateCashierTarifsAccess } from "@/app/actions/cashier-tarifs";
+import { updateCashierClinicalAccess } from "@/app/actions/cashier-clinical-access";
 import { APP_VERSION } from "@/lib/version";
 
 export default async function ReglagesPage() {
@@ -82,6 +84,10 @@ export default async function ReglagesPage() {
         action={updateCashierTarifsAccess}
         tarifsSoins={structure.cashier_can_manage_tarifs_soins === true}
         tarifsTickets={structure.cashier_can_manage_tarifs_tickets === true}
+      />
+      <CashierClinicalAccessToggle
+        action={updateCashierClinicalAccess}
+        enabled={structure.cashier_clinical_access === true}
       />
       {user.role === "structure_admin" && (
         <ResetTestData
