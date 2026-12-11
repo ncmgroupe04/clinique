@@ -132,7 +132,9 @@ export default function CarnetPatient({
   async function save(): Promise<CarnetSavedEntry | null> {
     const key = carnetFieldsKey(fields);
     if (key === lastKeyRef.current && lastSaved) {
+      // Contenu déjà enregistré : on ne crée pas de doublon, mais on le dit.
       setError("");
+      setInfo("Cette version est déjà enregistrée dans le dossier du patient.");
       return lastSaved;
     }
 
