@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import PlanLockNotice from "@/components/plan-lock-notice";
+import ModuleTabs from "@/components/module-tabs";
 import { requireUser } from "@/lib/auth";
 import { getStructurePlanName, hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
@@ -31,15 +31,13 @@ export default async function ExamensPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
-      <ScreenHeader title="Examens" subtitle="Saisissez ou dictez les examens demandés, puis imprimez en A4 ou A5.">
-        <Link
-          href="/examens/historique"
-          className="btn-secondary"
-          style={{ height: 48, padding: "0 20px", borderRadius: 14, fontSize: 14, width: "auto" }}
-        >
-          Historique des examens
-        </Link>
-      </ScreenHeader>
+      <ScreenHeader title="Examens" subtitle="Saisissez ou dictez les examens demandés, puis imprimez en A4 ou A5." />
+      <ModuleTabs
+        items={[
+          { href: "/examens", label: "Examens" },
+          { href: "/examens/historique", label: "Historique des examens" },
+        ]}
+      />
       <ExamensClient structure={structure ?? null} logoUrl={logoUrl} />
     </div>
   );

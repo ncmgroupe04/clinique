@@ -1,10 +1,11 @@
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
 import SidebarNav from "./sidebar-nav";
+import ModuleNav from "./module-nav";
+import { buildNavigationGroups } from "@/lib/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import LogoutButton from "./logout-button";
 import { ensurePlatformNotifications } from "@/app/actions/platform";
 import { LOCK_CHOICES } from "@/lib/lock-options";
 import SessionLockProvider, { LockControls } from "@/components/session-lock";
@@ -119,6 +120,8 @@ export default async function AppLayout({
     }
   }
 
+  const navGroups = buildNavigationGroups({ role: user.role, cashierTarifs, planFeatures });
+
   return (
     <SessionLockProvider
       timeoutMinutes={timeoutMinutes}
@@ -126,36 +129,32 @@ export default async function AppLayout({
       enabled={user.role === "cashier"}
     >
     <div className="flex min-h-screen bg-bg print:min-h-0 print:bg-white">
-      <SidebarNav role={user.role} cashierTarifs={cashierTarifs} planFeatures={planFeatures} />
+      <SidebarNav
+        role={user.role}
+        groups={navGroups}
+        fullName={user.fullName}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="print:hidden flex items-center justify-end gap-3 px-6 py-3 lg:px-10 lg:py-4">
-          {(user.role === "platform_admin" || user.role === "cashier") && (
-            <Link
-              href={user.role === "cashier" ? "/notifications" : "/admin/notifications"}
-              aria-label="Notifications"
-              className="btn-secondary"
-              style={{ height: 48, padding: "0 14px", borderRadius: 14, fontSize: 13, width: "auto" }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
-              </svg>
-              {unreadNotifications > 0 && (
-                <span className="rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-white">{unreadNotifications}</span>
-              )}
-            </Link>
-          )}
-          <Link
-            href="/profil"
-            className="btn-secondary"
-            style={{ height: 48, padding: "0 16px", borderRadius: 14, fontSize: 13, display: "inline-flex", alignItems: "center", gap: 8 }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
-            </svg>
-            <span className="max-w-[160px] truncate">{user.fullName || "Profil"}</span>
-          </Link>
-          {user.role === "cashier" && <LockControls initialMinutes={timeoutMinutes} />}
-          <LogoutButton />
+        <header className="print:hidden flex flex-wrap items-center gap-3 px-6 py-3 lg:px-10 lg:py-4">
+          <ModuleNav groups={navGroups} />
+          <div className="ml-auto flex items-center gap-3">
+            {(user.role === "platform_admin" || user.role === "cashier") && (
+              <Link
+                href={user.role === "cashier" ? "/notifications" : "/admin/notifications"}
+                aria-label="Notifications"
+                className="btn-secondary"
+                style={{ height: 48, padding: "0 14px", borderRadius: 14, fontSize: 13, width: "auto" }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
+                </svg>
+                {unreadNotifications > 0 && (
+                  <span className="rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-white">{unreadNotifications}</span>
+                )}
+              </Link>
+            )}
+            {user.role === "cashier" && <LockControls initialMinutes={timeoutMinutes} />}
+          </div>
         </header>
         <main className="flex min-w-0 flex-1 flex-col px-6 pb-6 lg:px-10 lg:pb-9 print:p-0">
           {!maintenanceMode || user.role === "platform_admin" ? visibleAnnouncements.map((a) => (

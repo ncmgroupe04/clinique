@@ -5,6 +5,7 @@ import PlanLockNotice from "@/components/plan-lock-notice";
 import { requireUser } from "@/lib/auth";
 import { getStructurePlanName, hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
+import ModuleTabs from "@/components/module-tabs";
 import ScreenHeader from "../../screen-header";
 import HistoriqueExamensClient, { type ExamenRow } from "./historique-client";
 
@@ -75,6 +76,13 @@ export default async function HistoriqueExamensPage({
           Nouvel examen
         </Link>
       </ScreenHeader>
+
+      <ModuleTabs
+        items={[
+          { href: "/examens", label: "Examens" },
+          { href: "/examens/historique", label: "Historique des examens" },
+        ]}
+      />
 
       <form method="GET" className="card grid grid-cols-1 gap-4 sm:grid-cols-[1.5fr_1fr_1fr_auto]">
         <input name="q" defaultValue={q} placeholder="Rechercher un patient" className="input" />

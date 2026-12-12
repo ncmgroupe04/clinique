@@ -2,15 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { filterCashierItems, type CashierTarifsAccess } from "@/lib/cashier-access";
-import { planIncludesFeature } from "@/lib/plan-features";
+import { isNavItemActive, type NavGroup, type NavIcon } from "@/lib/navigation";
+import LogoutButton from "./logout-button";
 
 type Role = "platform_admin" | "structure_admin" | "cashier" | "docteur";
 
-type IconName = "ticket" | "history" | "tag" | "users" | "settings" | "admin" | "care" | "invoice" | "dashboard" | "ordonnance" | "subscription" | "journal" | "wallet" | "calendar" | "bell" | "printer";
-
-function Icon({ name }: { name: IconName }) {
+function Icon({ name }: { name: NavIcon }) {
   const common = {
     width: 20,
     height: 20,
@@ -140,230 +137,20 @@ function Icon({ name }: { name: IconName }) {
   }
 }
 
-type Item = {
-  href: string;
-  label: string;
-  icon: IconName;
-  /** Libellé sur plusieurs lignes dans la barre étroite (mode icônes). */
-  lines?: readonly string[];
-  /** Module non inclus dans la formule : visible avec un cadenas. */
-  locked?: boolean;
-};
-
-function LockBadge() {
-  return (
-    <svg
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="shrink-0 opacity-80"
-    >
-      <rect x="4" y="11" width="16" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-  );
-}
-
-type Group = {
-  key: string;
-  label: string;
-  icon: IconName;
-  items: Item[];
-};
-
 export default function SidebarNav({
   role,
-  cashierTarifs = { soins: false, tickets: false },
-  planFeatures = null,
+  groups,
+  fullName,
 }: {
   role: Role;
-  cashierTarifs?: CashierTarifsAccess;
-  /** null = aucune restriction de formule. */
-  planFeatures?: string[] | null;
+  groups: NavGroup[];
+  fullName?: string | null;
 }) {
   const pathname = usePathname();
   const ticketAccess = role === "structure_admin" || role === "cashier" || role === "platform_admin";
-  const adminAccess = role === "structure_admin" || role === "platform_admin";
-  const hasFeature = (feature: string) => planIncludesFeature(planFeatures, feature);
-
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
-  const containerRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpenGroup(null);
-      }
-    }
-    function onEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpenGroup(null);
-    }
-    document.addEventListener("mousedown", onClickOutside);
-    document.addEventListener("keydown", onEsc);
-    return () => {
-      document.removeEventListener("mousedown", onClickOutside);
-      document.removeEventListener("keydown", onEsc);
-    };
-  }, []);
-
-  const groups: Group[] = [];
-
-  if (role === "platform_admin") {
-    groups.push({
-      key: "admin",
-      label: "Admin",
-      icon: "admin",
-      items: [
-        { href: "/admin", label: "Tableau de bord", icon: "dashboard" },
-        { href: "/admin/inscriptions", label: "Inscriptions", icon: "users" },
-        { href: "/admin/formules", label: "Formules", icon: "tag" },
-        { href: "/admin/structures", label: "Structures", icon: "admin" },
-        { href: "/admin/users", label: "Utilisateurs", icon: "users" },
-        { href: "/admin/usage", label: "Usage & quotas", icon: "dashboard" },
-        { href: "/admin/abonnements", label: "Abonnements", icon: "subscription" },
-        { href: "/admin/facturation", label: "Facturation", icon: "invoice" },
-        { href: "/admin/support", label: "Support", icon: "users" },
-        { href: "/admin/notifications", label: "Notifications", icon: "journal" },
-        { href: "/admin/rapports", label: "Rapports", icon: "dashboard" },
-        { href: "/admin/produit", label: "Produit", icon: "dashboard" },
-        { href: "/admin/communications", label: "Communications", icon: "journal" },
-        { href: "/admin/system", label: "Système", icon: "settings" },
-        { href: "/admin/rgpd", label: "RGPD", icon: "users" },
-        { href: "/admin/audit", label: "Audit avancé", icon: "journal" },
-        { href: "/admin/parametres", label: "Paramètres", icon: "settings" },
-        { href: "/journal", label: "Journal", icon: "journal" },
-      ],
-    });
-  } else {
-    // Tableau de bord (standalone)
-    groups.push({
-      key: "dashboard",
-      label: "Tableau",
-      icon: "dashboard",
-      items: [{ href: "/tableau", label: "Tableau de bord", icon: "dashboard" }],
-    });
-
-    // Caisse
-    const caisseItems: Item[] = [];
-    if (ticketAccess) {
-      caisseItems.push({ href: "/caisse", label: "Caisse du jour", icon: "wallet" });
-      caisseItems.push({ href: "/tickets", label: "Tickets", icon: "ticket" });
-      caisseItems.push({ href: "/tickets/historique", label: "Historique", icon: "history" });
-      caisseItems.push({ href: "/factures", label: "Factures", icon: "invoice" });
-      caisseItems.push({ href: "/depenses", label: "Dépenses", icon: "wallet" });
-    }
-    if (caisseItems.length) {
-      groups.push({ key: "caisse", label: "Caisse", icon: "ticket", items: caisseItems });
-    }
-
-    // Clinique
-    const cliniqueItems: Item[] = [];
-    if (role === "structure_admin" || role === "docteur") {
-      cliniqueItems.push({ href: "/ordonnances", label: "Ordonnances", icon: "ordonnance" });
-      cliniqueItems.push({
-        href: "/ordonnances/historique",
-        label: "Historique ordonnances",
-        lines: ["Historique", "ordonnances"],
-        icon: "history",
-      });
-      if (hasFeature("examens")) {
-        cliniqueItems.push({ href: "/examens", label: "Examens", icon: "ordonnance" });
-        cliniqueItems.push({
-          href: "/examens/historique",
-          label: "Historique examens",
-          lines: ["Historique", "examens"],
-          icon: "history",
-        });
-      } else {
-        cliniqueItems.push({ href: "/examens", label: "Examens", icon: "ordonnance", locked: true });
-      }
-    }
-    if (hasFeature("patients")) {
-      cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users" });
-    } else {
-      cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users", locked: true });
-    }
-    if (hasFeature("agenda")) {
-      cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar" });
-    } else {
-      cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar", locked: true });
-    }
-    // Chez le caissier, les notifications passent dans l'en-tête.
-    if (role !== "cashier") {
-      cliniqueItems.push({ href: "/notifications", label: "Notifications", icon: "bell" });
-    }
-    cliniqueItems.push({ href: "/support", label: "Assistance", icon: "users" });
-    // Tarifs caissier désactivés par défaut ; admin active séparément soins/tickets.
-    if (role === "cashier") {
-      cliniqueItems.push({ href: "/soins", label: "Tarifs soins", icon: "care" });
-      cliniqueItems.push({ href: "/tarifs", label: "Tarifs tickets", icon: "tag" });
-    }
-    if (adminAccess) {
-      cliniqueItems.push({ href: "/soins", label: "Tarifs soins", icon: "care" });
-      cliniqueItems.push({ href: "/tarifs", label: "Tarifs tickets", icon: "tag" });
-    }
-    const visibleCliniqueItems = filterCashierItems(role, cliniqueItems, cashierTarifs);
-    if (visibleCliniqueItems.length) {
-      groups.push({ key: "clinique", label: "Clinique", icon: "care", items: visibleCliniqueItems });
-    }
-
-    // Administration
-    if (adminAccess) {
-      groups.push({
-        key: "admin",
-        label: "Admin",
-        icon: "settings",
-        items: [
-          { href: "/utilisateurs", label: "Utilisateurs", icon: "users" },
-          { href: "/rapports/caissiers", label: "Caisse par caissier", icon: "wallet" },
-          { href: "/reglages", label: "Réglages", icon: "settings" },
-          { href: "/abonnement", label: "Abonnement", icon: "subscription" },
-          { href: "/journal", label: "Journal", icon: "journal" },
-          { href: "/impression", label: "Config. impression", icon: "printer" },
-        ],
-      });
-    }
-  }
-
-  const isItemActive = (href: string) => {
-    if (href === "/tickets") {
-      return pathname === "/tickets" || (pathname.startsWith("/tickets/") && pathname !== "/tickets/historique");
-    }
-    if (href === "/ordonnances") {
-      return pathname === "/ordonnances";
-    }
-    // "/admin" est la racine de toutes les pages d'administration : une
-    // correspondance par préfixe le rendrait actif sur chaque sous-page.
-    if (href === "/admin") {
-      return pathname === "/admin";
-    }
-    return pathname === href || pathname.startsWith(href + "/");
-  };
-
-  const isGroupActive = (g: Group) => g.items.some((it) => isItemActive(it.href));
-
-  const openGroupData = groups.find((g) => g.key === openGroup && g.items.length > 1) ?? null;
-
-  // Le tiroir est utilisé pour les rôles qui ont beaucoup de modules : il
-  // permet de tous les afficher (avec défilement) au lieu de les couper en
-  // bas de la barre latérale.
-  const DRAWER_ROLES = new Set<Role>(["structure_admin", "platform_admin"]);
-  const flatMode = !DRAWER_ROLES.has(role);
-  const flatItems = flatMode ? groups.flatMap((g) => g.items) : [];
 
   return (
-    <aside
-      ref={containerRef}
-      className={`print:hidden sticky top-0 flex h-screen shrink-0 overflow-hidden bg-ink pb-3 pt-4 transition-[width] duration-200 ${
-        openGroupData ? "w-[300px]" : "w-[104px]"
-      }`}
-    >
+    <aside className="print:hidden sticky top-0 flex h-screen w-[104px] shrink-0 flex-col items-center overflow-hidden bg-ink pb-3 pt-4">
       <div className="flex w-[104px] shrink-0 flex-col items-center gap-1.5">
         {ticketAccess && role !== "platform_admin" && (
           <>
@@ -398,102 +185,48 @@ export default function SidebarNav({
             </div>
           </>
         )}
-
-        <nav className="flex flex-col items-center gap-1">
-          {flatMode ? (
-            flatItems.map((it) => {
-              const active = isItemActive(it.href);
-              return (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  aria-current={active ? "page" : undefined}
-                  title={it.locked ? "Non inclus dans votre formule" : undefined}
-                  className={`nv ${active ? "on" : ""}`}
-                >
-                  <Icon name={it.icon} />
-                  <span className="text-center leading-tight">
-                    {it.lines
-                      ? it.lines.map((line, index) => (
-                          <span key={line}>
-                            {index > 0 ? <br /> : null}
-                            {line}
-                          </span>
-                        ))
-                      : it.label}
-                    {it.locked ? (
-                      <span className="mt-0.5 flex items-center justify-center">
-                        <LockBadge />
-                      </span>
-                    ) : null}
-                  </span>
-                </Link>
-              );
-            })
-          ) : groups.map((g) => {
-            const active = isGroupActive(g);
-            const isOpen = openGroup === g.key;
-            if (g.items.length === 1) {
-              return (
-                <Link
-                  key={g.key}
-                  href={g.items[0].href}
-                  aria-current={active ? "page" : undefined}
-                  className={`nv ${active ? "on" : ""}`}
-                >
-                  <Icon name={g.items[0].icon} />
-                  {g.items[0].label}
-                </Link>
-              );
-            }
-            return (
-              <button
-                key={g.key}
-                type="button"
-                onClick={() => setOpenGroup(isOpen ? null : g.key)}
-                aria-expanded={isOpen}
-                aria-haspopup="menu"
-                className={`nv ${isOpen || (!openGroup && active) ? "on" : ""}`}
-              >
-                <Icon name={g.icon} />
-                {g.label}
-              </button>
-            );
-          })}
-        </nav>
       </div>
 
-      {!flatMode && openGroupData && (
-        <div role="menu" className="flex max-h-screen w-[196px] shrink-0 flex-col gap-1 overflow-y-auto border-l border-white/10 px-3 pb-4 pt-4">
-          <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wide text-nav">
-            {openGroupData.label}
-          </p>
-          {openGroupData.items.map((it) => {
-            const itActive = isItemActive(it.href);
-            return (
-              <Link
-                key={it.href}
-                href={it.href}
-                role="menuitem"
-                onClick={() => setOpenGroup(null)}
-                title={it.locked ? "Non inclus dans votre formule" : undefined}
-                className={`flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13px] font-semibold transition-colors ${
-                  itActive ? "bg-accent text-white" : "text-nav hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                <Icon name={it.icon} />
-                <span>{it.label}</span>
-                {it.locked ? (
-                  <span className="ml-auto" title="Non inclus dans votre formule">
-                    <LockBadge />
-                  </span>
-                ) : null}
+      <nav className="mt-2 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto">
+        {groups.map((group) => {
+          const active = group.items.some((item) => isNavItemActive(pathname, item.href));
+          return (
+            <Link
+              key={group.key}
+              href={group.items[0].href}
+              aria-current={active ? "page" : undefined}
+              className={`nv ${active ? "on" : ""}`}
+            >
+              <Icon name={group.icon} />
+              {group.key === "dashboard" ? (
+                <span className="text-center leading-tight">
+                  Tableau
+                  <br />
+                  de bord
+                </span>
+              ) : (
+                group.label
+              )}
+            </Link>
+          );
+        })}
+      </nav>
 
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      <div className="mt-3 flex w-[96px] shrink-0 flex-col items-center justify-center gap-1.5">
+        <Link
+          href="/profil"
+          aria-label="Profil"
+          title={fullName || "Profil"}
+          className="flex w-full flex-col items-center justify-center gap-1 rounded-[12px] px-1 py-2 text-nav transition-colors hover:bg-white/5 hover:text-white"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+          </svg>
+          <span className="text-[10px] font-semibold leading-none">Profil</span>
+        </Link>
+        <LogoutButton compact />
+      </div>
     </aside>
   );
 }

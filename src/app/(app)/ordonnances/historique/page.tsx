@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import ModuleTabs from "@/components/module-tabs";
 import ScreenHeader from "../../screen-header";
 import HistoriqueOrdonnancesClient, { type OrdonnanceRow } from "./historique-client";
 
@@ -76,6 +77,13 @@ export default async function HistoriqueOrdonnancesPage({
           Nouvelle ordonnance
         </Link>
       </ScreenHeader>
+
+      <ModuleTabs
+        items={[
+          { href: "/ordonnances", label: "Ordonnances" },
+          { href: "/ordonnances/historique", label: "Historique des ordonnances" },
+        ]}
+      />
 
       <form method="GET" className="card grid grid-cols-1 gap-4 sm:grid-cols-[1.5fr_1fr_1fr_auto]">
         <input

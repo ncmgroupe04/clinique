@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import ModuleTabs from "@/components/module-tabs";
 import ScreenHeader from "../screen-header";
 import OrdonnancesClient from "./ordonnances-client";
 
@@ -37,14 +37,17 @@ export default async function OrdonnancesPage() {
   return (
     <div className="flex flex-1 flex-col gap-[26px]">
       <ScreenHeader title="Ordonnances" subtitle="Tapez les premières lettres ou dictez un médicament, puis imprimez.">
-        <Link href="/ordonnances/historique" className="btn-secondary" style={{ height: 48, padding: "0 20px", borderRadius: 14, fontSize: 14, width: "auto" }}>
-          Historique des ordonnances
-        </Link>
         <div className="mt-10 hidden items-center gap-3 lg:flex">
           <span className="text-[11px] font-bold uppercase tracking-[1.6px] text-[#8CA1AC]">Aperçu avant impression</span>
           <span className="rounded-full bg-[#DFF3EF] px-2.5 py-1 text-[10px] font-extrabold tracking-[1px] text-[#0B5F54]">A5</span>
         </div>
       </ScreenHeader>
+      <ModuleTabs
+        items={[
+          { href: "/ordonnances", label: "Ordonnances" },
+          { href: "/ordonnances/historique", label: "Historique des ordonnances" },
+        ]}
+      />
       <OrdonnancesClient alternatives={alternatives} structure={structure ?? null} logoUrl={logoUrl} />
     </div>
   );
