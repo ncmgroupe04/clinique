@@ -1,0 +1,233 @@
+import type { DocumentDefinition } from "../types";
+import { area, checks, col, legal, section, signature, table, text, DESK_ROLES } from "./shared";
+
+export const ADMISSION_DOCUMENTS: DocumentDefinition[] = [
+  {
+    code: "ADM-01",
+    title: "Fiche d'admission / ouverture de dossier",
+    shortTitle: "Fiche d'admission",
+    category: "admission",
+    format: "A4",
+    roles: DESK_ROLES,
+    keywords: ["admission", "dossier", "entrée", "accueil", "identité"],
+    description: "Ouverture du dossier patient et recueil administratif.",
+    blocks: [
+      section("Séjour", [
+        text("date_entree", "Date d'entrée"),
+        text("heure_entree", "Heure"),
+        text("service", "Service"),
+        text("numero_dossier", "N° dossier"),
+      ]),
+      section("Mode d'entrée", [
+        checks("mode_entree", "Mode d'entrée", ["Consultation", "Urgence", "Référé", "Hospitalisation"]),
+      ]),
+      section("Prise en charge", [
+        checks("prise_en_charge", "Couverture", ["Comptant", "IPM", "Assurance", "Imputation"]),
+        text("matricule_assurance", "N° matricule / police"),
+      ]),
+      section("Personne à prévenir", [
+        text("personne_a_prevenir", "Nom"),
+        text("lien_parente", "Lien"),
+        text("telephone_urgence", "Téléphone"),
+      ]),
+      section("Motif d'admission", [
+        area("motif_admission", "Motif", 3),
+        area("antecedents", "Antécédents", 2),
+        area("allergies", "Allergies", 1),
+        area("traitement_en_cours", "Traitement en cours", 2),
+      ]),
+      section("Constantes d'accueil", [
+        text("poids", "Poids (kg)"),
+        text("taille", "Taille (cm)"),
+        text("temperature", "Température (°C)"),
+        text("tension", "TA (mmHg)"),
+        text("pouls", "Pouls (bpm)"),
+        text("spo2", "SpO2 (%)"),
+      ]),
+      legal("Je consens à ma prise en charge et à la collecte de mes données médicales par la structure."),
+      signature("Signature du patient", "Visa accueil"),
+    ],
+  },
+  {
+    code: "ADM-02",
+    title: "Devis d'acte ou d'hospitalisation",
+    shortTitle: "Devis",
+    category: "admission",
+    format: "A4",
+    roles: DESK_ROLES,
+    keywords: ["devis", "estimation", "hospitalisation", "acte", "tarif"],
+    description: "Estimation chiffrée avant un acte ou un séjour.",
+    blocks: [
+      section("Objet du devis", [
+        area("nature_intervention", "Nature de l'acte ou du séjour prévu", 2),
+        text("duree_sejour", "Durée prévue (jours)"),
+        text("validite_jours", "Validité (jours)"),
+      ]),
+      table(
+        "lignes_devis",
+        "Détail estimatif",
+        [
+          col("designation", "Désignation", "45%"),
+          col("quantite", "Qté", "10%"),
+          col("prix_unitaire", "Prix unitaire", "22%"),
+          col("total", "Total", "23%"),
+        ],
+        10,
+      ),
+      section("Prise en charge", [
+        text("montant_total", "Montant total"),
+        text("part_assurance", "Part assurance / IPM"),
+        text("part_patient", "Part patient (ticket modérateur)"),
+      ]),
+      legal("Le présent devis est une estimation ; il ne vaut pas engagement définitif en cas de complications ou de prolongation du séjour."),
+      signature("Signature du patient", "Visa direction / facturation"),
+    ],
+  },
+  {
+    code: "ADM-03",
+    title: "Consentement éclairé",
+    shortTitle: "Consentement",
+    category: "admission",
+    format: "A4",
+    roles: ["structure_admin", "docteur"],
+    keywords: ["consentement", "acte", "chirurgie", "anesthésie", "information"],
+    description: "Consentement du patient avant un acte ou une intervention.",
+    blocks: [
+      section("Acte concerné", [
+        area("acte_prevu", "Acte ou intervention proposé(e)", 2),
+        text("praticien", "Praticien responsable"),
+      ]),
+      section("Personne donnant son consentement", [
+        text("representant_nom", "Nom du représentant légal (si mineur ou incapable)"),
+        text("representant_lien", "Lien avec le patient"),
+      ]),
+      legal(
+        "Le médecin a expliqué au patient (ou à son représentant) la nature de l'acte, ses bénéfices attendus, ses risques et complications possibles, ainsi que les alternatives envisageables. Le patient déclare avoir reçu ces informations et avoir pu poser toutes ses questions.",
+      ),
+      legal("Mention manuscrite : « Lu et approuvé ». Le consentement peut être retiré à tout moment avant l'acte."),
+      signature("Signature du patient / représentant", "Signature du médecin"),
+      signature("Témoin (le cas échéant)"),
+    ],
+  },
+  {
+    code: "ADM-04",
+    title: "Bulletin de sortie",
+    shortTitle: "Bulletin de sortie",
+    category: "admission",
+    format: "A4",
+    roles: ["structure_admin", "docteur", "cashier"],
+    keywords: ["sortie", "hospitalisation", "guérison", "transfert"],
+    description: "Clôture du séjour et autorisation de sortie.",
+    blocks: [
+      section("Séjour", [
+        text("date_entree", "Date d'entrée"),
+        text("date_sortie", "Date de sortie"),
+        text("service", "Service"),
+      ]),
+      section("Mode de sortie", [
+        checks("mode_sortie", "Sortie", ["Guérison", "Transfert", "Contre avis médical", "Décès"]),
+      ]),
+      section("Résumé", [
+        area("resume_sejour", "Motif et résumé du séjour", 4),
+        area("diagnostic_sortie", "Diagnostic retenu", 2),
+      ]),
+      section("Prescriptions de sortie", [
+        area("traitement_sortie", "Traitement", 4),
+        area("consignes_sortie", "Consignes / surveillance", 2),
+        text("rendez_vous", "Prochain rendez-vous"),
+      ]),
+      signature("Visa du médecin", "Visa caisse (règlement)"),
+    ],
+  },
+  {
+    code: "ADM-05",
+    title: "Facture / reçu de paiement",
+    shortTitle: "Reçu de paiement",
+    category: "admission",
+    format: "A5",
+    roles: DESK_ROLES,
+    keywords: ["facture", "reçu", "paiement", "caisse"],
+    description: "Reçu imprimable des prestations réglées.",
+    blocks: [
+      table(
+        "lignes_recu",
+        "Prestations",
+        [
+          col("designation", "Désignation", "52%"),
+          col("quantite", "Qté", "10%"),
+          col("prix_unitaire", "P.U.", "19%"),
+          col("total", "Total", "19%"),
+        ],
+        6,
+      ),
+      section("Totaux", [
+        text("montant_total", "Total à payer"),
+        text("montant_recu", "Montant reçu"),
+        text("reste_a_payer", "Reste à payer"),
+      ]),
+      section("Mode de paiement", [
+        checks("mode_paiement", "Paiement", ["Espèces", "Wave", "Orange Money", "Chèque", "Virement", "IPM / assurance"]),
+      ]),
+      legal("Merci de conserver ce reçu. Toute somme versée est enregistrée au dossier du patient."),
+      signature("Signature caisse"),
+    ],
+  },
+  {
+    code: "ADM-06",
+    title: "Reçu ticket modérateur IPM / assurance",
+    shortTitle: "Reçu IPM",
+    category: "admission",
+    format: "A5",
+    roles: DESK_ROLES,
+    keywords: ["IPM", "assurance", "ticket modérateur", "matricule"],
+    description: "Part patient et part organisme pour une prise en charge.",
+    blocks: [
+      section("Prise en charge", [
+        text("matricule_assurance", "N° matricule / police"),
+        text("organisme", "Organisme (IPM, assurance)"),
+        text("montant_total", "Montant total des soins"),
+        text("part_assurance", "Part organisme"),
+        text("part_patient", "Part patient"),
+        text("montant_recu", "Montant réglé par le patient"),
+      ]),
+      table(
+        "lignes_actes",
+        "Détail des actes",
+        [col("designation", "Désignation", "60%"), col("montant", "Montant", "20%"), col("part", "Part patient", "20%")],
+        5,
+      ),
+      signature("Signature caisse", "Signature patient"),
+    ],
+  },
+  {
+    code: "ADM-07",
+    title: "Entente préalable IPM / assurance",
+    shortTitle: "Entente préalable",
+    category: "admission",
+    format: "A4",
+    roles: ["structure_admin", "docteur", "cashier"],
+    keywords: ["IPM", "entente", "préalable", "assurance", "autorisation"],
+    description: "Demande d'accord préalable avant des soins pris en charge.",
+    blocks: [
+      section("Demandeur", [
+        text("matricule_assurance", "N° matricule / police"),
+        text("organisme", "Organisme"),
+        text("diagnostic", "Diagnostic / indication"),
+      ]),
+      table(
+        "actes_demandes",
+        "Actes demandés",
+        [
+          col("designation", "Désignation", "50%"),
+          col("quantite", "Qté", "12%"),
+          col("prix_unitaire", "P.U.", "19%"),
+          col("total", "Total", "19%"),
+        ],
+        6,
+      ),
+      section("Montant", [text("montant_total", "Montant total demandé")]),
+      legal("La demande est adressée à l'organisme pour accord avant réalisation des soins."),
+      signature("Signature du médecin", "Cachet de la structure"),
+    ],
+  },
+];
