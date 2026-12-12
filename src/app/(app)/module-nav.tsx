@@ -36,7 +36,7 @@ export default function ModuleNav({ groups }: { groups: NavGroup[] }) {
 
   return (
     <nav aria-label={`Modules ${group.label}`} className="min-w-0 max-w-full">
-      <ul className="flex items-center gap-1 overflow-x-auto rounded-[12px] border-4 border-accent/40 bg-card p-1.5 [scrollbar-width:none]">
+      <ul className="flex items-center gap-1 overflow-x-auto rounded-[12px] border-[3px] border-accent/40 bg-card p-1.5 [scrollbar-width:none]">
         {items.map((item) => {
           const active = isNavItemActive(pathname, item.href);
           return (

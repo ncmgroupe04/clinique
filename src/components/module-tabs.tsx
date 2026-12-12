@@ -13,7 +13,7 @@ export default function ModuleTabs({ items }: { items: ModuleTab[] }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Sections du module" className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-[12px] border-4 border-accent/30 bg-card p-1.5 [scrollbar-width:none]">
+    <nav aria-label="Sections du module" className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-[12px] border-[3px] border-accent/30 bg-card p-1.5 [scrollbar-width:none]">
       {items.map((item) => {
         const active = pathname === item.href;
         return (
