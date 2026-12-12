@@ -2,8 +2,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import * as z from "zod";
+import PlanLockNotice from "@/components/plan-lock-notice";
 import { requireUser } from "@/lib/auth";
-import { assertPlanFeature } from "@/lib/plans";
+import { assertPlanFeature, getStructurePlanName, hasPlanFeature } from "@/lib/plans";
 import { logAudit } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
@@ -41,10 +42,9 @@ export default async function AgendaPage() {
   const user = await requireUser();
   if (user.role === "platform_admin") redirect("/tableau");
   if (!user.structureId || !allowedRoles.includes(user.role)) redirect("/tableau");
-  try {
-    await assertPlanFeature(user.structureId, "agenda");
-  } catch {
-    redirect("/tableau");
+  if (!(await hasPlanFeature(user.structureId, "agenda"))) {
+    const planName = await getStructurePlanName(user.structureId);
+    return <PlanLockNotice feature="agenda" planName={planName} role={user.role} />;
   }
 
   const supabase = await createClient();
@@ -100,7 +100,7 @@ export default async function AgendaPage() {
     try {
       await assertPlanFeature(current.structureId, "agenda");
     } catch {
-      return { message: "L’agenda est disponible à partir de la formule Standard." };
+      return { message: "L’agenda est disponible à partir de la formule Standard. Passez à Standard ou Pro pour gérer vos rendez-vous." };
     }
 
     const op = formData.get("op");

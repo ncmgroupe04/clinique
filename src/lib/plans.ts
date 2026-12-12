@@ -1,5 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
-import { planIncludesFeature } from "@/lib/plan-features";
+import { PLAN_FEATURES, planIncludesFeature } from "@/lib/plan-features";
 
 /** Vrai si la fonctionnalité est incluse dans la formule de la structure. */
 export async function hasPlanFeature(structureId: string, feature: string): Promise<boolean> {
@@ -14,10 +14,26 @@ export async function hasPlanFeature(structureId: string, feature: string): Prom
   return planIncludesFeature(features, feature);
 }
 
+/** Nom de la formule de la structure (null pendant l'essai ou si introuvable). */
+export async function getStructurePlanName(structureId: string): Promise<string | null> {
+  const admin = createServiceClient();
+  const { data: structure } = await admin.from("structures").select("plan_id").eq("id", structureId).maybeSingle();
+  if (!structure?.plan_id) return null;
+  const { data: plan } = await admin
+    .from("subscription_plans")
+    .select("name")
+    .eq("id", structure.plan_id)
+    .maybeSingle();
+  return (plan?.name as string | null) ?? null;
+}
+
 /** Vérifie qu'une fonctionnalité est incluse dans la formule de la structure. */
 export async function assertPlanFeature(structureId: string, feature: string): Promise<void> {
   if (!(await hasPlanFeature(structureId, feature))) {
-    throw new Error(`La fonctionnalité « ${feature} » n'est pas incluse dans votre formule.`);
+    const label = PLAN_FEATURES.find((f) => f.value === feature)?.label ?? feature;
+    throw new Error(
+      `« ${label} » n'est pas disponible avec votre formule actuelle. Passez à une formule supérieure (Standard ou Pro) pour en profiter.`,
+    );
   }
 }
 

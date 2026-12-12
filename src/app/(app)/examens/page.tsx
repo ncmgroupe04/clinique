@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import PlanLockNotice from "@/components/plan-lock-notice";
 import { requireUser } from "@/lib/auth";
-import { assertPlanFeature } from "@/lib/plans";
+import { getStructurePlanName, hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
 import ExamensClient from "./examens-client";
@@ -12,10 +13,9 @@ export default async function ExamensPage() {
   const user = await requireUser();
   if (user.role !== "structure_admin" && user.role !== "docteur") redirect("/tableau");
   if (!user.structureId) redirect("/tableau");
-  try {
-    await assertPlanFeature(user.structureId, "examens");
-  } catch {
-    redirect("/tableau");
+  if (!(await hasPlanFeature(user.structureId, "examens"))) {
+    const planName = await getStructurePlanName(user.structureId);
+    return <PlanLockNotice feature="examens" planName={planName} role={user.role} />;
   }
 
   const supabase = await createClient();

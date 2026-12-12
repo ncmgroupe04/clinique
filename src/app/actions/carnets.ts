@@ -33,7 +33,9 @@ export async function saveCarnetAction(
   const user = await requireRole("structure_admin", "docteur");
   if (!user.structureId) throw new Error("Aucune structure associée.");
   if (!(await hasPlanFeature(user.structureId, "carnet"))) {
-    throw new Error("Le carnet patient n'est pas inclus dans votre formule.");
+    throw new Error(
+      "Le carnet patient n'est pas disponible avec votre formule actuelle. Passez à une formule supérieure (Standard ou Pro) pour l'utiliser.",
+    );
   }
 
   const patient = z.string().trim().min(1).max(200).safeParse(patientName);

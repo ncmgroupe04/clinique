@@ -146,7 +146,29 @@ type Item = {
   icon: IconName;
   /** Libellé sur plusieurs lignes dans la barre étroite (mode icônes). */
   lines?: readonly string[];
+  /** Module non inclus dans la formule : visible avec un cadenas. */
+  locked?: boolean;
 };
+
+function LockBadge() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0 opacity-80"
+    >
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
 
 type Group = {
   key: string;
@@ -258,13 +280,19 @@ export default function SidebarNav({
           lines: ["Historique", "examens"],
           icon: "history",
         });
+      } else {
+        cliniqueItems.push({ href: "/examens", label: "Examens", icon: "ordonnance", locked: true });
       }
     }
     if (hasFeature("patients")) {
       cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users" });
+    } else {
+      cliniqueItems.push({ href: "/patients", label: "Patients", icon: "users", locked: true });
     }
     if (hasFeature("agenda")) {
       cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar" });
+    } else {
+      cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar", locked: true });
     }
     // Chez le caissier, les notifications passent dans l'en-tête.
     if (role !== "cashier") {
@@ -380,6 +408,7 @@ export default function SidebarNav({
                   key={it.href}
                   href={it.href}
                   aria-current={active ? "page" : undefined}
+                  title={it.locked ? "Non inclus dans votre formule" : undefined}
                   className={`nv ${active ? "on" : ""}`}
                 >
                   <Icon name={it.icon} />
@@ -392,6 +421,11 @@ export default function SidebarNav({
                           </span>
                         ))
                       : it.label}
+                    {it.locked ? (
+                      <span className="mt-0.5 flex items-center justify-center">
+                        <LockBadge />
+                      </span>
+                    ) : null}
                   </span>
                 </Link>
               );
@@ -442,12 +476,18 @@ export default function SidebarNav({
                 href={it.href}
                 role="menuitem"
                 onClick={() => setOpenGroup(null)}
+                title={it.locked ? "Non inclus dans votre formule" : undefined}
                 className={`flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13px] font-semibold transition-colors ${
                   itActive ? "bg-accent text-white" : "text-nav hover:bg-white/5 hover:text-white"
                 }`}
               >
                 <Icon name={it.icon} />
                 <span>{it.label}</span>
+                {it.locked ? (
+                  <span className="ml-auto" title="Non inclus dans votre formule">
+                    <LockBadge />
+                  </span>
+                ) : null}
 
               </Link>
             );

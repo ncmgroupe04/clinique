@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import PlanLockNotice from "@/components/plan-lock-notice";
 import { requireUser } from "@/lib/auth";
 import { localDateIso, type CarnetFields, type CarnetSavedEntry } from "@/lib/carnet";
-import { assertPlanFeature, hasPlanFeature } from "@/lib/plans";
+import { getStructurePlanName, hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
 import PatientsClient, { type PatientDocument, type PatientRow } from "./patients-client";
@@ -108,10 +109,9 @@ export default async function PatientsPage() {
   const user = await requireUser();
   if (user.role === "platform_admin" || user.role === "cashier") redirect("/tableau");
   if (!user.structureId) redirect("/tableau");
-  try {
-    await assertPlanFeature(user.structureId, "patients");
-  } catch {
-    redirect("/tableau");
+  if (!(await hasPlanFeature(user.structureId, "patients"))) {
+    const planName = await getStructurePlanName(user.structureId);
+    return <PlanLockNotice feature="patients" planName={planName} role={user.role} />;
   }
   const carnetEnabled = await hasPlanFeature(user.structureId, "carnet");
 
