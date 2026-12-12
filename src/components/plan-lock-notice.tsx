@@ -36,13 +36,13 @@ export default function PlanLockNotice({
           « {label} » n&apos;est pas disponible avec {formula}
         </h1>
         <p className="mt-2 text-sm text-muted">
-          Cette fonctionnalité fait partie des formules supérieures. Passez à Standard ou Pro pour en profiter.
+          Cette fonctionnalité n&apos;est pas incluse dans votre formule actuelle. Passez à une formule supérieure pour en profiter.
         </p>
         {canManageSubscription ? (
           <Link
             href="/abonnement#changer-de-formule"
             className="go mt-6 inline-flex"
-            style={{ height: 48, padding: "0 22px", borderRadius: 14, fontSize: 14, width: "auto" }}
+            style={{ height: 52, padding: "0 22px", borderRadius: 14, fontSize: 14, width: "auto" }}
           >
             Changer de formule
           </Link>
@@ -52,7 +52,7 @@ export default function PlanLockNotice({
           </p>
         )}
         <p className="mt-4 text-[11px] font-semibold text-muted">
-          Formule actuelle : {planName ?? "essai gratuit"} · Standard et Pro incluent cette fonctionnalité.
+          Formule actuelle : {planName ?? "essai gratuit"}
         </p>
       </div>
     </div>

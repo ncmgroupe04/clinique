@@ -27,6 +27,8 @@ export type NavItem = {
   icon: NavIcon;
   /** Module non inclus dans la formule : visible avec un cadenas. */
   locked?: boolean;
+  /** Item accessible mais masqué de la barre horizontale (ex. racine d'un groupe). */
+  barHidden?: boolean;
 };
 
 export type NavGroup = {
@@ -62,25 +64,28 @@ export function buildNavigationGroups({
       label: "Admin",
       icon: "admin",
       items: [
-        { href: "/admin", label: "Tableau de bord", icon: "dashboard" },
+        // Reste la cible du bouton Admin du sidebar, mais n'encombre plus la barre.
+        { href: "/admin", label: "Tableau de bord", icon: "dashboard", barHidden: true },
         { href: "/admin/inscriptions", label: "Inscriptions", icon: "users" },
         { href: "/admin/formules", label: "Formules", icon: "tag" },
-        { href: "/admin/structures", label: "Structures", icon: "admin" },
         { href: "/admin/users", label: "Utilisateurs", icon: "users" },
         { href: "/admin/usage", label: "Usage & quotas", icon: "dashboard" },
-        { href: "/admin/abonnements", label: "Abonnements", icon: "subscription" },
-        { href: "/admin/facturation", label: "Facturation", icon: "invoice" },
         { href: "/admin/support", label: "Support", icon: "users" },
         { href: "/admin/notifications", label: "Notifications", icon: "journal" },
-        { href: "/admin/rapports", label: "Rapports", icon: "dashboard" },
         { href: "/admin/produit", label: "Produit", icon: "dashboard" },
         { href: "/admin/communications", label: "Communications", icon: "journal" },
         { href: "/admin/system", label: "Système", icon: "settings" },
         { href: "/admin/rgpd", label: "RGPD", icon: "users" },
         { href: "/admin/audit", label: "Audit avancé", icon: "journal" },
-        { href: "/admin/parametres", label: "Paramètres", icon: "settings" },
         { href: "/journal", label: "Journal", icon: "journal" },
       ],
+    });
+    // Rapports quitte la barre et devient une entrée du sidebar, sous Admin.
+    groups.push({
+      key: "rapports",
+      label: "Rapports",
+      icon: "dashboard",
+      items: [{ href: "/admin/rapports", label: "Rapports", icon: "dashboard" }],
     });
     return groups;
   }
@@ -128,7 +133,11 @@ export function buildNavigationGroups({
   } else {
     cliniqueItems.push({ href: "/agenda", label: "Agenda", icon: "calendar", locked: true });
   }
-  cliniqueItems.push({ href: "/documents", label: "Documents", icon: "journal" });
+  if (hasFeature("documents")) {
+    cliniqueItems.push({ href: "/documents", label: "Documents", icon: "journal" });
+  } else {
+    cliniqueItems.push({ href: "/documents", label: "Documents", icon: "journal", locked: true });
+  }
   // Chez le caissier, les notifications passent dans l'en-tête.
   if (role !== "cashier") {
     cliniqueItems.push({ href: "/notifications", label: "Notifications", icon: "bell" });
