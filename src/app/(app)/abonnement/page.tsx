@@ -80,11 +80,11 @@ export default async function AbonnementPage() {
         </section>
 
         {waveEnabled ? (
-          <section className="card flex flex-col items-center gap-4">
-            <h2 className="text-lg font-extrabold text-ink">Payer avec Wave</h2>
+          <section id="changer-de-formule" className="card flex scroll-mt-6 flex-col items-center gap-4">
+            <h2 className="text-lg font-extrabold text-ink">Changer de formule</h2>
             <p className="text-center text-sm text-muted">
-              Le paiement sera vérifié automatiquement auprès de Wave. Votre abonnement sera
-              activé dès confirmation, sans attendre l&apos;administrateur.
+              Choisissez votre nouvelle formule et payez avec Wave : le paiement est vérifié
+              automatiquement et la formule est appliquée dès confirmation.
             </p>
             <WavePaymentButton
               plans={(availablePlans ?? []).map((p) => ({
@@ -96,12 +96,22 @@ export default async function AbonnementPage() {
             />
           </section>
         ) : (
-          <section className="card flex flex-col items-center gap-4">
-            <h2 className="text-lg font-extrabold text-ink">Payer avec Wave</h2>
+          <section id="changer-de-formule" className="card flex scroll-mt-6 flex-col items-center gap-4">
+            <h2 className="text-lg font-extrabold text-ink">Changer de formule</h2>
             <p className="text-center text-sm text-muted">
-              Scannez le code QR ou ouvrez le lien pour effectuer le paiement, puis déclarez-le
-              ci-contre pour vérification par l&apos;administrateur.
+              Choisissez la formule souhaitée, réglez son montant avec Wave, puis déclarez la
+              référence du paiement : l&apos;administrateur appliquera la nouvelle formule.
             </p>
+            <ul className="w-full space-y-2 text-sm">
+              {(availablePlans ?? []).map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl bg-bg px-3 py-2">
+                  <span className="font-bold text-ink">{p.name}</span>
+                  <span className="font-extrabold text-accent">
+                    {p.monthly_price.toLocaleString("fr-FR")} F CFA / mois
+                  </span>
+                </li>
+              ))}
+            </ul>
             <div className="rounded-2xl bg-white p-4 shadow-sm">
               {/* QR généré côté client à partir du lien Wave */}
               <WaveQr url={WAVE_LINK} />

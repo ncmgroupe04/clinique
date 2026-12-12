@@ -40,11 +40,11 @@ export default function PlanLockNotice({
         </p>
         {canManageSubscription ? (
           <Link
-            href="/abonnement"
+            href="/abonnement#changer-de-formule"
             className="go mt-6 inline-flex"
             style={{ height: 48, padding: "0 22px", borderRadius: 14, fontSize: 14, width: "auto" }}
           >
-            Voir mon abonnement
+            Changer de formule
           </Link>
         ) : (
           <p className="mt-4 text-xs font-semibold text-muted">
