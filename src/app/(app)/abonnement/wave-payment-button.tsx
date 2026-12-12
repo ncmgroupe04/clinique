@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import SelectField from "@/components/select-field";
 import { startWavePayment, type WavePaymentState } from "@/app/actions/subscription-owner";
 
 export type WavePaymentPlan = {
@@ -34,21 +35,17 @@ export default function WavePaymentButton({
       <label className="block text-xs font-semibold text-muted" htmlFor="wave-plan">
         Formule à payer
       </label>
-      <select
+      <SelectField
         id="wave-plan"
         name="planId"
         className="input w-full"
         defaultValue={defaultPlanId}
         disabled={plans.length === 0 || pending}
         required
-      >
-        {plans.length === 0 ? <option value="">Aucune formule payante disponible</option> : null}
-        {plans.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name} · {p.monthly_price.toLocaleString("fr-FR")} F CFA / mois
-          </option>
-        ))}
-      </select>
+        options={plans.length === 0
+          ? [{ value: "", label: "Aucune formule payante disponible" }]
+          : plans.map((p) => ({ value: p.id, label: `${p.name} · ${p.monthly_price.toLocaleString("fr-FR")} F CFA / mois` }))}
+      />
       <button
         type="submit"
         disabled={pending || plans.length === 0}

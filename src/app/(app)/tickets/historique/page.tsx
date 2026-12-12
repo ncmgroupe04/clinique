@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import ScreenHeader from "../../screen-header";
+import DatePicker from "@/components/date-picker";
+import SelectField from "@/components/select-field";
 import HistoriqueClient from "../historique-client";
 
 type SearchParams = {
@@ -106,12 +108,7 @@ export default async function HistoriquePage({
           placeholder="Recherche (nom ou n°)"
           className="input"
         />
-        <input
-          name="date"
-          type="date"
-          defaultValue={sp.date ?? ""}
-          className="input"
-        />
+        <DatePicker name="date" defaultValue={sp.date ?? ""} ariaLabel="Date" />
 
         {/* Selects with a chevron set back from the right edge */}
         {[
@@ -137,20 +134,12 @@ export default async function HistoriquePage({
             ],
           },
         ].map((sel) => (
-          <div key={sel.name} className="relative min-w-0">
-            <select
-              name={sel.name}
-              defaultValue={sel.value}
-              className="in"
-            >
-              <option value="">{sel.label}</option>
-              {sel.options.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            key={sel.name}
+            name={sel.name}
+            options={[{ value: "", label: sel.label }, ...sel.options]}
+            defaultValue={sel.value}
+          />
         ))}
 
         <button

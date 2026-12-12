@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
+import SelectField from "@/components/select-field";
 import ScreenHeader from "../screen-header";
 
 const PAGE_SIZE = 20;
@@ -160,18 +161,30 @@ export default async function JournalPage({
         </div>
         <div>
           <label className="lbl" htmlFor="action">Action</label>
-          <select id="action" name="action" className="input" defaultValue={params.action ?? ""} style={{ width: 200 }}>
-            <option value="">Toutes</option>
-            {Object.keys(ACTION_LABELS).map((a) => <option key={a} value={a}>{label(a)}</option>)}
-          </select>
+          <SelectField
+            id="action"
+            name="action"
+            defaultValue={params.action ?? ""}
+            style={{ width: 200 }}
+            options={[
+              { value: "", label: "Toutes" },
+              ...Object.keys(ACTION_LABELS).map((a) => ({ value: a, label: label(a) })),
+            ]}
+          />
         </div>
         {user.role === "platform_admin" && (
           <div>
             <label className="lbl" htmlFor="structure">Structure</label>
-            <select id="structure" name="structure" className="input" defaultValue={params.structure ?? ""} style={{ width: 200 }}>
-              <option value="">Toutes</option>
-              {(allStructures ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <SelectField
+              id="structure"
+              name="structure"
+              defaultValue={params.structure ?? ""}
+              style={{ width: 200 }}
+              options={[
+                { value: "", label: "Toutes" },
+                ...(allStructures ?? []).map((s) => ({ value: s.id as string, label: s.name as string })),
+              ]}
+            />
           </div>
         )}
         <button type="submit" className="btn-primary" style={{ height: 52, padding: "0 20px", borderRadius: 14 }}>Filtrer</button>

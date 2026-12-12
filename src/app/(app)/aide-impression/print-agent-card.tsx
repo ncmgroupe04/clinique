@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SelectField from "@/components/select-field";
 import { buildEscposParts, concatParts } from "@/lib/escpos";
 import { getPrintAgentInfo, pickDefaultPrinter, selectUsablePrinters, sendToPrintAgent, type PrintAgentInfo } from "@/lib/print-agent";
 import { renderReceiptBitmap } from "@/lib/receipt-bitmap";
@@ -149,20 +150,15 @@ export default function PrintAgentCard() {
           {usablePrinters.length > 0 && (
             <label className="block text-xs font-semibold text-muted">
               Imprimante utilisée
-              <select
+              <SelectField
                 value={printer}
-                onChange={(event) => {
-                  setPrinter(event.target.value);
-                  window.localStorage.setItem(PRINTER_STORAGE_KEY, event.target.value);
+                onChange={(value) => {
+                  setPrinter(value);
+                  window.localStorage.setItem(PRINTER_STORAGE_KEY, value);
                 }}
-                className="mt-1 w-full max-w-[360px] rounded-xl border border-border bg-white px-3 py-2 text-sm font-medium text-ink"
-              >
-                {usablePrinters.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
+                className="mt-1 w-full max-w-[360px]"
+                options={usablePrinters.map((item) => ({ value: item.name, label: item.name }))}
+              />
             </label>
           )}
 

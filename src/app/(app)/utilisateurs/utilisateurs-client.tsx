@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import SelectField from "@/components/select-field";
 import ConfirmActionButton from "../confirm-action-button";
 import {
   createUser,
@@ -80,11 +81,19 @@ export default function UtilisateursClient({ users }: { users: User[] }) {
             </div>
             <div>
               <label className="lbl !mb-1 !text-xs" htmlFor="role">Rôle</label>
-              <select id="role" name="role" required className="input" style={{ ...fieldStyle, paddingRight: 42 }} defaultValue="cashier">
-                <option value="cashier">Caissier (tickets)</option>
-                <option value="docteur">Docteur (lecture)</option>
-                <option value="structure_admin">Administrateur de structure</option>
-              </select>
+              <SelectField
+                id="role"
+                name="role"
+                required
+                className="input"
+                style={{ ...fieldStyle, paddingRight: 42 }}
+                defaultValue="cashier"
+                options={[
+                  { value: "cashier", label: "Caissier (tickets)" },
+                  { value: "docteur", label: "Docteur (lecture)" },
+                  { value: "structure_admin", label: "Administrateur de structure" },
+                ]}
+              />
             </div>
             <div className="flex items-center justify-end gap-2 md:col-span-2">
               {state?.message && (

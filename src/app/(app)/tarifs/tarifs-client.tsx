@@ -359,7 +359,7 @@ export default function TarifsClient({
                         setEditingId(s.id);
                       }}
                       aria-label={`Modifier ${s.name}`}
-                      className="btn-edit-solid"
+                      className="btn-edit-solid row-action"
                       style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#475569", color: "#fff" }}
                     >
                       Modifier
@@ -371,7 +371,7 @@ export default function TarifsClient({
                       type="button"
                       disabled={busyId === s.id}
                       onClick={() => void handleToggle(s)}
-                      className={s.active ? "btn-warning-solid" : "btn-secondary"}
+                      className={`${s.active ? "btn-warning-solid" : "btn-secondary"} row-action`}
                       style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: s.active ? "#dbeafe" : undefined, color: s.active ? "#1e40af" : "#0B1F2A" }}
                     >
                       {s.active ? "Désactiver ce service" : "Réactiver ce service"}
@@ -380,7 +380,7 @@ export default function TarifsClient({
                       type="button"
                       disabled={busyId === s.id}
                       onClick={() => setConfirmId(s.id)}
-                      className="btn-danger-solid"
+                      className="btn-danger-solid row-action"
                       style={{ height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
                     >
                       Supprimer

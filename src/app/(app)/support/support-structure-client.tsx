@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import SelectField from "@/components/select-field";
 import { createSupportTicket, replySupportTicket } from "@/app/actions/platform";
 
 type Ticket = { id: string; subject: string; message: string; status: string; priority: string; created_at: string };
@@ -34,11 +35,17 @@ export default function SupportStructureClient({ tickets, messages }: { tickets:
           <form action={createAction} className="space-y-2 rounded-xl bg-bg p-3">
             <input name="subject" placeholder="Sujet" required className="input" style={{ height: 40, fontSize: 13 }} />
             <textarea name="message" placeholder="Décrivez votre problème…" required rows={3} className="in" style={{ height: "auto", paddingTop: 10, paddingBottom: 10, fontSize: 13 }} />
-            <select name="priority" className="input" style={{ height: 40, fontSize: 13 }} defaultValue="normal">
-              <option value="faible">Faible</option>
-              <option value="normal">Normale</option>
-              <option value="urgent">Urgente</option>
-            </select>
+            <SelectField
+              name="priority"
+              className="input"
+              style={{ height: 40, fontSize: 13 }}
+              defaultValue="normal"
+              options={[
+                { value: "faible", label: "Faible" },
+                { value: "normal", label: "Normale" },
+                { value: "urgent", label: "Urgente" },
+              ]}
+            />
             {createState?.message && <p className="text-xs text-danger">{createState.message}</p>}
             {createState?.success && <p className="text-xs text-accent">Demande envoyée.</p>}
             <button type="submit" disabled={createPending} className="btn-primary" style={{ height: 40, width: "100%", borderRadius: 10, fontSize: 13 }}>

@@ -128,7 +128,7 @@ export default async function AdminUsagePage({
             border: "1px solid rgba(11, 122, 107, 0.18)",
             background: "linear-gradient(135deg, #0b7a6b 0%, #11917d 55%, #14a38d 100%)",
             color: "#fff",
-            fontFamily: '"Plus Jakarta Sans", Inter, sans-serif',
+            fontFamily: 'var(--font-sans)',
             fontSize: 13,
             fontWeight: 800,
             letterSpacing: "0.01em",

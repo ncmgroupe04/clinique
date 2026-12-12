@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPrescriptionAction } from "@/app/actions/prescriptions";
 import DictationButton from "@/components/dictation-button";
+import SelectField from "@/components/select-field";
 import { groupDictatedMedications, medicationSearchTerm, parseDictatedMedication, pickBestMedication } from "@/lib/medication-dictation";
 import { useDictation } from "@/lib/use-dictation";
 import PrescriptionPaper, { PrescriptionPrintStyles, splitPatientName } from "./prescription-paper";
@@ -246,7 +247,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
                   key={c.value}
                   type="button"
                   onClick={() => { setCategory(c.value); setQuery(""); }}
-                  className="shrink-0 whitespace-nowrap rounded-full border-[1.5px] px-[13px] py-[7px] text-[13px] font-bold transition-colors"
+                  className="shrink-0 whitespace-nowrap rounded-[14px] border-[1.5px] px-[13px] py-[7px] text-[13px] font-bold transition-colors"
                   style={{
                     borderColor: category === c.value ? "#0B7A6B" : "#D5E0E6",
                     background: category === c.value ? "#DFF3EF" : "#fff",
@@ -259,7 +260,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
               <button
                 type="button"
                 onClick={() => setShowMore((v) => !v)}
-                className="shrink-0 whitespace-nowrap rounded-full bg-[#2F7FB5] px-[14px] py-[7px] text-[13px] font-bold text-white transition-colors hover:bg-[#26699a]"
+                className="shrink-0 whitespace-nowrap rounded-[14px] bg-[#2F7FB5] px-[14px] py-[7px] text-[13px] font-bold text-white transition-colors hover:bg-[#26699a]"
                 aria-expanded={showMore}
               >
                 {showMore ? "Moins de spécialités" : "+ Autres spécialités"}
@@ -284,31 +285,29 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
 
             <div>
               <span className="lbl">Durée (jours)</span>
-              <div className="flex h-[52px] overflow-hidden rounded-[14px] border-[1.5px] border-[#D5E0E6] bg-white">
+              <div className="flex h-[52px] rounded-[14px] border-[1.5px] border-[#D5E0E6] bg-white">
                 {DURATION_SHORT.map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => setDuration(d)}
                     aria-pressed={duration === d}
-                    className="w-9 border-r border-[#E2EAEF] text-[14px] font-bold transition-colors last:border-r-0"
+                    className="w-9 border-r border-[#E2EAEF] text-[14px] font-bold transition-colors first:rounded-l-[12px] last-of-type:border-r-0"
                     style={{ background: duration === d ? "#DFF3EF" : "#fff", color: duration === d ? "#0B5F54" : "#4B5F6B" }}
                   >
                     {d}
                   </button>
                 ))}
-                <select
+                <SelectField
                   value={DURATION_SHORT.includes(duration) ? "" : duration}
-                  onChange={(e) => { if (e.target.value) setDuration(e.target.value); }}
-                  className="h-full w-[46px] cursor-pointer bg-white px-1 text-[14px] font-bold text-[#0B1F2A] outline-none"
-                  aria-label="Autre durée"
-                  style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230b1f2a' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")", backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center", appearance: "none" }}
-                >
-                  <option value="">…</option>
-                  {DURATION_OPTIONS.filter((d) => !DURATION_SHORT.includes(d)).map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
+                  onChange={(value) => { if (value) setDuration(value); }}
+                  className="w-[46px] [&>button]:h-full [&>button]:rounded-l-none [&>button]:rounded-r-[12px] [&>button]:border-0 [&>button]:px-1 [&>button]:text-[14px]"
+                  ariaLabel="Autre durée"
+                  options={[
+                    { value: "", label: "…" },
+                    ...DURATION_OPTIONS.filter((d) => !DURATION_SHORT.includes(d)).map((d) => ({ value: d, label: d })),
+                  ]}
+                />
               </div>
             </div>
 
@@ -392,7 +391,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
                 {lines.length} {lines.length > 1 ? "lignes" : "ligne"}
               </span>
             </div>
-            <div className="overflow-hidden rounded-[14px] border border-[#E2EAEF]">
+            <div className="rounded-[14px] border border-[#E2EAEF]">
               {lines.length === 0 ? (
                 <div className="px-4 py-6 text-center">
                   <p className="text-sm font-semibold text-[#8CA1AC]">Aucune ligne ajoutée.</p>
@@ -422,32 +421,29 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
                               aria-label={`Posologie libre ligne ${i + 1}`}
                             />
                           ) : (
-                            <select
+                            <SelectField
                               value={l.dose}
-                              onChange={(e) => updateLine(l.key, { dose: e.target.value === "__custom__" ? "" : e.target.value })}
-                              className="max-w-[210px] cursor-pointer rounded-md border border-transparent bg-[#F2F5F7] px-1.5 py-0.5 text-[11.5px] font-semibold text-[#4B5F6B] outline-none focus:border-[#0B7A6B] focus:bg-white"
-                              aria-label={`Posologie ligne ${i + 1}`}
-                            >
-                              {!DOSE_OPTIONS.includes(l.dose) ? <option value={l.dose}>{l.dose}</option> : null}
-                              {DOSE_OPTIONS.map((p) => (
-                                <option key={p} value={p}>{p}</option>
-                              ))}
-                              <option value="__custom__">Autre…</option>
-                            </select>
+                              onChange={(value) => updateLine(l.key, { dose: value === "__custom__" ? "" : value })}
+                              className="max-w-[210px]"
+                              ariaLabel={`Posologie ligne ${i + 1}`}
+                              options={[
+                                ...(!DOSE_OPTIONS.includes(l.dose) ? [{ value: l.dose, label: l.dose }] : []),
+                                ...DOSE_OPTIONS.map((p) => ({ value: p, label: p })),
+                                { value: "__custom__", label: "Autre…" },
+                              ]}
+                            />
                           )}
-                          <select
+                          <SelectField
                             value={l.duration}
-                            onChange={(e) => updateLine(l.key, { duration: e.target.value })}
-                            className="cursor-pointer rounded-md border border-transparent bg-[#F2F5F7] px-1.5 py-0.5 text-[11.5px] font-semibold text-[#4B5F6B] outline-none focus:border-[#0B7A6B] focus:bg-white"
-                            aria-label={`Durée ligne ${i + 1}`}
-                          >
-                            {DURATION_OPTIONS.map((d) => (
-                              <option key={d} value={`${d} jours`}>{d} jours</option>
-                            ))}
-                            {!DURATION_OPTIONS.includes(l.duration.replace(" jours", "")) ? (
-                              <option value={l.duration}>{l.duration}</option>
-                            ) : null}
-                          </select>
+                            onChange={(value) => updateLine(l.key, { duration: value })}
+                            ariaLabel={`Durée ligne ${i + 1}`}
+                            options={[
+                              ...DURATION_OPTIONS.map((d) => ({ value: `${d} jours`, label: `${d} jours` })),
+                              ...(!DURATION_OPTIONS.includes(l.duration.replace(" jours", ""))
+                                ? [{ value: l.duration, label: l.duration }]
+                                : []),
+                            ]}
+                          />
                           <label className="flex items-center gap-1 rounded-md bg-[#DFF3EF] px-1.5 py-0.5 text-[11.5px] font-bold text-[#0B5F54]">
                             Qté
                             <input
@@ -490,7 +486,7 @@ export default function OrdonnancesClient({ alternatives, structure, logoUrl }: 
                   type="button"
                   onClick={() => setPosology(p)}
                   aria-pressed={posology === p}
-                  className="shrink-0 whitespace-nowrap rounded-full border-[1.5px] px-[14px] py-[7px] text-[13px] font-bold transition-colors"
+                  className="shrink-0 whitespace-nowrap rounded-[14px] border-[1.5px] px-[14px] py-[7px] text-[13px] font-bold transition-colors"
                   style={{
                     borderColor: posology === p ? "#0B7A6B" : "#D5E0E6",
                     background: posology === p ? "#DFF3EF" : "#fff",

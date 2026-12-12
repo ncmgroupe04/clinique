@@ -6,6 +6,8 @@ import { requireUser } from "@/lib/auth";
 import { getStructurePlanName, hasPlanFeature } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import ModuleTabs from "@/components/module-tabs";
+import DatePicker from "@/components/date-picker";
+import SelectField from "@/components/select-field";
 import ScreenHeader from "../../screen-header";
 import HistoriqueExamensClient, { type ExamenRow } from "./historique-client";
 
@@ -86,14 +88,16 @@ export default async function HistoriqueExamensPage({
 
       <form method="GET" className="card grid grid-cols-1 gap-4 sm:grid-cols-[1.5fr_1fr_1fr_auto]">
         <input name="q" defaultValue={q} placeholder="Rechercher un patient" className="input" />
-        <input name="date" type="date" defaultValue={date} className="input" />
-        <div className="relative min-w-0">
-          <select name="status" defaultValue={status} className="in">
-            <option value="">Tous les statuts</option>
-            <option value="actif">Valide</option>
-            <option value="annule">Annulée</option>
-          </select>
-        </div>
+        <DatePicker name="date" defaultValue={date} ariaLabel="Date" />
+        <SelectField
+          name="status"
+          options={[
+            { value: "", label: "Tous les statuts" },
+            { value: "actif", label: "Valide" },
+            { value: "annule", label: "Annulée" },
+          ]}
+          defaultValue={status}
+        />
         <button type="submit" className="btn-primary w-full px-6 sm:w-auto" style={{ height: 52, borderRadius: 14 }}>
           Filtrer
         </button>

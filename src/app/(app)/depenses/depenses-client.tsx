@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import DatePicker from "@/components/date-picker";
+import SelectField from "@/components/select-field";
 import { DEPENSE_CATEGORIES, formatCfa, type DepenseRow } from "@/lib/depenses";
 
 export type DepenseCategorieTotal = {
@@ -254,33 +256,23 @@ export default function DepensesClient({ initial }: { initial: DepensesData }) {
 
       {/* Filtres et ajout */}
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <SelectField
           value={categorie}
-          onChange={(e) => setCategorie(e.target.value)}
-          className="in"
+          onChange={(value) => setCategorie(value)}
           style={{ height: 44, width: "auto", minWidth: 210 }}
-          aria-label="Filtrer par catégorie"
-        >
-          <option value="all">Toutes les catégories</option>
-          {DEPENSE_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <select
+          ariaLabel="Filtrer par catégorie"
+          options={[
+            { value: "all", label: "Toutes les catégories" },
+            ...DEPENSE_CATEGORIES.map((c) => ({ value: c, label: c })),
+          ]}
+        />
+        <SelectField
           value={statut}
-          onChange={(e) => setStatut(e.target.value)}
-          className="in"
+          onChange={(value) => setStatut(value)}
           style={{ height: 44, width: "auto", minWidth: 180 }}
-          aria-label="Filtrer par statut"
-        >
-          {STATUTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+          ariaLabel="Filtrer par statut"
+          options={STATUTS.map((s) => ({ value: s.value, label: s.label }))}
+        />
         {hasFilter && (
           <button
             type="button"
@@ -322,13 +314,12 @@ export default function DepensesClient({ initial }: { initial: DepensesData }) {
               <label className="lbl" htmlFor="dep-date">
                 Date
               </label>
-              <input
+              <DatePicker
                 id="dep-date"
                 name="date"
-                type="date"
                 defaultValue={today()}
                 required
-                className="in"
+                ariaLabel="Date de la dépense"
               />
             </div>
             <div>
@@ -348,19 +339,13 @@ export default function DepensesClient({ initial }: { initial: DepensesData }) {
               <label className="lbl" htmlFor="dep-categorie">
                 Catégorie
               </label>
-              <select
+              <SelectField
                 id="dep-categorie"
                 name="categorie"
                 required
-                className="in"
                 defaultValue="Fournitures"
-              >
-                {DEPENSE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                options={DEPENSE_CATEGORIES.map((c) => ({ value: c, label: c }))}
+              />
             </div>
             <div>
               <label className="lbl" htmlFor="dep-montant">

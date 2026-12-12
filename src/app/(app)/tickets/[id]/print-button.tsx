@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import SelectField from "@/components/select-field";
 import { registerPrintAction } from "@/app/actions/tickets";
 import { buildEscposParts, concatParts } from "@/lib/escpos";
 import { getPrintAgentInfo, pickDefaultPrinter, selectUsablePrinters, sendToPrintAgent } from "@/lib/print-agent";
@@ -116,20 +117,15 @@ export default function PrintButton({
       {thermal && agent === "online" && printers.length > 1 && (
         <label className="mx-auto block w-full max-w-[280px] text-xs font-semibold text-muted">
           Imprimante
-          <select
+          <SelectField
             value={printer}
-            onChange={(event) => {
-              setPrinter(event.target.value);
-              window.localStorage.setItem(PRINTER_STORAGE_KEY, event.target.value);
+            onChange={(value) => {
+              setPrinter(value);
+              window.localStorage.setItem(PRINTER_STORAGE_KEY, value);
             }}
-            className="mt-1 w-full rounded-xl border border-border bg-white px-3 py-2 text-sm font-medium text-ink"
-          >
-            {printers.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+            className="mt-1 w-full"
+            options={printers.map((name) => ({ value: name, label: name }))}
+          />
         </label>
       )}
 

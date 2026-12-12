@@ -10,6 +10,7 @@ import {
   type PlatformPlan,
   type PlatformStructure,
 } from "@/lib/platform";
+import SelectField from "@/components/select-field";
 
 export default async function AbonnementsPage({
   searchParams,
@@ -53,17 +54,29 @@ export default async function AbonnementsPage({
       <form method="get" className="card flex flex-wrap items-end gap-3">
         <div>
           <label className="lbl" htmlFor="status">Statut</label>
-          <select id="status" name="status" className="input" defaultValue={params.status ?? ""} style={{ width: 180 }}>
-            <option value="">Tous</option>
-            {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          <SelectField
+            id="status"
+            name="status"
+            options={[
+              { value: "", label: "Tous" },
+              ...Object.entries(STATUS_LABELS).map(([v, l]) => ({ value: v, label: l })),
+            ]}
+            defaultValue={params.status ?? ""}
+            style={{ width: 180 }}
+          />
         </div>
         <div>
           <label className="lbl" htmlFor="plan">Formule</label>
-          <select id="plan" name="plan" className="input" defaultValue={params.plan ?? ""} style={{ width: 180 }}>
-            <option value="">Toutes</option>
-            {(plans ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          <SelectField
+            id="plan"
+            name="plan"
+            options={[
+              { value: "", label: "Toutes" },
+              ...(plans ?? []).map((p) => ({ value: String(p.id), label: String(p.name) })),
+            ]}
+            defaultValue={params.plan ?? ""}
+            style={{ width: 180 }}
+          />
         </div>
         <button type="submit" className="btn-primary" style={{ height: 52, padding: "0 18px", borderRadius: 12, fontSize: 13 }}>Filtrer</button>
         <Link href="/admin/abonnements" className="btn-secondary" style={{ height: 52, padding: "0 14px", borderRadius: 12, fontSize: 13 }}>Réinitialiser</Link>

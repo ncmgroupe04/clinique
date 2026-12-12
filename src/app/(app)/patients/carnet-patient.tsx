@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import DatePicker from "@/components/date-picker";
+import SelectField from "@/components/select-field";
 import {
   birthYearFromAge,
   carnetFieldsKey,
@@ -325,13 +327,15 @@ export default function CarnetPatient({
                       </div>
                       <div>
                         <label className="lbl" htmlFor="carnet-relation">Lien</label>
-                        <select id="carnet-relation" className="in" value={fields.relation}
-                          onChange={(e) => update({ relation: e.target.value as CarnetFields["relation"] })}>
-                          <option value="">—</option>
-                          <option value="pere">Père</option>
-                          <option value="mere">Mère</option>
-                          <option value="autre">Autre</option>
-                        </select>
+                        <SelectField id="carnet-relation" value={fields.relation}
+                          onChange={(value) => update({ relation: value as CarnetFields["relation"] })}
+                          options={[
+                            { value: "", label: "—" },
+                            { value: "pere", label: "Père" },
+                            { value: "mere", label: "Mère" },
+                            { value: "autre", label: "Autre" },
+                          ]}
+                        />
                       </div>
                     </div>
                     <div>
@@ -346,8 +350,8 @@ export default function CarnetPatient({
                     </div>
                     <div>
                       <label className="lbl" htmlFor="carnet-premiere">Date de la 1ère consultation</label>
-                      <input id="carnet-premiere" className="in" type="date" value={fields.firstVisit}
-                        onChange={(e) => update({ firstVisit: e.target.value })} />
+                      <DatePicker id="carnet-premiere" value={fields.firstVisit}
+                        onChange={(value) => update({ firstVisit: value })} ariaLabel="Date de la première consultation" />
                     </div>
                   </div>
                 ) : (

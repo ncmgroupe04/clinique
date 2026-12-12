@@ -21,7 +21,7 @@ export default function ModuleTabs({ items }: { items: ModuleTab[] }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`whitespace-nowrap rounded-[8px] px-4 py-2 text-[13px] font-bold transition-colors ${
+            className={`whitespace-nowrap rounded-[8px] px-4 py-2 text-[15px] font-extrabold transition-colors ${
               active
                 ? "bg-accent-light text-accent-text"
                 : "text-muted hover:bg-bg hover:text-ink"

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { useRouter } from "next/navigation";
 import { unlockSession } from "@/app/actions/auth";
 import { setMyLockTimeout } from "@/app/actions/platform";
+import SelectField from "@/components/select-field";
 import { LOCK_CHOICES } from "@/lib/lock-options";
 
 const LockContext = createContext<() => void>(() => {});
@@ -18,32 +19,30 @@ export function LockControls({ initialMinutes }: { initialMinutes: number }) {
   const [minutes, setMinutes] = useState(initialMinutes);
   const [pending, startTransition] = useTransition();
 
-  function change(e: React.ChangeEvent<HTMLSelectElement>) {
-    const value = Number(e.target.value);
-    setMinutes(value);
+  function change(value: string) {
+    const minutes = Number(value);
+    setMinutes(minutes);
     startTransition(async () => {
-      await setMyLockTimeout(value);
+      await setMyLockTimeout(minutes);
       router.refresh();
     });
   }
 
   return (
     <div className="flex items-center gap-2">
-      <select
-        value={minutes}
+      <SelectField
+        value={String(minutes)}
         onChange={change}
         disabled={pending}
-        aria-label="Délai avant verrouillage automatique"
+        ariaLabel="Délai avant verrouillage automatique"
         title="Délai avant verrouillage automatique"
-        className="btn-secondary lock-select"
+        className="lock-select"
         style={{ height: 48, borderRadius: 14, fontSize: 13, width: "auto" }}
-      >
-        {LOCK_CHOICES.map((m) => (
-          <option key={m} value={m}>
-            {m < 60 ? `${m} min` : `${m / 60} h`}
-          </option>
-        ))}
-      </select>
+        options={LOCK_CHOICES.map((m) => ({
+          value: String(m),
+          label: m < 60 ? `${m} min` : `${m / 60} h`,
+        }))}
+      />
       <button
         type="button"
         onClick={lock}

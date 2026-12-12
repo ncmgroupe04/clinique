@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import EncaisserButton from "../encaisser-button";
+import DatePicker from "@/components/date-picker";
+import SelectField from "@/components/select-field";
 import {
   CAISSE_PERIODS,
   DEPENSE_CATEGORIES,
@@ -247,7 +249,7 @@ export default function CaisseClient({
               setToDate("");
               setPeriod(p.value);
             }}
-            className={`flex h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors ${
+            className={`flex h-[52px] items-center rounded-[14px] border px-4 text-sm font-semibold transition-colors ${
               !fromDate && !toDate && period === p.value
                 ? "border-accent bg-accent text-white"
                 : "border-input-border bg-white text-ink hover:bg-bg"
@@ -256,37 +258,27 @@ export default function CaisseClient({
             {p.label}
           </button>
         ))}
-        <select
+        <SelectField
           value={categorie}
-          onChange={(e) => setCategorie(e.target.value)}
-          className="in"
+          onChange={(value) => setCategorie(value)}
           style={{ height: 44, width: "auto", minWidth: 210 }}
-          aria-label="Filtrer par catégorie"
-        >
-          <option value="all">Toutes catégories</option>
-          {DEPENSE_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <input
-          type="date"
-          value={fromDate}
-          onChange={(e) => setFromDate(e.target.value)}
-          className="in"
-          style={{ height: 44, width: 220 }}
-          aria-label="Date de début"
-          title="Du"
+          ariaLabel="Filtrer par catégorie"
+          options={[
+            { value: "all", label: "Toutes catégories" },
+            ...DEPENSE_CATEGORIES.map((c) => ({ value: c, label: c })),
+          ]}
         />
-        <input
-          type="date"
+        <DatePicker
+          value={fromDate}
+          onChange={setFromDate}
+          className="w-[170px]"
+          ariaLabel="Date de début"
+        />
+        <DatePicker
           value={toDate}
-          onChange={(e) => setToDate(e.target.value)}
-          className="in"
-          style={{ height: 44, width: 220 }}
-          aria-label="Date de fin"
-          title="Au"
+          onChange={setToDate}
+          className="w-[170px]"
+          ariaLabel="Date de fin"
         />
         {(fromDate || toDate) && (
           <button
@@ -327,7 +319,7 @@ export default function CaisseClient({
               <label className="lbl" htmlFor="dep-date">
                 Date
               </label>
-              <input id="dep-date" name="date" type="date" defaultValue={today()} required className="in" />
+              <DatePicker id="dep-date" name="date" defaultValue={today()} required ariaLabel="Date de la dépense" />
             </div>
             <div className="sm:col-span-2 lg:col-span-1">
               <label className="lbl" htmlFor="dep-libelle">
@@ -346,19 +338,13 @@ export default function CaisseClient({
               <label className="lbl" htmlFor="dep-categorie">
                 Catégorie
               </label>
-              <select
+              <SelectField
                 id="dep-categorie"
                 name="categorie"
                 required
-                className="in"
                 defaultValue="Fournitures"
-              >
-                {DEPENSE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                options={DEPENSE_CATEGORIES.map((c) => ({ value: c, label: c }))}
+              />
             </div>
             <div>
               <label className="lbl" htmlFor="dep-montant">

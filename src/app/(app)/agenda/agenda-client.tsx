@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import DatePicker from "@/components/date-picker";
+import SelectField from "@/components/select-field";
 
 export type AppointmentStatus = "planifie" | "termine" | "annule";
 
@@ -324,35 +326,33 @@ export default function AgendaClient({
             </div>
             <div>
               <label className="lbl" htmlFor="agenda-date">Date</label>
-              <input
+              <DatePicker
                 id="agenda-date"
                 name="appointment_date"
-                type="date"
-                className="in"
                 required
                 value={form.appointment_date}
-                onChange={(e) => {
-                  updateField("appointment_date", e.target.value);
-                  if (e.target.value) setSelectedDate(e.target.value);
+                onChange={(value) => {
+                  updateField("appointment_date", value);
+                  if (value) setSelectedDate(value);
                 }}
+                ariaLabel="Date du rendez-vous"
               />
             </div>
             <div>
               <label className="lbl" htmlFor="agenda-doctor">Médecin</label>
-              <select
+              <SelectField
                 id="agenda-doctor"
                 name="doctor_id"
-                className="in"
                 value={form.doctor_id}
-                onChange={(e) => updateField("doctor_id", e.target.value)}
-              >
-                <option value="">Non assigné</option>
-                {doctors.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.full_name ?? "Médecin"}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => updateField("doctor_id", value)}
+                options={[
+                  { value: "", label: "Non assigné" },
+                  ...doctors.map((d) => ({
+                    value: d.id,
+                    label: d.full_name ?? "Médecin",
+                  })),
+                ]}
+              />
             </div>
             <div>
               <label className="lbl" htmlFor="agenda-motif">Motif</label>

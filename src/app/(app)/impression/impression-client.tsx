@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import AmountInWordsText from "@/components/amount-in-words-text";
+import SelectField from "@/components/select-field";
 
 type Kind = "ticket" | "facture" | "ordonnance";
 type InvoiceColumn = { key: string; label: string; source: string; visible: boolean; span: number };
@@ -364,16 +365,15 @@ export default function ImpressionClient({
               <div className="mt-3 flex flex-wrap items-end gap-2">
                 <div className="min-w-[200px] flex-1">
                   <label className="lbl" htmlFor="invoice-template">Modèle actif</label>
-                  <select
+                  <SelectField
                     id="invoice-template"
-                    className="in"
                     value={activeTemplateId}
-                    onChange={(e) => selectTemplate(e.target.value)}
-                  >
-                    {invoiceTemplatesState.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}{t.is_default ? " · par défaut" : ""}</option>
-                    ))}
-                  </select>
+                    onChange={(value) => selectTemplate(value)}
+                    options={invoiceTemplatesState.map((t) => ({
+                      value: t.id,
+                      label: `${t.name}${t.is_default ? " · par défaut" : ""}`,
+                    }))}
+                  />
                 </div>
                 <button
                   type="button"
@@ -539,24 +539,24 @@ export default function ImpressionClient({
                       onChange={(e) => updateColumn(i, { label: e.target.value })}
                       style={{ width: 120, height: 38, padding: "0 10px", fontSize: 13 }}
                     />
-                    <select
-                      className="in"
+                    <SelectField
                       value={col.source}
-                      onChange={(e) => updateColumn(i, { source: e.target.value })}
-                      style={{ width: 140, height: 38, padding: "0 10px", fontSize: 13 }}
-                    >
-                      <option value="patient">Patient</option>
-                      <option value="date">Date</option>
-                      <option value="dents">Dents</option>
-                      <option value="label">Acte / soin</option>
-                      <option value="designation">Désignation</option>
-                      <option value="cotation">Cotation</option>
-                      <option value="indice">Indice</option>
-                      <option value="quantite">Quantité</option>
-                      <option value="prix_unitaire">Prix unitaire</option>
-                      <option value="total">Montant</option>
-                      <option value="texte">Texte libre</option>
-                    </select>
+                      onChange={(value) => updateColumn(i, { source: value })}
+                      style={{ width: 140 }}
+                      options={[
+                        { value: "patient", label: "Patient" },
+                        { value: "date", label: "Date" },
+                        { value: "dents", label: "Dents" },
+                        { value: "label", label: "Acte / soin" },
+                        { value: "designation", label: "Désignation" },
+                        { value: "cotation", label: "Cotation" },
+                        { value: "indice", label: "Indice" },
+                        { value: "quantite", label: "Quantité" },
+                        { value: "prix_unitaire", label: "Prix unitaire" },
+                        { value: "total", label: "Montant" },
+                        { value: "texte", label: "Texte libre" },
+                      ]}
+                    />
                     <label className="flex items-center gap-1 text-[11px] font-bold text-muted" title="La colonne occupe deux fois plus de largeur dans le tableau imprimé">
                       <input
                         type="checkbox"

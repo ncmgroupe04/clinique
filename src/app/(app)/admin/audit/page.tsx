@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import ScreenHeader from "../../screen-header";
+import DatePicker from "@/components/date-picker";
+import SelectField from "@/components/select-field";
 
 type AuditRow = {
   id: number;
@@ -82,13 +84,45 @@ export default async function AdminAuditPage({
         <a href="/api/admin/export?type=journal" className="btn-secondary" style={{ height: 44 }}>Exporter CSV</a>
       </ScreenHeader>
       <form className="card grid gap-2 sm:grid-cols-4" method="get">
-        <select name="action" className="input" defaultValue={sp.action ?? ""}><option value="">Toutes les actions</option>{actionOptions.map((a) => <option key={a} value={a}>{a}</option>)}</select>
-        <select name="structure" className="input" defaultValue={sp.structure ?? ""}><option value="">Toutes les structures</option>{(structures ?? []).map((s) => <option key={s.id as string} value={s.id as string}>{s.name as string}</option>)}</select>
-        <select name="user" className="input" defaultValue={sp.user ?? ""}><option value="">Tous les utilisateurs</option>{(profiles ?? []).map((p) => <option key={p.id as string} value={p.id as string}>{(p.full_name as string | null) ?? (p.id as string)}</option>)}</select>
+        <SelectField
+          name="action"
+          options={[
+            { value: "", label: "Toutes les actions" },
+            ...actionOptions.map((a) => ({ value: a, label: a })),
+          ]}
+          defaultValue={sp.action ?? ""}
+        />
+        <SelectField
+          name="structure"
+          options={[
+            { value: "", label: "Toutes les structures" },
+            ...(structures ?? []).map((s) => ({ value: String(s.id), label: String(s.name) })),
+          ]}
+          defaultValue={sp.structure ?? ""}
+        />
+        <SelectField
+          name="user"
+          options={[
+            { value: "", label: "Tous les utilisateurs" },
+            ...(profiles ?? []).map((p) => ({
+              value: String(p.id),
+              label: String((p.full_name as string | null) ?? (p.id as string)),
+            })),
+          ]}
+          defaultValue={sp.user ?? ""}
+        />
         <input name="q" className="input" placeholder="Recherche…" defaultValue={sp.q ?? ""} />
-        <input name="from" type="date" className="input" defaultValue={sp.from ?? ""} />
-        <input name="to" type="date" className="input" defaultValue={sp.to ?? ""} />
-        <select name="result" className="input" defaultValue={sp.result ?? ""}><option value="">Tous résultats</option><option value="success">success</option><option value="failed">failed</option></select>
+        <DatePicker name="from" defaultValue={sp.from ?? ""} ariaLabel="Date de début" />
+        <DatePicker name="to" defaultValue={sp.to ?? ""} ariaLabel="Date de fin" />
+        <SelectField
+          name="result"
+          options={[
+            { value: "", label: "Tous résultats" },
+            { value: "success", label: "success" },
+            { value: "failed", label: "failed" },
+          ]}
+          defaultValue={sp.result ?? ""}
+        />
         <button type="submit" className="btn-primary" style={{ height: 52 }}>Filtrer</button>
       </form>
       <section className="card overflow-x-auto">

@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { updatePlatformSetting } from "@/app/actions/platform";
 import ScreenHeader from "../../screen-header";
+import SelectField from "@/components/select-field";
 
 const SETTINGS = [
   { key: "platform_name", label: "Nom de la plateforme", placeholder: "Tickets de caisse" },
@@ -55,10 +56,15 @@ export default async function ParametresPage({
             <div className="min-w-[260px] flex-1">
               <label className="lbl" htmlFor={`set-${s.key}`}>{s.label}</label>
               {s.key === "default_plan" ? (
-                <select id={`set-${s.key}`} name="value" defaultValue={values.get(s.key) ?? ""} className="input">
-                  <option value="">Aucune formule par défaut</option>
-                  {(plans ?? []).map((p) => <option key={p.id as string} value={p.id as string}>{p.name as string}</option>)}
-                </select>
+                <SelectField
+                  id={`set-${s.key}`}
+                  name="value"
+                  options={[
+                    { value: "", label: "Aucune formule par défaut" },
+                    ...(plans ?? []).map((p) => ({ value: String(p.id), label: String(p.name) })),
+                  ]}
+                  defaultValue={values.get(s.key) ?? ""}
+                />
               ) : (
                 <input id={`set-${s.key}`} name="value" defaultValue={values.get(s.key) ?? ""} placeholder={s.placeholder} className="input" type={s.key === "support_email" ? "email" : s.key === "vat_rate" ? "number" : "text"} min={s.key === "vat_rate" ? 0 : undefined} max={s.key === "vat_rate" ? 100 : undefined} />
               )}

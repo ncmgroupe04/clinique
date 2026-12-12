@@ -36,7 +36,7 @@ export default function ModuleNav({ groups }: { groups: NavGroup[] }) {
 
   return (
     <nav aria-label={`Modules ${group.label}`} className="min-w-0 max-w-full">
-      <ul className="flex items-center gap-1 overflow-x-auto rounded-[12px] border-[3px] border-accent/40 bg-card p-1.5 [scrollbar-width:none]">
+      <ul className="flex items-center gap-1 overflow-x-auto rounded-[12px] border-2 border-accent/40 bg-card p-1.5 [scrollbar-width:none]">
         {items.map((item) => {
           const active = isNavItemActive(pathname, item.href);
           return (
@@ -45,7 +45,7 @@ export default function ModuleNav({ groups }: { groups: NavGroup[] }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 title={item.locked ? "Non inclus dans votre formule" : undefined}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-[8px] px-4 py-2 text-[13px] font-bold transition-colors ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-[8px] px-4 py-2 text-[15px] font-extrabold transition-colors ${
                   active
                     ? "bg-accent text-white"
                     : "text-muted hover:bg-bg hover:text-ink"

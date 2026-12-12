@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import SelectField, { type SelectOption } from "@/components/select-field";
 import { replySupportTicket, updateSupportStatus } from "@/app/actions/platform";
 import {
   updateSupportDetails,
@@ -45,6 +46,27 @@ type Template = { id: string; title: string; body: string; category?: string | n
 const STATUS = ["ouvert", "en_cours", "resolu", "ferme"];
 const PRIORITIES = ["faible", "normal", "urgent"];
 const PAGE_SIZE = 12;
+
+const STATUS_OPTIONS: SelectOption[] = STATUS.map((value) => ({ value, label: value }));
+const PRIORITY_OPTIONS: SelectOption[] = PRIORITIES.map((value) => ({ value, label: value }));
+const STATUS_FILTER_OPTIONS: SelectOption[] = [{ value: "all", label: "Tous statuts" }, ...STATUS_OPTIONS];
+const PRIORITY_FILTER_OPTIONS: SelectOption[] = [{ value: "all", label: "Toute priorité" }, ...PRIORITY_OPTIONS];
+const ASSIGNED_BASE_OPTIONS: SelectOption[] = [
+  { value: "all", label: "Tous assignés" },
+  { value: "unassigned", label: "Non assignés" },
+  { value: "me", label: "Moi" },
+];
+const SORT_OPTIONS: SelectOption[] = [
+  { value: "recent", label: "Récents" },
+  { value: "oldest", label: "Anciens" },
+  { value: "priority", label: "Priorité" },
+  { value: "sla", label: "SLA" },
+];
+const KIND_OPTIONS: SelectOption[] = [
+  { value: "reply", label: "Réponse client" },
+  { value: "internal_note", label: "Note interne" },
+];
+const SATISFACTION_OPTIONS: SelectOption[] = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }));
 
 function slaState(t: TicketRow): { label: string; className: string } {
   if (!t.sla_due_at || t.status === "resolu" || t.status === "ferme") return { label: "SLA ok", className: "text-muted" };
@@ -137,12 +159,12 @@ export default function SupportClient({
         <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Demandes</h2>
         <input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} className="in" placeholder="Recherche…" style={{ height: 42, padding: "0 12px" }} />
         <div className="grid grid-cols-2 gap-1">
-          <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="input" style={{ height: 38 }}><option value="all">Tous statuts</option>{STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</select>
-          <select value={priorityFilter} onChange={(e) => { setPriorityFilter(e.target.value); setPage(1); }} className="input" style={{ height: 38 }}><option value="all">Toute priorité</option>{PRIORITIES.map((s) => <option key={s} value={s}>{s}</option>)}</select>
-          <select value={assignedFilter} onChange={(e) => { setAssignedFilter(e.target.value); setPage(1); }} className="input" style={{ height: 38 }}><option value="all">Tous assignés</option><option value="unassigned">Non assignés</option><option value="me">Moi</option>{assignees.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-          <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} className="input" style={{ height: 38 }}><option value="all">Toutes catégories</option>{categories.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+          <SelectField value={statusFilter} onChange={(value) => { setStatusFilter(value); setPage(1); }} options={STATUS_FILTER_OPTIONS} className="input" style={{ height: 38 }} />
+          <SelectField value={priorityFilter} onChange={(value) => { setPriorityFilter(value); setPage(1); }} options={PRIORITY_FILTER_OPTIONS} className="input" style={{ height: 38 }} />
+          <SelectField value={assignedFilter} onChange={(value) => { setAssignedFilter(value); setPage(1); }} options={[...ASSIGNED_BASE_OPTIONS, ...assignees.map((a) => ({ value: a.id, label: a.name }))]} className="input" style={{ height: 38 }} />
+          <SelectField value={categoryFilter} onChange={(value) => { setCategoryFilter(value); setPage(1); }} options={[{ value: "all", label: "Toutes catégories" }, ...categories.map((c) => ({ value: c, label: c }))]} className="input" style={{ height: 38 }} />
           <input value={tagFilter} onChange={(e) => { setTagFilter(e.target.value); setPage(1); }} className="input" placeholder="Tag" style={{ height: 38 }} />
-          <select value={sort} onChange={(e) => setSort(e.target.value)} className="input" style={{ height: 38 }}><option value="recent">Récents</option><option value="oldest">Anciens</option><option value="priority">Priorité</option><option value="sla">SLA</option></select>
+          <SelectField value={sort} onChange={setSort} options={SORT_OPTIONS} className="input" style={{ height: 38 }} />
         </div>
         {!tickets.length && <p className="text-sm text-muted">Aucune demande.</p>}
         {tickets.length > 0 && !filtered.length && <p className="text-sm text-muted">Aucun résultat.</p>}
@@ -179,8 +201,8 @@ export default function SupportClient({
 
             <form action={updateSupportDetails} className="grid grid-cols-1 gap-2 rounded-xl border border-border p-3 sm:grid-cols-2">
               <input type="hidden" name="id" value={active.id} />
-              <select name="assigned_to" className="input" defaultValue={active.assigned_to ?? ""}><option value="">Non assigné</option>{assignees.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-              <select name="priority" className="input" defaultValue={active.priority}>{PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}</select>
+              <SelectField name="assigned_to" className="input" defaultValue={active.assigned_to ?? ""} options={[{ value: "", label: "Non assigné" }, ...assignees.map((a) => ({ value: a.id, label: a.name }))]} />
+              <SelectField name="priority" className="input" defaultValue={active.priority} options={PRIORITY_OPTIONS} />
               <input name="category" className="input" placeholder="Catégorie" defaultValue={active.category ?? ""} />
               <input name="tags" className="input" placeholder="tags, séparés, virgule" defaultValue={(active.tags ?? []).join(",")} />
               <input name="sla_due_at" type="datetime-local" className="input" defaultValue={active.sla_due_at ? active.sla_due_at.slice(0, 16) : ""} />
@@ -201,8 +223,8 @@ export default function SupportClient({
             <form action={replyAction} onSubmit={() => setReplyBody("")} className="space-y-2 border-t border-border pt-3">
               <input type="hidden" name="ticket_id" value={active.id} />
               <div className="flex flex-wrap items-center gap-2">
-                <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className="input" style={{ width: 170 }} disabled={!isPlatformAdmin}><option value="reply">Réponse client</option><option value="internal_note">Note interne</option></select>
-                {templates.length > 0 && <select className="input" style={{ width: 200 }} onChange={(e) => { const t = templates.find((x) => x.id === e.target.value); if (t) setReplyBody(t.body); }} value=""><option value="">Templates…</option>{templates.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>}
+                <SelectField name="kind" value={kind} onChange={setKind} options={KIND_OPTIONS} className="input" style={{ width: 170 }} disabled={!isPlatformAdmin} />
+                {templates.length > 0 && <SelectField value="" onChange={(value) => { const t = templates.find((x) => x.id === value); if (t) setReplyBody(t.body); }} options={templates.map((t) => ({ value: t.id, label: t.title }))} placeholder="Templates…" className="input" style={{ width: 200 }} />}
               </div>
               <textarea name="body" required rows={3} placeholder="Votre réponse…" className="in" value={replyBody} onChange={(e) => setReplyBody(e.target.value)} style={{ height: "auto", paddingTop: 12, paddingBottom: 12 }} />
               <input name="attachments" value={attachments} onChange={(e) => setAttachments(e.target.value)} className="input" placeholder="Pièces jointes : Nom|https://… ; Nom2|https://…" />
@@ -212,7 +234,7 @@ export default function SupportClient({
 
             <form action={updateSupportStatus} className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
               <input type="hidden" name="id" value={active.id} />
-              <select name="status" defaultValue={active.status} className="input" style={{ width: 160 }}>{STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</select>
+              <SelectField name="status" defaultValue={active.status} options={STATUS_OPTIONS} className="input" style={{ width: 160 }} />
               <button type="submit" className="btn-secondary" style={{ height: 52, padding: "0 16px", borderRadius: 12, fontSize: 13 }}>Changer le statut</button>
               {(active.status === "resolu" || active.status === "ferme") && <span className="text-xs text-muted">Clos / résolu</span>}
             </form>
@@ -221,7 +243,7 @@ export default function SupportClient({
               {isPlatformAdmin && (
                 <form action={mergeSupportTicket} className="flex gap-1"><input type="hidden" name="id" value={active.id} /><input name="merged_into_id" className="input" placeholder="Ticket ID cible" /><button className="btn-secondary" type="submit" style={{ height: 52 }}>Fusionner</button></form>
               )}
-              <form action={submitSupportSatisfaction} className="flex gap-1"><input type="hidden" name="id" value={active.id} /><select name="satisfaction" className="input" defaultValue="5">{[1,2,3,4,5].map((n) => <option key={n} value={n}>{n}</option>)}</select><button className="btn-secondary" type="submit" style={{ height: 52 }}>Satisfaction</button></form>
+              <form action={submitSupportSatisfaction} className="flex gap-1"><input type="hidden" name="id" value={active.id} /><SelectField name="satisfaction" className="input" defaultValue="5" options={SATISFACTION_OPTIONS} /><button className="btn-secondary" type="submit" style={{ height: 52 }}>Satisfaction</button></form>
             </div>
 
             {isPlatformAdmin && templates.length === 0 && (

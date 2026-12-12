@@ -10,6 +10,7 @@ import {
   type CategoryState,
 } from "@/app/actions/care-categories";
 import ConfirmActionButton from "../confirm-action-button";
+import SelectField from "@/components/select-field";
 
 type Care = { id: string; name: string; price: number; active: boolean; unit: string; category: string; cotation?: string | null };
 type Category = { id: string; name: string; slug: string; active: boolean };
@@ -113,12 +114,17 @@ export default function SoinsClient({
                 </div>
                 <div>
                   <label className="lbl" htmlFor="care-unit">Comptage</label>
-                  <select id="care-unit" name="unit" className="input" defaultValue="unité" style={{ height: 44 }}>
-                    <option value="unité">Unité</option>
-                    <option value="nuit">Nuit</option>
-                    <option value="jour">Jour</option>
-                    <option value="séance">Séance</option>
-                  </select>
+                  <SelectField
+                    id="care-unit"
+                    name="unit"
+                    defaultValue="unité"
+                    options={[
+                      { value: "unité", label: "Unité" },
+                      { value: "nuit", label: "Nuit" },
+                      { value: "jour", label: "Jour" },
+                      { value: "séance", label: "Séance" },
+                    ]}
+                  />
                 </div>
                 <div className="col-span-2">
                   <span className="lbl" id="care-category-label">Catégorie</span>
@@ -132,7 +138,7 @@ export default function SoinsClient({
                       return (
                         <label
                           key={cat.id}
-                          className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-bold transition-colors focus-within:ring-2 focus-within:ring-accent/40"
+                          className="flex cursor-pointer items-center gap-1.5 rounded-[14px] border px-3 py-2 text-[13px] font-bold transition-colors focus-within:ring-2 focus-within:ring-accent/40"
                           style={{
                             borderColor: selected ? "#0b7a6b" : "#d5e0e6",
                             background: selected ? "#0b7a6b" : "#fff",
@@ -203,23 +209,31 @@ export default function SoinsClient({
                       </div>
                       <div style={{ width: 120 }}>
                         <label className="lbl" htmlFor={`unit-${c.id}`}>Comptage</label>
-                        <select id={`unit-${c.id}`} name="unit" className="input" defaultValue={c.unit ?? "unité"}>
-                          <option value="unité">Unité</option>
-                          <option value="nuit">Nuit</option>
-                          <option value="jour">Jour</option>
-                          <option value="séance">Séance</option>
-                        </select>
+                        <SelectField
+                          id={`unit-${c.id}`}
+                          name="unit"
+                          defaultValue={c.unit ?? "unité"}
+                          options={[
+                            { value: "unité", label: "Unité" },
+                            { value: "nuit", label: "Nuit" },
+                            { value: "jour", label: "Jour" },
+                            { value: "séance", label: "Séance" },
+                          ]}
+                        />
                       </div>
                       <div style={{ width: 140 }}>
                         <label className="lbl" htmlFor={`category-${c.id}`}>Catégorie</label>
-                        <select id={`category-${c.id}`} name="category" className="input" defaultValue={c.category ?? "intervention"}>
-                          {!activeCategories.some((cat) => cat.slug === c.category) ? (
-                            <option value={c.category}>{categoryLabel(effectiveCategories, c.category)}</option>
-                          ) : null}
-                          {activeCategories.map((cat) => (
-                            <option key={cat.id} value={cat.slug}>{cat.name}</option>
-                          ))}
-                        </select>
+                        <SelectField
+                          id={`category-${c.id}`}
+                          name="category"
+                          defaultValue={c.category ?? "intervention"}
+                          options={[
+                            ...(!activeCategories.some((cat) => cat.slug === c.category)
+                              ? [{ value: c.category, label: categoryLabel(effectiveCategories, c.category) }]
+                              : []),
+                            ...activeCategories.map((cat) => ({ value: cat.slug, label: cat.name })),
+                          ]}
+                        />
                       </div>
                       <div style={{ width: 120 }}>
                         <label className="lbl" htmlFor={`cotation-${c.id}`}>Cotation</label>
@@ -238,7 +252,7 @@ export default function SoinsClient({
                   </div>
                 ) : (
                   <>
-                    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-nowrap text-[12px] font-bold">
+                    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-nowrap text-[14px] font-extrabold text-ink">
                       <span className="truncate">{c.name}</span>
                       {c.category && (
                         <span className="shrink-0 rounded-md bg-accent-light px-1 py-0.5 text-[9px] font-bold text-accent-text">
@@ -253,7 +267,7 @@ export default function SoinsClient({
                       {c.active ? "Actif" : "Inactif"}
                     </span>
                     {canAddEdit && (
-                      <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
+                      <button type="button" onClick={() => setEditingId(c.id)} aria-label={`Modifier ${c.name}`} className="btn-edit-solid row-action" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
                         Modifier
                       </button>
                     )}
@@ -269,7 +283,7 @@ export default function SoinsClient({
                             { name: "active", value: c.active ? "false" : "true" },
                           ]}
                           confirmClassName={c.active ? "btn-warning-solid" : "btn-primary"}
-                          buttonClassName={c.active ? "btn-warning-solid" : "btn-secondary"}
+                          buttonClassName={c.active ? "btn-warning-solid row-action" : "btn-secondary row-action"}
                           buttonStyle={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dbeafe", color: "#1e40af" }}
                         />
                         <DeleteCareButton id={c.id} compact />
@@ -337,13 +351,13 @@ export default function SoinsClient({
                   </div>
                 ) : (
                   <>
-                    <div className="min-w-0 flex-1 truncate text-[12px] font-bold">{cat.name}</div>
+                    <div className="min-w-0 flex-1 truncate text-[14px] font-extrabold text-ink">{cat.name}</div>
                     <span className={`cd ${cat.active ? "" : "off"}`} style={{ width: 58, height: 22, fontSize: 10 }}>
                       {cat.active ? "Active" : "Inactive"}
                     </span>
                     {canManage && (
                       <>
-                        <button type="button" onClick={() => setEditingCategoryId(cat.id)} aria-label={`Modifier ${cat.name}`} className="btn-edit-solid" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
+                        <button type="button" onClick={() => setEditingCategoryId(cat.id)} aria-label={`Modifier ${cat.name}`} className="btn-edit-solid row-action" style={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#475569", color: "#fff" }}>
                           Modifier
                         </button>
                         <ConfirmActionButton
@@ -356,7 +370,7 @@ export default function SoinsClient({
                             { name: "active", value: cat.active ? "false" : "true" },
                           ]}
                           confirmClassName={cat.active ? "btn-warning-solid" : "btn-primary"}
-                          buttonClassName={cat.active ? "btn-warning-solid" : "btn-secondary"}
+                          buttonClassName={cat.active ? "btn-warning-solid row-action" : "btn-secondary row-action"}
                           buttonStyle={{ height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dbeafe", color: "#1e40af" }}
                         />
                         <DeleteCategoryButton id={cat.id} compact />
@@ -384,7 +398,7 @@ function DeleteCareButton({ id, compact = false }: { id: string; compact?: boole
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-danger-solid"
+        className="btn-danger-solid row-action"
         style={compact
           ? { height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dc2626", color: "#fff" }
           : { height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
@@ -414,7 +428,7 @@ function DeleteCareButton({ id, compact = false }: { id: string; compact?: boole
                   type="submit"
                   disabled={pending}
                   className="btn-danger-solid"
-                  style={{ height: 40, padding: "0 18px", borderRadius: 12, fontSize: 13, width: "auto" }}
+                  style={{ height: 52, padding: "0 18px", borderRadius: 14, fontSize: 14, width: "auto" }}
                 >
                   {pending ? "…" : "Supprimer"}
                 </button>
@@ -438,7 +452,7 @@ function DeleteCategoryButton({ id, compact = false }: { id: string; compact?: b
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-danger-solid"
+        className="btn-danger-solid row-action"
         style={compact
           ? { height: 26, padding: "0 8px", borderRadius: 8, fontSize: 10, width: "auto", background: "#dc2626", color: "#fff" }
           : { height: 32, padding: "0 14px", borderRadius: 10, fontSize: 12, width: "auto", background: "#dc2626", color: "#fff" }}
@@ -468,7 +482,7 @@ function DeleteCategoryButton({ id, compact = false }: { id: string; compact?: b
                   type="submit"
                   disabled={pending}
                   className="btn-danger-solid"
-                  style={{ height: 40, padding: "0 18px", borderRadius: 12, fontSize: 13, width: "auto" }}
+                  style={{ height: 52, padding: "0 18px", borderRadius: 14, fontSize: 14, width: "auto" }}
                 >
                   {pending ? "…" : "Supprimer"}
                 </button>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import SelectField from "@/components/select-field";
 import { formatCfa } from "@/lib/format";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/payments";
 
@@ -111,18 +112,12 @@ export default function EncaisserButton({
                 <label className="lbl" htmlFor="pay-method">
                   Moyen de paiement
                 </label>
-                <select
+                <SelectField
                   id="pay-method"
                   value={method}
-                  onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                  className="in"
-                >
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setMethod(value as PaymentMethod)}
+                  options={PAYMENT_METHODS}
+                />
               </div>
               <div>
                 <label className="lbl" htmlFor="pay-note">

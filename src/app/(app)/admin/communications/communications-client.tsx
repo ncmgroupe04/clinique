@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import SelectField from "@/components/select-field";
 import { createPlatformAnnouncement, setPlatformAnnouncementActive, togglePlatformFeatureFlag } from "@/app/actions/communications";
 
 export type AnnouncementRow = {
@@ -23,8 +24,14 @@ export default function CommunicationsClient({
           <form action={async (formData: FormData) => { await createPlatformAnnouncement(formData); }} className="mt-3 grid gap-2 sm:grid-cols-2">
             <input name="title" required maxLength={200} className="input sm:col-span-2" placeholder="Titre" />
             <textarea name="body" rows={4} maxLength={5000} className="in sm:col-span-2" placeholder="Message…" style={{ height: "auto" }} />
-            <select name="audience" className="input" defaultValue="all"><option value="all">Tous</option><option value="structure_admin">Admins structure</option><option value="cashier">Caissiers</option><option value="docteur">Docteurs</option><option value="platform_admin">Super Admins</option></select>
-            <select name="structure_id" className="input" defaultValue=""><option value="">Toutes les structures</option>{structures.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            <SelectField name="audience" className="input" defaultValue="all" options={[
+              { value: "all", label: "Tous" },
+              { value: "structure_admin", label: "Admins structure" },
+              { value: "cashier", label: "Caissiers" },
+              { value: "docteur", label: "Docteurs" },
+              { value: "platform_admin", label: "Super Admins" },
+            ]} />
+            <SelectField name="structure_id" className="input" defaultValue="" options={[{ value: "", label: "Toutes les structures" }, ...structures.map((s) => ({ value: s.id, label: s.name }))]} />
             <input name="starts_at" type="datetime-local" className="input" />
             <input name="ends_at" type="datetime-local" className="input" />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="send_notification" value="true" /> Envoyer aussi notifications in-app</label>

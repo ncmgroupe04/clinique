@@ -11,6 +11,7 @@ import {
   updateStructurePlan,
 } from "@/app/actions/admin";
 import { PLAN_FEATURES } from "@/lib/plan-features";
+import SelectField from "@/components/select-field";
 
 type Structure = {
   id: string;
@@ -155,18 +156,12 @@ export default function AdminStructuresTable({
           className="input"
           style={{ height: 40, fontSize: 14 }}
         />
-        <select
+        <SelectField
           value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-          className="input appearance-none"
-          style={{ height: 40, fontSize: 14, width: 200, paddingRight: 42 }}
-        >
-          {STATUS_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => { setStatusFilter(value); setPage(1); }}
+          options={STATUS_OPTIONS}
+          style={{ fontSize: 14, width: 200 }}
+        />
         <span className="text-xs text-muted sm:ml-auto">
           {filtered.length} / {structures.length} structure(s)
         </span>
@@ -218,26 +213,23 @@ export default function AdminStructuresTable({
                     </td>
                     <td className="py-3 pr-3">
                       <div className="flex items-center gap-2">
-                        <select
-                          onChange={(e) => {
+                        <SelectField
+                          options={[
+                            { value: "", label: "Aucune formule" },
+                            ...(plans ?? []).map((p) => ({
+                              value: p.id,
+                              label: `${p.name}${p.is_unlimited ? " (illimité)" : ""}`,
+                            })),
+                          ]}
+                          defaultValue={s.plan_id ?? ""}
+                          onChange={(value) => {
                             const fd = new FormData();
                             fd.set("structure_id", s.id);
-                            fd.set("plan_id", e.target.value);
+                            fd.set("plan_id", value);
                             updateStructurePlan(fd);
                           }}
-                          className="input appearance-none rounded-md bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
-                        >
-                          <option value="">Aucune formule</option>
-                          {(plans ?? []).map((p) => (
-                            <option
-                              key={p.id}
-                              value={p.id}
-                              selected={p.id === s.plan_id}
-                            >
-                              {p.name}{p.is_unlimited ? " (illimité)" : ""}
-                            </option>
-                          ))}
-                        </select>
+                          style={{ width: 180 }}
+                        />
                       </div>
                     </td>
                     <td className="py-3 pr-3">

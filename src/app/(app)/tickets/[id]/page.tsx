@@ -55,19 +55,39 @@ export default async function TicketDetailPage({
             background: #fff;
           }
           .ticket-print * { color: #000; }
+          .ticket-preview { background: none !important; padding: 0 !important; box-shadow: none !important; border: none !important; }
+          .ticket-preview-head { display: none !important; }
         }
       `}</style>
       <div className="space-y-4">
         <div className="no-print">
-          <div className="flex items-center justify-between">
-            <h1 className="scr-title">
-              {formatReceipt(ticket.year, ticket.number)}
-            </h1>
-            <Link href="/tickets" className="btn-secondary">
-              ← Retour
-            </Link>
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <Link href="/tickets" className="btn-secondary">
+                ← Retour
+              </Link>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[1.6px] text-muted">Reçu</p>
+                <h1 className="font-extrabold text-ink" style={{ fontFamily: "var(--font-display)" }}>
+                  {formatReceipt(ticket.year, ticket.number)}
+                </h1>
+              </div>
+            </div>
+            <span className={`rounded-[10px] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wide ${
+              ticket.status === "annule" ? "bg-danger/10 text-danger" : "bg-accent-light text-accent-text"
+            }`}>
+              {ticket.status === "annule" ? "Annulé" : "Valide"}
+            </span>
           </div>
         </div>
+
+        <div className="ticket-preview mx-auto w-full max-w-[520px] rounded-[24px] border border-border bg-gradient-to-b from-accent-light/60 to-bg p-6 sm:p-8">
+          <div className="ticket-preview-head no-print mb-4 flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[1.6px] text-accent-text">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="7" rx="1" />
+            </svg>
+            Aperçu avant impression
+          </div>
 
         {isA6 ? (
           <div
@@ -184,6 +204,7 @@ export default async function TicketDetailPage({
             <p className="text-xs text-center mt-2">Merci de votre visite.</p>
           </div>
         )}
+        </div>
 
         <div className="no-print space-y-2">
           <PrintButton
@@ -207,16 +228,6 @@ export default async function TicketDetailPage({
               duplicate: ticket.print_count > 0,
             }}
           />
-          {isA6 && (
-            <p className="text-xs text-[#4B5F6B] text-center">
-              Papier normal A6 · 105 × 148 mm
-            </p>
-          )}
-          {!isA6 && (
-            <p className="text-xs text-[#4B5F6B] text-center">
-              Papier : {paperWidth} mm (zone imprimable {zoneWidth} mm)
-            </p>
-          )}
           {ticket.status === "actif" && ticket.remaining > 0 && (
             <div className="flex justify-center pt-2">
               <EncaisserButton documentType="ticket" documentId={ticket.id} remaining={ticket.remaining} />

@@ -11,6 +11,8 @@ import {
   type CaissePeriod,
 } from "@/lib/depenses";
 import ScreenHeader from "../../screen-header";
+import DatePicker from "@/components/date-picker";
+import SelectField from "@/components/select-field";
 
 const ROLE_LABELS: Record<string, string> = {
   cashier: "Caissier",
@@ -77,19 +79,21 @@ export default async function CaisseParCaissierPage({
       <form method="get" className="card flex flex-wrap items-end gap-3">
         <div>
           <label className="lbl" htmlFor="period">Période</label>
-          <select id="period" name="period" className="input" defaultValue={period} style={{ width: 200 }}>
-            {CAISSE_PERIODS.map((p) => (
-              <option key={p.value} value={p.value}>{p.label}</option>
-            ))}
-          </select>
+          <SelectField
+            id="period"
+            name="period"
+            defaultValue={period}
+            style={{ width: 200 }}
+            options={CAISSE_PERIODS.map((p) => ({ value: p.value, label: p.label }))}
+          />
         </div>
         <div>
           <label className="lbl" htmlFor="from">Du</label>
-          <input id="from" name="from" type="date" defaultValue={from ?? ""} className="input" style={{ width: 170 }} />
+          <DatePicker id="from" name="from" defaultValue={from ?? ""} className="w-[170px]" ariaLabel="Date de début" />
         </div>
         <div>
           <label className="lbl" htmlFor="to">Au</label>
-          <input id="to" name="to" type="date" defaultValue={to ?? ""} className="input" style={{ width: 170 }} />
+          <DatePicker id="to" name="to" defaultValue={to ?? ""} className="w-[170px]" ariaLabel="Date de fin" />
         </div>
         <button type="submit" className="btn-primary" style={{ height: 52, borderRadius: 14, padding: "0 16px" }}>
           Filtrer

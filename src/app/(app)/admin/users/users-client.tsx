@@ -11,6 +11,7 @@ import {
   setPlatformUserStructure,
 } from "@/app/actions/admin-users";
 import type { Role } from "@/lib/auth";
+import SelectField from "@/components/select-field";
 
 export type AdminUserRow = {
   id: string;
@@ -75,13 +76,19 @@ export default function AdminUsersClient({
           <input name="email" type="email" required className="input" placeholder="E-mail" />
           <input name="password" type="password" required minLength={12} className="input" placeholder="Mot de passe (12 caractères)" />
           <input name="full_name" className="input" maxLength={200} placeholder="Nom complet" />
-          <select name="role" className="input" defaultValue="structure_admin">
-            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-          </select>
-          <select name="structure_id" className="input" defaultValue="">
-            <option value="">Aucune structure</option>
-            {structures.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          <SelectField
+            name="role"
+            options={ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+            defaultValue="structure_admin"
+          />
+          <SelectField
+            name="structure_id"
+            options={[
+              { value: "", label: "Aucune structure" },
+              ...structures.map((s) => ({ value: s.id, label: s.name })),
+            ]}
+            defaultValue=""
+          />
           <button type="submit" disabled={createPending} className="go" style={{ height: 52, borderRadius: 14 }}>{createPending ? "Création…" : "Créer"}</button>
           {createState?.message && <p className="text-sm text-danger sm:col-span-2">{createState.message}</p>}
           {createState?.success && <p className="text-sm text-accent sm:col-span-2">Compte créé.</p>}
@@ -91,20 +98,32 @@ export default function AdminUsersClient({
       <section className="card">
         <div className="mb-3 grid gap-2 sm:grid-cols-4">
           <input value={query} onChange={(e) => setQuery(e.target.value)} className="input" placeholder="Rechercher…" />
-          <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="input">
-            <option value="all">Tous les rôles</option>
-            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-          </select>
-          <select value={structureFilter} onChange={(e) => setStructureFilter(e.target.value)} className="input">
-            <option value="all">Toutes les structures</option>
-            <option value="none">Aucune structure</option>
-            {structures.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input">
-            <option value="all">Tous les statuts</option>
-            <option value="active">Actifs</option>
-            <option value="inactive">Inactifs</option>
-          </select>
+          <SelectField
+            value={roleFilter}
+            onChange={(value) => setRoleFilter(value)}
+            options={[
+              { value: "all", label: "Tous les rôles" },
+              ...ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] })),
+            ]}
+          />
+          <SelectField
+            value={structureFilter}
+            onChange={(value) => setStructureFilter(value)}
+            options={[
+              { value: "all", label: "Toutes les structures" },
+              { value: "none", label: "Aucune structure" },
+              ...structures.map((s) => ({ value: s.id, label: s.name })),
+            ]}
+          />
+          <SelectField
+            value={statusFilter}
+            onChange={(value) => setStatusFilter(value)}
+            options={[
+              { value: "all", label: "Tous les statuts" },
+              { value: "active", label: "Actifs" },
+              { value: "inactive", label: "Inactifs" },
+            ]}
+          />
         </div>
 
         <div className="overflow-x-auto">
@@ -129,19 +148,27 @@ export default function AdminUsersClient({
                   <td className="py-3 pr-3">
                     <form action={setPlatformUserRole} className="flex gap-1">
                       <input type="hidden" name="id" value={u.id} />
-                      <select name="role" defaultValue={u.role} className="input" style={{ height: 36, width: 145 }}>
-                        {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-                      </select>
+                      <SelectField
+                        name="role"
+                        options={ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+                        defaultValue={u.role}
+                        style={{ width: 145 }}
+                      />
                       <button type="submit" className="btn-secondary" style={{ height: 36, padding: "0 8px", fontSize: 11 }}>OK</button>
                     </form>
                   </td>
                   <td className="py-3 pr-3">
                     <form action={setPlatformUserStructure} className="flex gap-1">
                       <input type="hidden" name="id" value={u.id} />
-                      <select name="structure_id" defaultValue={u.structureId ?? ""} className="input" style={{ height: 36, width: 160 }}>
-                        <option value="">Aucune</option>
-                        {structures.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                      </select>
+                      <SelectField
+                        name="structure_id"
+                        options={[
+                          { value: "", label: "Aucune" },
+                          ...structures.map((s) => ({ value: s.id, label: s.name })),
+                        ]}
+                        defaultValue={u.structureId ?? ""}
+                        style={{ width: 160 }}
+                      />
                       <button type="submit" className="btn-secondary" style={{ height: 36, padding: "0 8px", fontSize: 11 }}>OK</button>
                     </form>
                   </td>

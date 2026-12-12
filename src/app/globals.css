@@ -14,7 +14,8 @@
   --color-nav: #b9cbd3;
   --color-nav-active: #163545;
   --color-danger: #dc2626;
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", Inter, sans-serif;
+  --font-sans: var(--font-body), "DM Sans", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
 }
 
 html { font-family: var(--font-sans); }
@@ -66,7 +67,7 @@ body {
   border: 1.5px solid #d5e0e6;
   border-radius: 14px;
   padding: 0 16px;
-  font: 600 16px "Plus Jakarta Sans", Inter, sans-serif;
+  font: 600 16px var(--font-sans);
   color: #0b1f2a;
   background: #fff;
   box-sizing: border-box;
@@ -81,10 +82,68 @@ select.in, select.input {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 42px;
+  text-align: center;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230b1f2a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   background-size: 16px 16px;
+  /* Même contour vert que la liste de référence, discret au repos. */
+  border-color: #a9d3c9;
+  box-shadow: 0 1px 2px rgba(11, 31, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+select.in:hover, select.input:hover {
+  border-color: #0b7a6b;
+}
+/* Même anneau vert que les champs au focus, pour toutes les listes. */
+select.in:focus, select.input:focus {
+  outline: none;
+  border-color: #0b7a6b;
+  box-shadow: 0 0 0 3px rgba(11, 122, 107, 0.12);
+}
+
+/* Liste personnalisée (Chrome/Edge récents) : reprend le panneau gris arrondi
+   de la référence. Les navigateurs sans base-select gardent la liste native
+   et la flèche CSS ci-dessus. */
+@supports (appearance: base-select) {
+  select {
+    appearance: base-select;
+  }
+  select.in, select.input {
+    appearance: base-select;
+    background-image: none;
+    padding-right: 16px;
+    text-align: center;
+  }
+  select::picker-icon {
+    color: #0b1f2a;
+    transition: transform 0.15s ease;
+  }
+  select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+  select::picker(select) {
+    margin-top: 6px;
+    padding: 4px;
+    border: 1px solid #e2eaef;
+    border-radius: 10px;
+    background: #f2f2f2;
+    box-shadow: 0 14px 32px rgba(11, 31, 42, 0.18);
+  }
+  select option {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font: 500 15px var(--font-sans);
+    color: #0b1f2a;
+    text-align: left;
+  }
+  select option:hover, select option:focus {
+    background: #e2e2e2;
+  }
+  select option:checked {
+    background: #d9d9d9;
+    font-weight: 600;
+  }
 }
 /* Champ date : plus de place entre le texte et l'icône calendrier. */
 input[type="date"].in, input[type="date"].input { font-size: 15px; }
@@ -99,7 +158,7 @@ input[type="date"].in, input[type="date"].input { font-size: 15px; }
   border: 1.5px solid #d5e0e6;
   border-radius: 8px;
   background: #fff;
-  font: 700 15px "Plus Jakarta Sans", Inter, sans-serif;
+  font: 700 15px var(--font-sans);
   color: #0b1f2a;
   cursor: pointer;
 }
@@ -118,7 +177,7 @@ input[type="date"].in, input[type="date"].input { font-size: 15px; }
   border-radius: 14px;
   background: transparent;
   color: #b9cbd3;
-  font: 600 10px "Plus Jakarta Sans", Inter, sans-serif;
+  font: 600 10px var(--font-sans);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -136,7 +195,7 @@ input[type="date"].in, input[type="date"].input { font-size: 15px; }
   border-radius: 18px;
   background: #0b7a6b;
   color: #fff;
-  font: 700 17px "Plus Jakarta Sans", Inter, sans-serif;
+  font: 700 17px var(--font-sans);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -181,7 +240,15 @@ input[type="date"].in, input[type="date"].input { font-size: 15px; }
 .x:hover { background: #e8edf0; }
 
 /* Screen heading (maquette 1280x800) */
-.scr-title { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; }
+/* Titres d'écran et grands titres : la serif éditoriale apporte du caractère. */
+.scr-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+}
 .scr-sub { margin: 6px 0 0; font-size: 15px; font-weight: 500; color: #4b5f6b; }
 
 /* Larger ticket-screen fields */
@@ -189,12 +256,12 @@ input[type="date"].in, input[type="date"].input { font-size: 15px; }
 .in-xl { height: 60px; font-size: 20px; }
 
 /* Legacy aliases for existing pages */
-.input { width: 100%; height: 52px; border: 1.5px solid #d5e0e6; border-radius: 14px; padding: 0 16px; font: 600 16px "Plus Jakarta Sans", Inter, sans-serif; color: #0b1f2a; background: #fff; box-sizing: border-box; }
+.input { width: 100%; height: 52px; border: 1.5px solid #d5e0e6; border-radius: 14px; padding: 0 16px; font: 600 16px var(--font-sans); color: #0b1f2a; background: #fff; box-sizing: border-box; }
 .input:focus { outline: none; border-color: #0b7a6b; box-shadow: 0 0 0 3px rgba(11, 122, 107, 0.12); }
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus { -webkit-text-fill-color: #0b1f2a; -webkit-box-shadow: 0 0 0 1000px #fff inset; box-shadow: 0 0 0 1000px #fff inset; transition: background-color 9999s ease-out; }
-.btn-primary { height: 52px; border: none; border-radius: 18px; background: #0b7a6b; color: #fff; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
+.btn-primary { height: 52px; border: none; border-radius: 18px; background: #0b7a6b; color: #fff; font: 700 17px var(--font-sans); display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* Filtre période — Usage & quotas : action principale compacte, claire et moderne. */
@@ -210,7 +277,7 @@ input:-webkit-autofill:focus { -webkit-text-fill-color: #0b1f2a; -webkit-box-sha
   border-radius: 14px;
   background: linear-gradient(135deg, #0b7a6b 0%, #11917d 55%, #14a38d 100%);
   color: #fff;
-  font: 800 13px "Plus Jakarta Sans", Inter, sans-serif;
+  font: 800 13px var(--font-sans);
   letter-spacing: 0.01em;
   box-shadow: 0 10px 22px rgba(11, 122, 107, 0.24);
   cursor: pointer;
@@ -223,7 +290,7 @@ input:-webkit-autofill:focus { -webkit-text-fill-color: #0b1f2a; -webkit-box-sha
 .usage-period-submit:active { transform: translateY(0); box-shadow: 0 6px 14px rgba(11, 122, 107, 0.22); }
 .usage-period-submit:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(11, 122, 107, 0.18), 0 12px 24px rgba(11, 122, 107, 0.26); }
 .usage-period-submit:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
-.btn-secondary { background: #fff; color: #0b7a6b; border: 1.5px solid #0b7a6b; border-radius: 14px; padding: 0 1.5rem; height: 52px; font: 600 16px "Plus Jakarta Sans", Inter, sans-serif; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-secondary { background: #fff; color: #0b7a6b; border: 1.5px solid #0b7a6b; border-radius: 14px; padding: 0 1.5rem; height: 52px; font: 600 16px var(--font-sans); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* Délai de verrouillage (en-tête caissier) : flèche personnalisée,
    légèrement reculée du bord droit pour ne pas coller à la limite. */
@@ -237,13 +304,35 @@ select.lock-select {
   background-position: right 12px center;
   background-size: 14px 14px;
 }
-.btn-danger { background: #fff; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 14px; padding: 0.5rem 1rem; font: 500 14px "Plus Jakarta Sans", Inter, sans-serif; cursor: pointer; }
-.btn-danger-solid { background: #dc2626; color: #fff; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
+.btn-danger { background: #fff; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 14px; padding: 0.5rem 1rem; font: 500 14px var(--font-sans); cursor: pointer; }
+.btn-danger-solid { background: #dc2626; color: #fff; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px var(--font-sans); display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
 .btn-danger-solid:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-warning-solid { background: #dbeafe; color: #1e40af; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
+.btn-warning-solid { background: #dbeafe; color: #1e40af; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px var(--font-sans); display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
 .btn-warning-solid:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-edit-solid { background: #475569; color: #fff; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
+.btn-edit-solid { background: #475569; color: #fff; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px var(--font-sans); display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
 .btn-edit-solid:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Un seul arrondi pour toutes les familles de boutons de la plateforme.
+   !important car de nombreux boutons portent encore un borderRadius inline
+   hérité de contextes plus compacts. */
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.btn-danger-solid,
+.btn-warning-solid,
+.btn-edit-solid,
+.go,
+.nv-logout {
+  border-radius: 14px !important;
+  height: 52px !important;
+}
+
+.row-action {
+  height: 38px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  padding: 0 12px !important;
+}
 
 @media print {
   body { background: #fff; margin: 0; }

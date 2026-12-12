@@ -237,7 +237,7 @@ export default function ExamensClient({ structure, logoUrl }: { structure: Struc
                   type="button"
                   onClick={() => setFormat(value)}
                   aria-pressed={format === value}
-                  className="shrink-0 whitespace-nowrap rounded-full border-[1.5px] px-[16px] py-[8px] text-[13px] font-bold transition-colors"
+                  className="shrink-0 whitespace-nowrap rounded-[14px] border-[1.5px] px-[16px] py-[8px] text-[13px] font-bold transition-colors"
                   style={{
                     borderColor: format === value ? "#0B7A6B" : "#D5E0E6",
                     background: format === value ? "#DFF3EF" : "#fff",
@@ -309,7 +309,7 @@ export default function ExamensClient({ structure, logoUrl }: { structure: Struc
                     type="button"
                     onClick={() => setFormat(value)}
                     aria-pressed={format === value}
-                    className="rounded-full border-[1.5px] px-2.5 py-1 text-[11px] font-bold"
+                    className="rounded-[14px] border-[1.5px] px-2.5 py-1 text-[11px] font-bold"
                     style={{
                       borderColor: format === value ? "#0B7A6B" : "#D5E0E6",
                       background: format === value ? "#DFF3EF" : "#fff",

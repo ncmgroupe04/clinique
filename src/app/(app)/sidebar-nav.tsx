@@ -217,7 +217,7 @@ export default function SidebarNav({
           href="/profil"
           aria-label="Profil"
           title={fullName || "Profil"}
-          className="flex w-full flex-col items-center justify-center gap-1 rounded-[12px] px-1 py-2 text-nav transition-colors hover:bg-white/5 hover:text-white"
+          className="flex w-full flex-col items-center justify-center gap-1 rounded-[14px] px-1 py-2 text-nav transition-colors hover:bg-white/5 hover:text-white"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="8" r="4" />

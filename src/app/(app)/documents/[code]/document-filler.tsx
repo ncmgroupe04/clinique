@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import DocumentPaper, { DocumentPrintStyles } from "@/components/documents/document-paper";
+import SelectField from "@/components/select-field";
 import { recordDocumentGeneration } from "@/app/actions/documents";
 import { contextPrefillValues, patientPrefillValues, type PrefillPatient } from "@/lib/documents/prefill";
 import type {
@@ -206,43 +207,48 @@ export default function DocumentFiller({
           <>
             <label className="flex flex-col gap-1">
               <span className="lbl">Patient (dossier existant)</span>
-              <select className="in" value={patientId} onChange={(event) => onPatientChange(event.target.value)}>
-                <option value="">— Aucun patient —</option>
-                {patients.map((patient) => (
-                  <option key={patient.id} value={patient.id}>
-                    {patient.full_name}
-                    {patient.phone ? ` · ${patient.phone}` : ""}
-                  </option>
-                ))}
-              </select>
+              <SelectField
+                ariaLabel="Patient (dossier existant)"
+                value={patientId}
+                onChange={(value) => onPatientChange(value)}
+                options={[
+                  { value: "", label: "— Aucun patient —" },
+                  ...patients.map((patient) => ({
+                    value: patient.id,
+                    label: `${patient.full_name}${patient.phone ? ` · ${patient.phone}` : ""}`,
+                  })),
+                ]}
+              />
             </label>
 
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
                 <span className="lbl">Sexe</span>
-                <select
-                  className="in"
+                <SelectField
+                  ariaLabel="Sexe"
                   value={typeof values.patient_sexe === "string" ? values.patient_sexe : ""}
-                  onChange={(event) => setValue("patient_sexe", event.target.value)}
-                >
-                  <option value="">—</option>
-                  <option value="M">M</option>
-                  <option value="F">F</option>
-                </select>
+                  onChange={(value) => setValue("patient_sexe", value)}
+                  options={[
+                    { value: "", label: "—" },
+                    { value: "M", label: "M" },
+                    { value: "F", label: "F" },
+                  ]}
+                />
               </label>
               <label className="flex flex-col gap-1">
                 <span className="lbl">Prise en charge</span>
-                <select
-                  className="in"
+                <SelectField
+                  ariaLabel="Prise en charge"
                   value={typeof values.prise_en_charge === "string" ? values.prise_en_charge : ""}
-                  onChange={(event) => setValue("prise_en_charge", event.target.value)}
-                >
-                  <option value="">—</option>
-                  <option value="Comptant">Comptant</option>
-                  <option value="IPM">IPM</option>
-                  <option value="Assurance">Assurance</option>
-                  <option value="Imputation">Imputation</option>
-                </select>
+                  onChange={(value) => setValue("prise_en_charge", value)}
+                  options={[
+                    { value: "", label: "—" },
+                    { value: "Comptant", label: "Comptant" },
+                    { value: "IPM", label: "IPM" },
+                    { value: "Assurance", label: "Assurance" },
+                    { value: "Imputation", label: "Imputation" },
+                  ]}
+                />
               </label>
             </div>
 

@@ -17,7 +17,7 @@ export default function LogoutButton({ compact = false }: { compact?: boolean })
       formAction={logout}
       buttonClassName={
         compact
-          ? "flex w-full flex-col items-center justify-center gap-1 rounded-[12px] bg-accent px-1 py-2.5 text-white transition-colors hover:bg-danger"
+          ? "flex w-full flex-col items-center justify-center gap-1 rounded-[14px] bg-accent px-1 py-2.5 text-white transition-colors hover:bg-danger"
           : "nv nv-logout"
       }
     >
