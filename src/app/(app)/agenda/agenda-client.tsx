@@ -485,6 +485,7 @@ export default function AgendaClient({
                             type="button"
                             onClick={() => setCancelingId(a.id)}
                             className="btn-danger"
+                            style={{ height: 38, borderRadius: 11, fontSize: 13 }}
                           >
                             Annuler
                           </button>

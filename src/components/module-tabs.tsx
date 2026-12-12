@@ -13,7 +13,7 @@ export default function ModuleTabs({ items }: { items: ModuleTab[] }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Sections du module" className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-border bg-card p-1.5 [scrollbar-width:none]">
+    <nav aria-label="Sections du module" className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-[12px] border-4 border-accent/30 bg-card p-1.5 [scrollbar-width:none]">
       {items.map((item) => {
         const active = pathname === item.href;
         return (
@@ -21,7 +21,7 @@ export default function ModuleTabs({ items }: { items: ModuleTab[] }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-bold transition-colors ${
+            className={`whitespace-nowrap rounded-[8px] px-4 py-2 text-[13px] font-bold transition-colors ${
               active
                 ? "bg-accent-light text-accent-text"
                 : "text-muted hover:bg-bg hover:text-ink"

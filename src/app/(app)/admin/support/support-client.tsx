@@ -207,21 +207,21 @@ export default function SupportClient({
               <textarea name="body" required rows={3} placeholder="Votre réponse…" className="in" value={replyBody} onChange={(e) => setReplyBody(e.target.value)} style={{ height: "auto", paddingTop: 12, paddingBottom: 12 }} />
               <input name="attachments" value={attachments} onChange={(e) => setAttachments(e.target.value)} className="input" placeholder="Pièces jointes : Nom|https://… ; Nom2|https://…" />
               {state?.message && <p className="text-sm text-danger">{state.message}</p>}
-              <button type="submit" disabled={pending} className="btn-primary" style={{ height: 42, padding: "0 18px", borderRadius: 12, fontSize: 13, width: "auto" }}>{pending ? "Envoi…" : kind === "internal_note" ? "Ajouter note" : "Répondre"}</button>
+              <button type="submit" disabled={pending} className="btn-primary" style={{ height: 52, padding: "0 18px", borderRadius: 12, fontSize: 13, width: "auto" }}>{pending ? "Envoi…" : kind === "internal_note" ? "Ajouter note" : "Répondre"}</button>
             </form>
 
             <form action={updateSupportStatus} className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
               <input type="hidden" name="id" value={active.id} />
               <select name="status" defaultValue={active.status} className="input" style={{ width: 160 }}>{STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</select>
-              <button type="submit" className="btn-secondary" style={{ height: 42, padding: "0 16px", borderRadius: 12, fontSize: 13 }}>Changer le statut</button>
+              <button type="submit" className="btn-secondary" style={{ height: 52, padding: "0 16px", borderRadius: 12, fontSize: 13 }}>Changer le statut</button>
               {(active.status === "resolu" || active.status === "ferme") && <span className="text-xs text-muted">Clos / résolu</span>}
             </form>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {isPlatformAdmin && (
-                <form action={mergeSupportTicket} className="flex gap-1"><input type="hidden" name="id" value={active.id} /><input name="merged_into_id" className="input" placeholder="Ticket ID cible" /><button className="btn-secondary" type="submit" style={{ height: 42 }}>Fusionner</button></form>
+                <form action={mergeSupportTicket} className="flex gap-1"><input type="hidden" name="id" value={active.id} /><input name="merged_into_id" className="input" placeholder="Ticket ID cible" /><button className="btn-secondary" type="submit" style={{ height: 52 }}>Fusionner</button></form>
               )}
-              <form action={submitSupportSatisfaction} className="flex gap-1"><input type="hidden" name="id" value={active.id} /><select name="satisfaction" className="input" defaultValue="5">{[1,2,3,4,5].map((n) => <option key={n} value={n}>{n}</option>)}</select><button className="btn-secondary" type="submit" style={{ height: 42 }}>Satisfaction</button></form>
+              <form action={submitSupportSatisfaction} className="flex gap-1"><input type="hidden" name="id" value={active.id} /><select name="satisfaction" className="input" defaultValue="5">{[1,2,3,4,5].map((n) => <option key={n} value={n}>{n}</option>)}</select><button className="btn-secondary" type="submit" style={{ height: 52 }}>Satisfaction</button></form>
             </div>
 
             {isPlatformAdmin && templates.length === 0 && (

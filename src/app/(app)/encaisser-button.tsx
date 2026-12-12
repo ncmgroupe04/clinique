@@ -143,7 +143,7 @@ export default function EncaisserButton({
                   type="button"
                   onClick={() => setOpen(false)}
                   className="btn-secondary"
-                  style={{ height: 42, padding: "0 18px", borderRadius: 12, fontSize: 13 }}
+                  style={{ height: 52, padding: "0 18px", borderRadius: 12, fontSize: 13 }}
                 >
                   Retour
                 </button>
@@ -151,7 +151,7 @@ export default function EncaisserButton({
                   type="submit"
                   disabled={pending}
                   className="btn-primary"
-                  style={{ height: 42, padding: "0 20px", borderRadius: 12, fontSize: 13, width: "auto" }}
+                  style={{ height: 52, padding: "0 20px", borderRadius: 12, fontSize: 13, width: "auto" }}
                 >
                   {pending ? "Encaissement…" : "Encaisser"}
                 </button>

@@ -174,7 +174,7 @@ export default function PatientsClient({
             </div>
             {addError ? <p className="sm:col-span-2 text-sm font-semibold text-danger">{addError}</p> : null}
             <div className="sm:col-span-2">
-              <button type="submit" disabled={adding} className="go" style={{ height: 44, fontSize: 14, opacity: adding ? 0.6 : 1 }}>
+              <button type="submit" disabled={adding} className="go" style={{ height: 52, fontSize: 14, opacity: adding ? 0.6 : 1 }}>
                 {adding ? "Enregistrement…" : "Enregistrer le patient"}
               </button>
             </div>

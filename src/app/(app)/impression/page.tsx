@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { connection } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +39,18 @@ export default async function ImpressionPage() {
         title="Configuration impression"
         subtitle="Personnalisez les textes imprimés en haut et en bas de chaque document."
       />
+      <Link
+        href="/impression/documents"
+        className="card flex flex-wrap items-center justify-between gap-3 p-4 transition-colors hover:border-accent"
+      >
+        <div className="min-w-0">
+          <p className="text-[14px] font-bold text-ink">Documents cliniques</p>
+          <p className="text-[12px] text-muted">
+            Personnalisez la mise en page des modèles de documents (marges, pointillés, blocs facultatifs).
+          </p>
+        </div>
+        <span className="chip">Configurer →</span>
+      </Link>
       <ImpressionClient
         structure={{
           name: structure.name ?? "",

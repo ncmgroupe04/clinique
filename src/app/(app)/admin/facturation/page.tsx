@@ -41,9 +41,9 @@ export default async function FacturationPage() {
       <section className="card space-y-3">
         <form action={generatePlatformInvoices} className="flex flex-wrap items-end gap-3">
           <div><label className="lbl" htmlFor="period">Période (AAAA-MM)</label><input id="period" name="period" defaultValue={period} className="input" style={{ width: 180 }} pattern="\d{4}-\d{2}" required /></div>
-          <button type="submit" className="btn-primary" style={{ height: 42, padding: "0 18px", borderRadius: 12, fontSize: 13 }}>Générer les factures du mois</button>
+          <button type="submit" className="btn-primary" style={{ height: 52, padding: "0 18px", borderRadius: 12, fontSize: 13 }}>Générer les factures du mois</button>
         </form>
-        <form action={runPlatformBillingAutomationForm}><button type="submit" className="btn-secondary" style={{ height: 40 }}>Relances automatiques + échéances + expirations</button></form>
+        <form action={runPlatformBillingAutomationForm}><button type="submit" className="btn-secondary" style={{ height: 52 }}>Relances automatiques + échéances + expirations</button></form>
       </section>
 
       <section className="card overflow-x-auto">

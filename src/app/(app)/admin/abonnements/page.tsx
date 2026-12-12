@@ -65,8 +65,8 @@ export default async function AbonnementsPage({
             {(plans ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
-        <button type="submit" className="btn-primary" style={{ height: 42, padding: "0 18px", borderRadius: 12, fontSize: 13 }}>Filtrer</button>
-        <Link href="/admin/abonnements" className="btn-secondary" style={{ height: 42, padding: "0 14px", borderRadius: 12, fontSize: 13 }}>Réinitialiser</Link>
+        <button type="submit" className="btn-primary" style={{ height: 52, padding: "0 18px", borderRadius: 12, fontSize: 13 }}>Filtrer</button>
+        <Link href="/admin/abonnements" className="btn-secondary" style={{ height: 52, padding: "0 14px", borderRadius: 12, fontSize: 13 }}>Réinitialiser</Link>
       </form>
 
       <section className="card overflow-x-auto">

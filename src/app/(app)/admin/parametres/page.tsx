@@ -63,7 +63,7 @@ export default async function ParametresPage({
                 <input id={`set-${s.key}`} name="value" defaultValue={values.get(s.key) ?? ""} placeholder={s.placeholder} className="input" type={s.key === "support_email" ? "email" : s.key === "vat_rate" ? "number" : "text"} min={s.key === "vat_rate" ? 0 : undefined} max={s.key === "vat_rate" ? 100 : undefined} />
               )}
             </div>
-            <button type="submit" className="btn-secondary" style={{ height: 42, padding: "0 16px", borderRadius: 12, fontSize: 13, width: "auto" }}>Enregistrer</button>
+            <button type="submit" className="btn-secondary" style={{ height: 52, padding: "0 16px", borderRadius: 12, fontSize: 13, width: "auto" }}>Enregistrer</button>
           </form>
         ))}
       </section>

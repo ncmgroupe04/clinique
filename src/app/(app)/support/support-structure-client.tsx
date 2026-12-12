@@ -41,7 +41,7 @@ export default function SupportStructureClient({ tickets, messages }: { tickets:
             </select>
             {createState?.message && <p className="text-xs text-danger">{createState.message}</p>}
             {createState?.success && <p className="text-xs text-accent">Demande envoyée.</p>}
-            <button type="submit" disabled={createPending} className="btn-primary" style={{ height: 38, width: "100%", borderRadius: 10, fontSize: 13 }}>
+            <button type="submit" disabled={createPending} className="btn-primary" style={{ height: 40, width: "100%", borderRadius: 10, fontSize: 13 }}>
               {createPending ? "Envoi…" : "Envoyer"}
             </button>
           </form>

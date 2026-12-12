@@ -247,7 +247,7 @@ export default function CaisseClient({
               setToDate("");
               setPeriod(p.value);
             }}
-            className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`flex h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors ${
               !fromDate && !toDate && period === p.value
                 ? "border-accent bg-accent text-white"
                 : "border-input-border bg-white text-ink hover:bg-bg"
@@ -308,7 +308,7 @@ export default function CaisseClient({
             setFormError(null);
           }}
           className="btn-primary ml-auto"
-          style={{ height: 46, padding: "0 20px", borderRadius: 14, fontSize: 14, width: "auto" }}
+          style={{ height: 44, padding: "0 20px", borderRadius: 14, fontSize: 14, width: "auto" }}
         >
           {showForm ? "Fermer" : "+ Nouvelle dépense"}
         </button>
@@ -388,7 +388,7 @@ export default function CaisseClient({
               type="button"
               onClick={() => setShowForm(false)}
               className="btn-secondary"
-              style={{ height: 46, padding: "0 20px", borderRadius: 14, fontSize: 14 }}
+              style={{ height: 52, padding: "0 20px", borderRadius: 14, fontSize: 14 }}
             >
               Annuler
             </button>
@@ -396,7 +396,7 @@ export default function CaisseClient({
               type="submit"
               disabled={pending}
               className="btn-primary"
-              style={{ height: 46, padding: "0 22px", borderRadius: 14, fontSize: 14, width: "auto" }}
+              style={{ height: 52, padding: "0 22px", borderRadius: 14, fontSize: 14, width: "auto" }}
             >
               {pending ? "Enregistrement…" : "Enregistrer"}
             </button>

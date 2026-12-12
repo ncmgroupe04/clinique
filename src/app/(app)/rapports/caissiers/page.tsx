@@ -17,6 +17,12 @@ const ROLE_LABELS: Record<string, string> = {
   structure_admin: "Administrateur",
 };
 
+/** Date ISO (AAAA-MM-JJ) -> JJ/MM/AAAA pour l'affichage. */
+function formatDateFr(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split("-");
+  return year && month && day ? `${day}/${month}/${year}` : iso;
+}
+
 export default async function CaisseParCaissierPage({
   searchParams,
 }: {
@@ -85,13 +91,13 @@ export default async function CaisseParCaissierPage({
           <label className="lbl" htmlFor="to">Au</label>
           <input id="to" name="to" type="date" defaultValue={to ?? ""} className="input" style={{ width: 170 }} />
         </div>
-        <button type="submit" className="btn-primary" style={{ height: 40, padding: "0 16px" }}>
+        <button type="submit" className="btn-primary" style={{ height: 52, borderRadius: 14, padding: "0 16px" }}>
           Filtrer
         </button>
-        <Link href="/rapports/caissiers" className="btn-secondary" style={{ height: 40, padding: "0 16px" }}>
+        <Link href="/rapports/caissiers" className="btn-secondary" style={{ height: 52, borderRadius: 14, padding: "0 16px" }}>
           Aujourd&apos;hui
         </Link>
-        <p className="ml-auto text-xs text-muted">Du {range.from} au {range.to}</p>
+        <p className="ml-auto text-xs text-muted">Du {formatDateFr(range.from)} au {formatDateFr(range.to)}</p>
       </form>
 
       <section className="card overflow-x-auto">

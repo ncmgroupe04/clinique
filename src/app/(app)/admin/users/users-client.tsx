@@ -82,7 +82,7 @@ export default function AdminUsersClient({
             <option value="">Aucune structure</option>
             {structures.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
-          <button type="submit" disabled={createPending} className="go">{createPending ? "Création…" : "Créer"}</button>
+          <button type="submit" disabled={createPending} className="go" style={{ height: 52, borderRadius: 14 }}>{createPending ? "Création…" : "Créer"}</button>
           {createState?.message && <p className="text-sm text-danger sm:col-span-2">{createState.message}</p>}
           {createState?.success && <p className="text-sm text-accent sm:col-span-2">Compte créé.</p>}
         </form>

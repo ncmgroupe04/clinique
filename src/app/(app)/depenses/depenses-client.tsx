@@ -301,7 +301,7 @@ export default function DepensesClient({ initial }: { initial: DepensesData }) {
             setFormError(null);
           }}
           className="btn-primary ml-auto"
-          style={{ height: 46, padding: "0 20px", borderRadius: 14, fontSize: 14, width: "auto" }}
+          style={{ height: 44, padding: "0 20px", borderRadius: 14, fontSize: 14, width: "auto" }}
         >
           {showForm ? "Fermer" : "+ Nouvelle dépense"}
         </button>
@@ -396,7 +396,7 @@ export default function DepensesClient({ initial }: { initial: DepensesData }) {
               type="button"
               onClick={() => setShowForm(false)}
               className="btn-secondary"
-              style={{ height: 46, padding: "0 20px", borderRadius: 14, fontSize: 14 }}
+              style={{ height: 52, padding: "0 20px", borderRadius: 14, fontSize: 14 }}
             >
               Annuler
             </button>
@@ -404,7 +404,7 @@ export default function DepensesClient({ initial }: { initial: DepensesData }) {
               type="submit"
               disabled={pending}
               className="btn-primary"
-              style={{ height: 46, padding: "0 22px", borderRadius: 14, fontSize: 14, width: "auto" }}
+              style={{ height: 52, padding: "0 22px", borderRadius: 14, fontSize: 14, width: "auto" }}
             >
               {pending ? "Enregistrement…" : "Enregistrer"}
             </button>

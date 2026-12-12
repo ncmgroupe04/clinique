@@ -97,7 +97,7 @@ input[type="date"].in, input[type="date"].input { font-size: 15px; }
   gap: 4px;
   padding: 14px 18px;
   border: 1.5px solid #d5e0e6;
-  border-radius: 16px;
+  border-radius: 8px;
   background: #fff;
   font: 700 15px "Plus Jakarta Sans", Inter, sans-serif;
   color: #0b1f2a;
@@ -131,7 +131,7 @@ input[type="date"].in, input[type="date"].input { font-size: 15px; }
 .nv-logout .logout-icon { display: inline; width: 18px; height: 18px; color: #fff; }
 
 .go {
-  height: 60px;
+  height: 52px;
   border: none;
   border-radius: 18px;
   background: #0b7a6b;
@@ -194,7 +194,7 @@ input[type="date"].in, input[type="date"].input { font-size: 15px; }
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus { -webkit-text-fill-color: #0b1f2a; -webkit-box-shadow: 0 0 0 1000px #fff inset; box-shadow: 0 0 0 1000px #fff inset; transition: background-color 9999s ease-out; }
-.btn-primary { height: 60px; border: none; border-radius: 18px; background: #0b7a6b; color: #fff; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
+.btn-primary { height: 52px; border: none; border-radius: 18px; background: #0b7a6b; color: #fff; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* Filtre période — Usage & quotas : action principale compacte, claire et moderne. */
@@ -223,7 +223,7 @@ input:-webkit-autofill:focus { -webkit-text-fill-color: #0b1f2a; -webkit-box-sha
 .usage-period-submit:active { transform: translateY(0); box-shadow: 0 6px 14px rgba(11, 122, 107, 0.22); }
 .usage-period-submit:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(11, 122, 107, 0.18), 0 12px 24px rgba(11, 122, 107, 0.26); }
 .usage-period-submit:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
-.btn-secondary { background: #fff; color: #0b7a6b; border: 1.5px solid #0b7a6b; border-radius: 14px; padding: 0 1.5rem; height: 48px; font: 600 16px "Plus Jakarta Sans", Inter, sans-serif; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-secondary { background: #fff; color: #0b7a6b; border: 1.5px solid #0b7a6b; border-radius: 14px; padding: 0 1.5rem; height: 52px; font: 600 16px "Plus Jakarta Sans", Inter, sans-serif; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* Délai de verrouillage (en-tête caissier) : flèche personnalisée,
    légèrement reculée du bord droit pour ne pas coller à la limite. */
@@ -238,11 +238,11 @@ select.lock-select {
   background-size: 14px 14px;
 }
 .btn-danger { background: #fff; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 14px; padding: 0.5rem 1rem; font: 500 14px "Plus Jakarta Sans", Inter, sans-serif; cursor: pointer; }
-.btn-danger-solid { background: #dc2626; color: #fff; border: none; border-radius: 18px; height: 60px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
+.btn-danger-solid { background: #dc2626; color: #fff; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
 .btn-danger-solid:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-warning-solid { background: #dbeafe; color: #1e40af; border: none; border-radius: 18px; height: 60px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
+.btn-warning-solid { background: #dbeafe; color: #1e40af; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
 .btn-warning-solid:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-edit-solid { background: #475569; color: #fff; border: none; border-radius: 18px; height: 60px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
+.btn-edit-solid { background: #475569; color: #fff; border: none; border-radius: 18px; height: 52px; padding: 0 24px; font: 700 17px "Plus Jakarta Sans", Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
 .btn-edit-solid:disabled { opacity: 0.6; cursor: not-allowed; }
 
 @media print {

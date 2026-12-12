@@ -167,10 +167,10 @@ export default function SoinsClient({
                 </div>
                 <div className="col-span-2">
                   <label className="lbl" htmlFor="care-cotation">Cotation</label>
-                  <input id="care-cotation" name="cotation" maxLength={50} placeholder="Ex. D5" className="input" style={{ height: 44 }} />
+                  <input id="care-cotation" name="cotation" maxLength={50} placeholder="Ex. D5" className="input" style={{ height: 52 }} />
                 </div>
               </div>
-              <button type="submit" disabled={createPending} className="go" style={{ height: 44, width: "auto", padding: "0 20px", borderRadius: 12, fontSize: 14 }}>
+              <button type="submit" disabled={createPending} className="go" style={{ height: 52, width: "auto", padding: "0 20px", borderRadius: 12, fontSize: 14 }}>
                 {createPending ? "Ajout…" : "Enregistrer"}
               </button>
             </form>

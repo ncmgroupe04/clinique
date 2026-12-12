@@ -89,7 +89,7 @@ export default async function AdminAuditPage({
         <input name="from" type="date" className="input" defaultValue={sp.from ?? ""} />
         <input name="to" type="date" className="input" defaultValue={sp.to ?? ""} />
         <select name="result" className="input" defaultValue={sp.result ?? ""}><option value="">Tous résultats</option><option value="success">success</option><option value="failed">failed</option></select>
-        <button type="submit" className="btn-primary" style={{ height: 44 }}>Filtrer</button>
+        <button type="submit" className="btn-primary" style={{ height: 52 }}>Filtrer</button>
       </form>
       <section className="card overflow-x-auto">
         <table className="w-full min-w-[1200px] text-sm">

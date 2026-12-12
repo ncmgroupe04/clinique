@@ -100,9 +100,9 @@ export default async function FormulesPage() {
           <div className="md:col-span-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" name="is_unlimited" value="true" className="accent-accent" /> Utilisateurs illimités</label>
             <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" name="is_public" value="true" defaultChecked className="accent-accent" /> Visible publiquement</label>
-            <input name="max_cashiers" type="number" min={0} placeholder="Nb caissiers" className="input" style={{ height: 34, fontSize: 13 }} />
-            <input name="max_docteurs" type="number" min={0} placeholder="Nb docteurs" className="input" style={{ height: 34, fontSize: 13 }} />
-            <input name="max_documents_per_month" type="number" min={1} placeholder="Documents / mois (vide = illimité)" className="input" style={{ height: 34, fontSize: 13 }} />
+            <input name="max_cashiers" type="number" min={0} placeholder="Nb caissiers" className="input" style={{ height: 40, fontSize: 13 }} />
+            <input name="max_docteurs" type="number" min={0} placeholder="Nb docteurs" className="input" style={{ height: 40, fontSize: 13 }} />
+            <input name="max_documents_per_month" type="number" min={1} placeholder="Documents / mois (vide = illimité)" className="input" style={{ height: 40, fontSize: 13 }} />
           </div>
           <div className="md:col-span-3">
             <p className="lbl">Fonctionnalités incluses</p>
@@ -116,7 +116,7 @@ export default async function FormulesPage() {
             </div>
           </div>
           <div className="md:col-span-3 flex justify-end">
-            <button type="submit" className="go" style={{ height: 38, padding: "0 16px", borderRadius: 10, fontSize: 13, width: "auto" }}>
+            <button type="submit" className="go" style={{ height: 40, padding: "0 16px", borderRadius: 10, fontSize: 13, width: "auto" }}>
               + Ajouter une formule
             </button>
           </div>

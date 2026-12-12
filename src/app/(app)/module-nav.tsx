@@ -31,12 +31,13 @@ function LockBadge() {
 export default function ModuleNav({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
   const group = findActiveGroup(groups, pathname);
-  if (!group || group.items.length < 2) return null;
+  const items = group?.items.filter((item) => !item.barHidden) ?? [];
+  if (!group || items.length < 2) return null;
 
   return (
     <nav aria-label={`Modules ${group.label}`} className="min-w-0 max-w-full">
-      <ul className="flex items-center gap-1 overflow-x-auto rounded-full border border-border bg-card p-1.5 [scrollbar-width:none]">
-        {group.items.map((item) => {
+      <ul className="flex items-center gap-1 overflow-x-auto rounded-[12px] border-4 border-accent/40 bg-card p-1.5 [scrollbar-width:none]">
+        {items.map((item) => {
           const active = isNavItemActive(pathname, item.href);
           return (
             <li key={item.href} className="shrink-0">
@@ -44,7 +45,7 @@ export default function ModuleNav({ groups }: { groups: NavGroup[] }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 title={item.locked ? "Non inclus dans votre formule" : undefined}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-bold transition-colors ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-[8px] px-4 py-2 text-[13px] font-bold transition-colors ${
                   active
                     ? "bg-accent text-white"
                     : "text-muted hover:bg-bg hover:text-ink"
