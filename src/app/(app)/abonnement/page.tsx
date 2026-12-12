@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import ScreenHeader from "../screen-header";
 import RenewalForm from "./renewal-form";
-import WaveQr from "./wave-qr";
+import PlanChangePanel from "./plan-change-panel";
 import WavePaymentButton from "./wave-payment-button";
 import { waveApiConfigured } from "@/lib/wave";
 
@@ -22,7 +22,7 @@ export default async function AbonnementPage() {
   const supabase = createServiceClient();
   const { data: structure } = await supabase
     .from("structures")
-    .select("name, plan_id, subscription_ends_at, renewal_requested, renewal_reference, registration_fee_paid")
+    .select("name, plan_id, renewal_plan_id, subscription_ends_at, renewal_requested, renewal_reference, registration_fee_paid")
     .eq("id", user.structureId)
     .maybeSingle();
   // Afficher la formule réellement appliquée (plan_id), pas la première formule active.
@@ -73,10 +73,13 @@ export default async function AbonnementPage() {
           </div>
           <div className="mt-5 rounded-xl bg-bg p-4 text-sm text-muted">
             {structure?.renewal_requested
-              ? `Paiement déclaré (référence : ${structure.renewal_reference ?? "—"}). En attente de validation par l'administrateur.`
+              ? `Paiement déclaré${
+                  availablePlans?.find((p) => p.id === structure?.renewal_plan_id)
+                    ? ` pour la formule ${availablePlans.find((p) => p.id === structure?.renewal_plan_id)?.name}`
+                    : ""
+                } (référence : ${structure.renewal_reference ?? "—"}). En attente de validation par l'administrateur.`
               : "Aucune demande de renouvellement en cours."}
           </div>
-          <RenewalForm />
         </section>
 
         {waveEnabled ? (
@@ -94,6 +97,7 @@ export default async function AbonnementPage() {
               }))}
               currentPlanId={structure?.plan_id ?? ""}
             />
+            <RenewalForm />
           </section>
         ) : (
           <section id="changer-de-formule" className="card flex scroll-mt-6 flex-col items-center gap-4">
@@ -112,23 +116,15 @@ export default async function AbonnementPage() {
                 </li>
               ))}
             </ul>
-            <div className="rounded-2xl bg-white p-4 shadow-sm">
-              {/* QR généré côté client à partir du lien Wave */}
-              <WaveQr url={WAVE_LINK} />
-            </div>
-            <a
-              href={WAVE_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2"
-              style={{ height: 48, borderRadius: 14, background: "#0aa5d8", color: "#fff", fontWeight: 700, fontSize: 14, padding: "0 16px" }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M15 3h6v6M10 14L21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
-              </svg>
-              Ouvrir Wave
-            </a>
-            <p className="break-all text-center text-xs text-muted">{WAVE_LINK}</p>
+            <PlanChangePanel
+              plans={(availablePlans ?? []).map((p) => ({
+                id: p.id,
+                name: p.name,
+                monthly_price: p.monthly_price,
+              }))}
+              currentPlanId={structure?.plan_id ?? ""}
+              waveLink={WAVE_LINK}
+            />
           </section>
         )}
       </div>

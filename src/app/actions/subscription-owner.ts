@@ -31,11 +31,32 @@ export async function declareRenewalPayment(
   }
 
   const supabase = createServiceClient();
+
+  // Formule demandée (facultative) : elle doit exister, être publique et
+  // payante. Aucun montant n'est accepté du navigateur, seulement l'id.
+  const requestedPlanId = String(formData.get("planId") ?? "").trim();
+  let requestedPlanName = "";
+  if (requestedPlanId) {
+    const { data: plan } = await supabase
+      .from("subscription_plans")
+      .select("name, active, is_public, monthly_price")
+      .eq("id", requestedPlanId)
+      .maybeSingle();
+    if (!plan || !plan.active || !plan.is_public || plan.monthly_price <= 0) {
+      return { message: "Formule invalide." };
+    }
+    requestedPlanName = plan.name;
+  }
+
   // Pas d'écrasement : une demande déjà en attente ou déjà validée reste
   // immuable jusqu'à ce que l'administrateur la traite.
   const { data: updated } = await supabase
     .from("structures")
-    .update({ renewal_requested: true, renewal_reference: reference })
+    .update({
+      renewal_requested: true,
+      renewal_reference: reference,
+      renewal_plan_id: requestedPlanId || null,
+    })
     .eq("id", user.structureId)
     .eq("renewal_requested", false)
     .select("id")
@@ -47,11 +68,16 @@ export async function declareRenewalPayment(
     structureId: user.structureId,
     userId: user.id,
     action: "renewal_payment_declared",
-    details: { reference },
+    details: { reference, plan_id: requestedPlanId || null },
   });
 
   revalidatePath("/abonnement");
-  return { success: true, message: "Paiement déclaré. Votre abonnement sera validé après vérification." };
+  return {
+    success: true,
+    message: requestedPlanName
+      ? `Paiement déclaré pour la formule ${requestedPlanName}. Votre abonnement sera validé après vérification.`
+      : "Paiement déclaré. Votre abonnement sera validé après vérification.",
+  };
 }
 
 /**
