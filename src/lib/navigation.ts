@@ -87,6 +87,32 @@ export function buildNavigationGroups({
       icon: "dashboard",
       items: [{ href: "/admin/rapports", label: "Rapports", icon: "dashboard" }],
     });
+    // Ces modules ont quitté la barre : on les restaure en accès direct dans le
+    // sidebar pour qu'ils restent joignables.
+    groups.push({
+      key: "admin-dashboard",
+      label: "Tableau de bord",
+      icon: "dashboard",
+      items: [{ href: "/admin", label: "Tableau de bord", icon: "dashboard" }],
+    });
+    groups.push({
+      key: "admin-structures",
+      label: "Structures",
+      icon: "admin",
+      items: [{ href: "/admin/structures", label: "Structures", icon: "admin" }],
+    });
+    groups.push({
+      key: "admin-abonnements",
+      label: "Abonnements",
+      icon: "subscription",
+      items: [{ href: "/admin/abonnements", label: "Abonnements", icon: "subscription" }],
+    });
+    groups.push({
+      key: "admin-facturation",
+      label: "Facturation",
+      icon: "invoice",
+      items: [{ href: "/admin/facturation", label: "Facturation", icon: "invoice" }],
+    });
     return groups;
   }
 
