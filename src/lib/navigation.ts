@@ -113,6 +113,12 @@ export function buildNavigationGroups({
       icon: "invoice",
       items: [{ href: "/admin/facturation", label: "Facturation", icon: "invoice" }],
     });
+    groups.push({
+      key: "admin-parametres",
+      label: "Paramètres",
+      icon: "settings",
+      items: [{ href: "/admin/parametres", label: "Paramètres", icon: "settings" }],
+    });
     return groups;
   }
 
